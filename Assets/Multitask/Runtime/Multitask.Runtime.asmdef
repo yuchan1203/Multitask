@@ -1,0 +1,8 @@
+{
+  "name": "Multitask.Runtime",
+  "rootNamespace": "Multitask",
+  "references": [
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}

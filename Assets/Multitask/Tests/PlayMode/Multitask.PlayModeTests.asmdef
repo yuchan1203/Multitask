@@ -1,0 +1,11 @@
+{
+  "name": "Multitask.PlayModeTests",
+  "rootNamespace": "Multitask.Tests.PlayMode",
+  "references": [
+    "Multitask.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

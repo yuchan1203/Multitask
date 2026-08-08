@@ -23,4 +23,4 @@ Files under `SourceAudit/Generated` are overwritten by `Tools/ScratchAudit/audit
 
 - M0: complete.
 - M1: complete, with full per-minigame runtime capture intentionally deferred to implementation waves.
-- M2: not started.
+- M2: complete; see `Milestones/M2_CORE.md`.

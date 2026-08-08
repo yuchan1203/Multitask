@@ -1,0 +1,12 @@
+{
+  "name": "Multitask.Editor",
+  "rootNamespace": "Multitask.Editor",
+  "references": [
+    "Multitask.Runtime",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

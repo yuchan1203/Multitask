@@ -1,0 +1,16 @@
+{
+  "name": "Multitask.EditModeTests",
+  "rootNamespace": "Multitask.Tests.EditMode",
+    "references": [
+        "Multitask.Runtime",
+        "Multitask.Editor",
+        "Unity.InputSystem"
+    ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
