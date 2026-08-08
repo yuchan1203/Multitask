@@ -1,0 +1,198 @@
+target,targetType,rootBlockId,hatOpcode,trigger,reachableBlocks,x,y
+가림막,shared-ui-or-system,"K7iU3n1C,)R@C`W6lf^-",event_whenflagclicked,green flag,2,48,64
+가림막,shared-ui-or-system,UyXdWmjVG)|J{j2L#^8%,procedures_definition,procedure: 어떤 게임인지 확인하기 %s %s %s,42,764,64
+가림막,shared-ui-or-system,"YA*D,OO8Y3^$#h];@NXk",procedures_definition,procedure: 재시작,9,48,240
+가림막,shared-ui-or-system,C*12_:6mx88:U8UEMtH6,procedures_definition,procedure: %s %s %s,45,764,536
+가림막,shared-ui-or-system,gf_Ta_;.c@(5)N9R{}VE,event_whenbackdropswitchesto,backdrop: 게임화면,12,48,704
+가림막,shared-ui-or-system,|/i#+nHg*}%psbno89za,control_start_as_clone,clone start,14,48,1280
+가림막,shared-ui-or-system,g8]MeEk(Lgh((#axbDgG,event_whenbroadcastreceived,broadcast: 게임 성공,9,764,2080
+게임//균형 1,gameplay,Zt(%8B(mro/`VJAS-z./,procedures_definition,procedure: 이동하기,55,48,64
+게임//균형 1,gameplay,f-WXv(!7?qPpSY(D_((w,event_whenflagclicked,green flag,2,969,64
+게임//균형 1,gameplay,U!ROp2fx9`HZk}01i(XU,event_whenbroadcastreceived,broadcast: 정지,4,969,240
+게임//균형 1,gameplay,"%X;=k,uv#Yr2`:ZIW}`P",event_whenbroadcastreceived,broadcast: 시작,43,969,512
+게임//균형 2,gameplay,?QMlEy_qPYP7%xSEi{CD,event_whenflagclicked,green flag,2,48,64
+게임//균형 2,gameplay,3QZ?!wbv._sTNCZdEX;q,event_whenbroadcastreceived,broadcast: 시작,47,565,64
+게임//균형 2,gameplay,:n?RZOwnBs:7W+{4LV}*,event_whenbroadcastreceived,broadcast: 정지,3,48,240
+게임//균형 2,gameplay,POQAL|@Qt9BoP{@E^nK],procedures_definition,procedure: 회전하기 %s %s %s %s,19,48,464
+게임//날기 1,gameplay,mC]G3c9L=9Kf%jiWK7tA,event_whenflagclicked,green flag,3,48,64
+게임//날기 1,gameplay,SRRf8_C7Mg17aH?0;zE^,event_whenbroadcastreceived,broadcast: 날기 맞음,10,572,64
+게임//날기 1,gameplay,(b!VJ9M5x*znFK7OeDwk,control_start_as_clone,clone start,4,48,288
+게임//날기 1,gameplay,~+1IDzr%Et~33USAobIV,event_whenbroadcastreceived,broadcast: 시작,46,572,560
+게임//날기 1,gameplay,",B4U]fy?Wn4!L?B_[F,_",event_whenbroadcastreceived,broadcast: 정지,6,48,584
+게임//날기 1,gameplay,7pzM0VAkwOhK6-n~=50W,procedures_definition,procedure: %s %s %s,31,48,984
+게임//날기 2,gameplay,IGRO2p(TRRCWegyAUBtm,event_whenflagclicked,green flag,5,48,64
+게임//날기 2,gameplay,y|z0K-bdDQX}9BE!fI(I,event_whenbroadcastreceived,broadcast: 시작,50,871,64
+게임//날기 2,gameplay,27ML3Tk{t8S?c:.9Gk?a,event_whenbroadcastreceived,broadcast: 정지,5,48,384
+게임//날기 2,gameplay,v;lsbO.uRAb8F3L/dTcf,procedures_definition,procedure: %s,12,48,736
+게임//날기 2,gameplay,khk=]!#H?vy~V;F8~7Kz,control_start_as_clone,clone start,25,48,1112
+게임//들어가기 1,gameplay,@YGW84YWw}{i`6DY/n}O,event_whenflagclicked,green flag,47,48,64
+게임//들어가기 1,gameplay,"[5Nh.M1s,^`h5x)gl8-8",procedures_definition,procedure: %s %s %s,46,795,64
+게임//들어가기 1,gameplay,QCy.7mlgFB.OLZ_1d]z7,event_whenbroadcastreceived,broadcast: 시작,46,1346,64
+게임//들어가기 1,gameplay,R??=^4A4}-l)]8=Mx1@g,procedures_definition,procedure: x %s,14,48,1512
+게임//들어가기 1,gameplay,l11mO4Sm17g[_]v|:1#A,event_whenbroadcastreceived,broadcast: 못들어감,6,1346,1584
+게임//들어가기 1,gameplay,xF-%t2A2?fMv(slA@8wH,event_whenbroadcastreceived,broadcast: 정지,3,795,1664
+게임//들어가기 1,gameplay,}^A`jpvEH3)Io}^$exsZ,procedures_definition,procedure: y %s,14,48,1856
+게임//들어가기 2,gameplay,"G,dEA7EfJG^N/g,X/Np0",event_whenflagclicked,green flag,3,48,64
+게임//들어가기 2,gameplay,bMC0m%9avYH.N_YnTFmi,event_whenbroadcastreceived,broadcast: 시작,46,665,64
+게임//들어가기 2,gameplay,WuNgWofg.wkZW#uX|+aY,event_whenbroadcastreceived,broadcast: 정지,5,48,288
+게임//들어가기 2,gameplay,+u!`]lkRf*y{L2U8MTjq,control_start_as_clone,clone start,15,48,640
+게임//들어가기 2,gameplay,yP5)(%O6Ks]+@~!{s7yj,procedures_definition,procedure: 확인,9,48,1320
+게임//들어가기 2,gameplay,?puz1dV9t0nLj`=95A!k,procedures_definition,procedure: %s %s,18,665,1584
+게임//받기 1,gameplay,dt|(u|iM{4oPxD]!sw1P,control_start_as_clone,clone start,4,48,64
+게임//받기 1,gameplay,fh%Ywhv![+0IH}y%DEzp,event_whenflagclicked,green flag,3,860,64
+게임//받기 1,gameplay,i6w?4qc39j-GO5jmn}r/,event_whenbroadcastreceived,broadcast: 시작,86,860,288
+게임//받기 1,gameplay,|Hn7iFHJdH}qLa*0W@rl,event_whenbroadcastreceived,broadcast: 정지,5,48,360
+게임//받기 1,gameplay,"15xApi-Yl}@cA7Xc;,i0",procedures_definition,procedure: %s %s %s %s %s,71,48,712
+게임//받기 2,gameplay,".RN9,WZe;dL;M|M]RU/Z",procedures_definition,procedure: %s %s %s %s,25,48,64
+게임//받기 2,gameplay,":h?1#B9;C%0#-|~QJ,j$",event_whenflagclicked,green flag,3,772,64
+게임//받기 2,gameplay,]M|wMK7%ZtMmz8q4nh!b,event_whenbroadcastreceived,broadcast: 정지,4,772,288
+게임//받기 2,gameplay,c^Xx+UShi8-#)FtSO1g(,event_whenbroadcastreceived,broadcast: 시작,87,772,592
+게임//받기 2,gameplay,d3F+9]*0hxB7@k;b]MlN,control_start_as_clone,clone start,42,48,752
+게임//실패표시,gameplay,"Ue.Dy3^#,Vs.q3e?MCBo",event_whenflagclicked,green flag,2,48,64
+게임//실패표시,gameplay,]BoNmrpCHF-x_#^kLJJ*,event_whenbroadcastreceived,broadcast: 클릭 게이지 줄어들음,26,48,240
+게임//쏘기 1,gameplay,82=ye./(ngTR9NXP.!}9,event_whenflagclicked,green flag,2,48,64
+게임//쏘기 1,gameplay,~OSKYX.}%93mad:u:MAh,event_whenbroadcastreceived,broadcast: 비행기 맞음,10,862,64
+게임//쏘기 1,gameplay,H!Zc_uJ%8y.ygRx^_%a^,event_whenbroadcastreceived,broadcast: 정지,5,48,240
+게임//쏘기 1,gameplay,*p.V{CY[*Burc`3qf_HS,event_whenbroadcastreceived,broadcast: 시작,86,862,560
+게임//쏘기 1,gameplay,*]%[?Zg-xK49%QFD;/2Q,control_start_as_clone,clone start,4,48,592
+게임//쏘기 1,gameplay,"WEY:n)22phG^V,yqcR|[",procedures_definition,procedure: %s %s %s %s %s,71,48,888
+게임//쏘기 2,gameplay,XH}}v/_OQ*wiY(V}698+,event_whenflagclicked,green flag,3,48,64
+게임//쏘기 2,gameplay,fY+h]_NW3roBSqk?=SiJ,event_whenbroadcastreceived,broadcast: 시작,87,722,64
+게임//쏘기 2,gameplay,@!c)izK:o91*M+gkx~z;,event_whenbroadcastreceived,broadcast: 정지,4,48,288
+게임//쏘기 2,gameplay,zYsG2ORyiwI^vxSI{8Hw,procedures_definition,procedure: %s %s,10,48,592
+게임//쏘기 2,gameplay,+sL]}9b?=s@H:qj*]~cy,control_start_as_clone,clone start,18,48,1000
+게임//쏘기 3,gameplay,_NI0K{Bthy~nPevc*^+z,event_whenflagclicked,green flag,3,48,64
+게임//쏘기 3,gameplay,ur=?CUYSqODK]}A@SGou,procedures_definition,procedure: %s %s %s,28,747,64
+게임//쏘기 3,gameplay,eqx`FTg~fP/OyS`iAja@,event_whenbroadcastreceived,broadcast: 정지,4,48,288
+게임//쏘기 3,gameplay,"*)tGR`I,e(})X~B2deV*",control_start_as_clone,clone start,62,48,592
+게임//쏘기 3,gameplay,9+f[5~j_n@6S9vnktl;;,event_whenbroadcastreceived,broadcast: 시작,87,747,720
+게임//양궁 1,gameplay,uJ)36t.-]xJ}FhE?=i=q,event_whenflagclicked,green flag,3,48,64
+게임//양궁 1,gameplay,gQ9O7P?s`R-v%6(S)pL6,event_whenbroadcastreceived,broadcast: 시작,46,992,64
+게임//양궁 1,gameplay,dPtmJ.2uVKf^EWye-/sI,event_whenbroadcastreceived,broadcast: 정지,3,48,288
+게임//양궁 1,gameplay,-FhKB40[nEx8tP404X;Q,procedures_definition,procedure: %s %s %s,29,48,512
+게임//양궁 2,gameplay,A+z?ghV%OytVl%l+E[tX,event_whenflagclicked,green flag,3,48,64
+게임//양궁 2,gameplay,%3uhTMmd|hzuuxi4;.3s,event_whenbroadcastreceived,broadcast: 시작,43,864,64
+게임//양궁 2,gameplay,C9eRr9YR#zS_JG^BWE%),event_whenbroadcastreceived,broadcast: 정지,3,48,288
+게임//양궁 2,gameplay,lWoz*u_M%=/-:HV@mjra,procedures_definition,procedure: 행동,9,48,512
+게임//양궁 2,gameplay,v0?g?rbd}LZp=5DhqI59,control_start_as_clone,clone start,28,48,800
+게임//양궁 3,gameplay,JyS?vwu)XB2h6fhM0_}U,event_whenbroadcastreceived,broadcast: 정지,4,48,64
+게임//양궁 3,gameplay,HZ=1L)?kJLQUH1e6`Z)d,event_whenflagclicked,green flag,2,665,64
+게임//양궁 3,gameplay,S@pZa9~DoNWnyKG~IFD;,event_whenbroadcastreceived,broadcast: 시작,44,665,240
+게임//양궁 3,gameplay,)o{GP(X|V3R%W_8}3dt^,procedures_definition,procedure: %s %s,10,48,368
+게임//양궁 3,gameplay,6q|6AE[qU+]~sbGI#xc(,control_start_as_clone,clone start,23,48,776
+게임//점프 1,gameplay,"**GFzi-K(8y/],?ho_CF",event_whenflagclicked,green flag,3,48,64
+게임//점프 1,gameplay,"Gm5lL,0[K}oudq;QVw(w",event_whenbroadcastreceived,broadcast: 정지,3,492,64
+게임//점프 1,gameplay,xsW-vf%K^y@[q!UVb8cW,event_whenbroadcastreceived,broadcast: 점프 맞음,10,48,288
+게임//점프 1,gameplay,Y8oX}N:}U0b/sM)dpm}8,event_whenbroadcastreceived,broadcast: 시작,46,492,288
+게임//점프 1,gameplay,[PwDa9H8:C#X4yZ8-~Wt,procedures_definition,procedure: %s %s %s,27,48,784
+게임//점프 2,gameplay,";i,#5p25OvAKi!WB$lX|",event_whenflagclicked,green flag,3,48,64
+게임//점프 2,gameplay,qAk{fZA%=*8E%TJ)Bz[c,event_whenbroadcastreceived,broadcast: 시작,47,693,64
+게임//점프 2,gameplay,[=9da7)3_y@}BE{31G-m,event_whenbroadcastreceived,broadcast: 정지,4,48,288
+게임//점프 2,gameplay,";7=1#.(Hv.8#Ws1S,s@u",procedures_definition,procedure: %s,10,48,592
+게임//점프 2,gameplay,s=TAS)|5[ilamF~OcUL[,control_start_as_clone,clone start,20,48,960
+게임//칸피하기 1,gameplay,ZM[m6[+vO[]}4/:4Jy4F,event_whenflagclicked,green flag,2,48,64
+게임//칸피하기 1,gameplay,"`U%8JRxP)o,AY__IVA~#",event_whenbroadcastreceived,broadcast: 시작,86,988,64
+게임//칸피하기 1,gameplay,.q#]tfIy2wo^T{|pqBLI,event_whenbroadcastreceived,broadcast: 정지,3,48,240
+게임//칸피하기 1,gameplay,"T@,tc2}Iz~WbmY7xEw~F",event_whenbroadcastreceived,broadcast: 칸피하기 맞음,12,48,464
+게임//칸피하기 1,gameplay,o.=Ylzh!W`OWgn}%#l(G,procedures_definition,procedure: %s %s %s %s %s,50,48,848
+게임//칸피하기 2,gameplay,"Dpvr60[eU5o4Vao,:J?U",procedures_definition,procedure: %s %s %s,25,48,64
+게임//칸피하기 2,gameplay,D2|v9x;:3b(tq58pW~YV,event_whenflagclicked,green flag,4,710,64
+게임//칸피하기 2,gameplay,c|Hw^G^gQAU4So=9J.9.,event_whenbroadcastreceived,broadcast: 정지,5,710,336
+게임//칸피하기 2,gameplay,"a35)2C?9.,)F4*gz`CI[",event_whenbroadcastreceived,broadcast: 시작,86,710,688
+게임//칸피하기 2,gameplay,6r!09~AQmNNGXV8:|k%s,control_start_as_clone,clone start,46,48,864
+게임//칸피하기XY 1,gameplay,;Bma`U0Howw8eX;mV~:w,event_whenflagclicked,green flag,3,48,64
+게임//칸피하기XY 1,gameplay,Aqmo@AVqnK]81jS:A62M,event_whenbroadcastreceived,broadcast: 시작,42,562,64
+게임//칸피하기XY 1,gameplay,kcV/*I;~P2R?=:|dTd;C,event_whenbroadcastreceived,broadcast: 정지,3,48,288
+게임//칸피하기XY 1,gameplay,"_]k.A+=EkB,AN]H~SP?S",procedures_definition,procedure: %s %s,9,48,512
+게임//칸피하기XY 2,gameplay,"|!vzJn,?4hC,jz^=uvz6",event_whenbroadcastreceived,broadcast: 정지,3,48,64
+게임//칸피하기XY 2,gameplay,"Q{@mdEBvG.ZM{fz(O=,g",event_whenflagclicked,green flag,3,598,64
+게임//칸피하기XY 2,gameplay,Y=z%UeP?o^Fu_s}unLy8,procedures_definition,procedure: y %s,38,1600,64
+게임//칸피하기XY 2,gameplay,W87LYJ;=Q1d(c6peO3SS,procedures_definition,procedure: %s %s %s,44,48,288
+게임//칸피하기XY 2,gameplay,.bbsPnMEIZGgG}WpRx/),event_whenbroadcastreceived,broadcast: 시작,46,598,288
+게임//칸피하기XY 2,gameplay,xz$dLT-=VKTZ0`nZc0#r,procedures_definition,procedure: x %s,38,1600,536
+게임//칸피하기XY 3,gameplay,o5wWY#Gmfr[AjMl8]7E~,event_whenbroadcastreceived,broadcast: 정지,5,48,64
+게임//칸피하기XY 3,gameplay,S6wIB5w2O/+s5a`9:n`3,event_whenflagclicked,green flag,3,746,64
+게임//칸피하기XY 3,gameplay,ky1;1|n0vOKU0cUO^UiG,control_start_as_clone,clone start,23,1604,64
+게임//칸피하기XY 3,gameplay,9K+)CC4O0gYNY`/Vf|g*,procedures_definition,procedure: %s %s,47,746,336
+게임//칸피하기XY 3,gameplay,;j+dXlSI]deZ6oB!W+DF,procedures_definition,procedure: 복제본 이동코드 %s %s,29,48,416
+게임//칸피하기XY 3,gameplay,LvFPy)Li4q95HaQ(1^hz,event_whenbroadcastreceived,broadcast: 시작,42,1604,920
+게임//클릭 1,gameplay,;[r*zTGK(oK]!l^vwu1M,event_whenbroadcastreceived,broadcast: 정지,5,48,64
+게임//클릭 1,gameplay,"ot;Yv`W@]32%,MX;r6TJ",procedures_definition,procedure: %s %s %s,32,1033,64
+게임//클릭 1,gameplay,y0CTvV!8j]3?9I-goGSK,event_whenflagclicked,green flag,5,48,416
+게임//클릭 1,gameplay,(uW}9U]#WalF8!e2I*{7,control_start_as_clone,clone start,43,48,696
+게임//클릭 1,gameplay,~~qTJE[+caVcwVYdE^}v,event_whenbroadcastreceived,broadcast: 시작,46,1033,904
+게임//클릭 2,gameplay,[!IkYIjaregE{VIde(KY,event_whenbroadcastreceived,broadcast: 정지,5,48,64
+게임//클릭 2,gameplay,oRRJ[4_TCm.]~|DoFM?E,event_whenflagclicked,green flag,5,1016,64
+게임//클릭 2,gameplay,kZ?uLdsdM1(46~!s{?6e,event_whenbroadcastreceived,broadcast: 시작,42,1016,384
+게임//클릭 2,gameplay,F7uL0{!.Q0JhmZdT:Gg:,procedures_definition,procedure: 게이지,31,48,416
+게임//피하기 1,gameplay,_cE_oQCQwKRj53SIhPvE,event_whenflagclicked,green flag,3,48,64
+게임//피하기 1,gameplay,P[7{NzRv-WU?y|D{`_W?,event_whenbackdropswitchesto,backdrop: 게임화면,2,894,64
+게임//피하기 1,gameplay,.`AUHwB0#6SIY@kXgHj9,event_whenbroadcastreceived,broadcast: 피하기 맞음,10,894,240
+게임//피하기 1,gameplay,"/Fjsv5|9Bg,)cz*{Cq#,",event_whenbroadcastreceived,broadcast: 정지,5,48,288
+게임//피하기 1,gameplay,rfsxdpRA$I9_et.BSSl*,control_start_as_clone,clone start,4,48,640
+게임//피하기 1,gameplay,Vexv@}4VvI0UZ5PI:CUW,event_whenbroadcastreceived,broadcast: 시작,86,894,736
+게임//피하기 1,gameplay,2N|n4hs7NgBT#1IfKIB5,procedures_definition,procedure: %s %s %s %s %s,68,48,936
+게임//피하기 2,gameplay,"L=UY.-|Esj^0v,QQF{]A",event_whenflagclicked,green flag,2,48,64
+게임//피하기 2,gameplay,/IrLzaSz.qoC*;:H#zSi,procedures_definition,procedure: 복제본 맞음,15,915,64
+게임//피하기 2,gameplay,"Jxg^.;2B,hl2xKVw(v,c",event_whenbroadcastreceived,broadcast: 정지,4,48,240
+게임//피하기 2,gameplay,9.B{L9q#QHK+|/LPJ1u),procedures_definition,procedure: 복제본 %s,14,48,544
+게임//피하기 2,gameplay,sdAU?jYgH!NKpQH^~p?@,event_whenbroadcastreceived,broadcast: 시작,87,915,712
+게임//피하기 2,gameplay,w5{5Cc/@k}X:aqJ)s_]!,procedures_definition,procedure: %s %s %s %s,33,48,1056
+게임//피하기 2,gameplay,ZNc3~AMYP41PR#[Lq{(v,control_start_as_clone,clone start,32,48,1920
+게임도감//게임도감,catalog,",7jsnuGQvjt^B=yb]!zb",event_whenflagclicked,green flag,9,48,64
+게임도감//게임도감,catalog,bZ%5ECvUPiqA8nO;P.m2,event_whenbroadcastreceived,broadcast: 도감 1칸 오른쪽으로,7,48,576
+게임도감//게임도감,catalog,13/vY0$RaKI%e{ub[YqH,event_whenbroadcastreceived,broadcast: 도감 1칸 왼쪽으로,10,48,888
+게임도감//오른쪽,catalog,)XF~rD.8XeIV:#@=xnlo,control_start_as_clone,clone start,7,48,64
+게임도감//오른쪽,catalog,Ufy8X}5sIX}H3kykFfno,event_whenflagclicked,green flag,45,48,416
+게임도감//왼쪽,catalog,5$lXB(~=mn]L0)eq8]Qo,control_start_as_clone,clone start,7,48,64
+게임도감//왼쪽,catalog,"KM)sp,86=ft1JARb?{}B",event_whenflagclicked,green flag,45,48,416
+끝났을 때 표시,shared-ui-or-system,wc;Pa}/x6d}89PvQMIlZ,event_whenflagclicked,green flag,7,48,64
+끝났을 때 표시,shared-ui-or-system,6ENxqtOK#n_o!q4xFjut,procedures_definition,procedure: 중복 게임 등장 방지 %s %s,43,949,64
+끝났을 때 표시,shared-ui-or-system,S=F~T=ug!]l6z=h|cG_t,procedures_definition,procedure: 밴하기 %s %s,13,48,392
+끝났을 때 표시,shared-ui-or-system,KlE;CA`%pq1;DPp@!E8t,procedures_definition,procedure: 리셋,130,949,872
+끝났을 때 표시,shared-ui-or-system,GFJdZ`6u/:nZNog-|$j0,procedures_definition,procedure: 글자 등장하기 %s %s %s,15,48,904
+끝났을 때 표시,shared-ui-or-system,cBhVg`W;y:7Y`3[hb?1*,control_start_as_clone,clone start,17,48,1432
+끝났을 때 표시,shared-ui-or-system,Vmc.CUBaq`T^8kP0_s.k,event_whenbackdropswitchesto,backdrop: 게임화면,19,48,2344
+끝났을 때 표시,shared-ui-or-system,S?XbII(RUECXUQQy#Xnk,event_whenbroadcastreceived,broadcast: 게임 성공,30,48,3296
+끝났을 때 표시,shared-ui-or-system,.Cb%`H2^RF#/0dW%#2-P,event_whenbroadcastreceived,broadcast: 게임 리셋하기,2,48,4720
+난이도선택,shared-ui-or-system,o+@ERmJXli%hG?YpndS@,event_whenflagclicked,green flag,10,48,64
+난이도선택,shared-ui-or-system,"zQ8:]YV=3|e,A=W2SZ%G",control_start_as_clone,clone start,81,550,64
+뒤로가기스프라이트 2,shared-ui-or-system,Vp]LX8OQz`u`!3{vt(TR,event_whenflagclicked,green flag,44,48,64
+배경전환,shared-ui-or-system,Hx9@GdegY@S[pmBG)wW{,event_whenflagclicked,green flag,9,48,64
+배경전환,shared-ui-or-system,YPkt.##u4@(=$BmRkfL~,procedures_definition,procedure: 전환 %s,49,530,64
+배경전환,shared-ui-or-system,2k!hA.:|nbwh1VxZN!-Q,control_start_as_clone,clone start,11,48,512
+선,shared-ui-or-system,EQAhUI5;y5*I66(4(mex,event_whenflagclicked,green flag,2,48,64
+선,shared-ui-or-system,"jA,|ssttqe;zOc;,k1Up",event_whenbackdropswitchesto,backdrop: 메인화면,71,620,64
+선,shared-ui-or-system,"oU.4jfEk69,W2yjz)M/U",event_whenbroadcastreceived,broadcast: 시작,29,48,240
+숫자표시//남은시간표시,hud,"kjJ`,`*7IYtp@wf^dtiX",event_whenflagclicked,green flag,7,48,64
+숫자표시//남은시간표시,hud,-S^WM-z:/%2BFE;O/}~.,control_start_as_clone,clone start,26,502,64
+숫자표시//남은체력표시,hud,Jv.a43S%D?GYkd|}gTzL,event_whenflagclicked,green flag,7,48,64
+숫자표시//남은체력표시,hud,S`OBjR=(9GYxBG@C*Pw5,control_start_as_clone,clone start,23,502,64
+썸네일,shared-ui-or-system,XU5eY~e!PGaD^=/J]Xn7,event_whenflagclicked,green flag,3,-19,19
+안내문,shared-ui-or-system,M$4Foc2RBClC^3*z2eH[,event_whenbroadcastreceived,broadcast: 정지,37,48,64
+안내문,shared-ui-or-system,Mh$}P~vnhUDWE}}UJ8#o,event_whenflagclicked,green flag,3,893,64
+안내문,shared-ui-or-system,"|l`_^Nl?uiR+]gy~Vo{,",control_start_as_clone,clone start,14,893,288
+안내문,shared-ui-or-system,"(z9V04,b~UF]__mj1sqe",procedures_definition,procedure: 어떤 게임인지 확인하기 %s %s %s,55,893,880
+안내키 ,shared-ui-or-system,V3O0#|r1$2t@-_i5AH6N,event_whenflagclicked,green flag,9,48,64
+안내키 ,shared-ui-or-system,"aGPjDCg9,=~buIJCr(Yw",control_start_as_clone,clone start,38,48,512
+안필요//다침,legacy-candidate,"TEE@N]u{%mZAwn,s6!5J",event_whenflagclicked,green flag,3,48,64
+안필요//다침,legacy-candidate,@%)*#]d6]F`KmM+[C@va,event_whenbroadcastreceived,broadcast: 다침,7,48,288
+안필요//부가설명들,legacy-candidate,"dX,kd7o!W;5I8^kedC9F",event_whenflagclicked,green flag,18,220,180
+안필요//앱,legacy-candidate,@Z.c3_o0RKTm[^KcR%`],event_whenflagclicked,green flag,8,48,64
+안필요//앱,legacy-candidate,zIF_^VK(qZe2n1ba@fHc,control_start_as_clone,clone start,32,441,64
+안필요//인트로,legacy-candidate,{#Nui6t+2nIJ@GEaG[eQ,procedures_definition,procedure: X: %s Y: %s 색상: %s,18,48,64
+안필요//인트로,legacy-candidate,0;3nbOkw/Y_CZ-G6s%iV,control_start_as_clone,clone start,148,911,64
+안필요//인트로,legacy-candidate,5:r3-hsoyoaz_6n@o~#d,event_whenflagclicked,green flag,75,48,656
+엔딩크레딧,shared-ui-or-system,%fm00[}YBuSkj22pzl9y,event_whenflagclicked,green flag,2,48,64
+엔딩크레딧,shared-ui-or-system,naC0|{63f*0zE)X5Wt5R,control_start_as_clone,clone start,10,48,240
+체력 바,shared-ui-or-system,IKU1jOy?/pSKa`uov^Zc,event_whenflagclicked,green flag,10,0,0
+체력 바,shared-ui-or-system,AZ!v*kj+.3ezB|mjo0iR,procedures_definition,procedure: Draw; Hp: %n \@ X: %n Y: %n Size: %n,27,0,544
+페이드 아웃,shared-ui-or-system,gf5g5-=Y:({D@uJA@dRL,event_whenflagclicked,green flag,3,48,64
+페이드 아웃,shared-ui-or-system,"87t4Qa20x?OB.Q,0/itk",control_start_as_clone,clone start,12,48,288
+Stage,stage,_F+hgVlNQQ18AI^zWw%U,event_whenbackdropswitchesto,backdrop: 인트로화면,9,48,64
+Stage,stage,H/!iCwtUUAb$K.|_Nc]D,procedures_definition,procedure: 소리 증감 %s,10,768,64
+Stage,stage,::2Rs}`]tB4=nppX*pj0,procedures_definition,procedure: 실행 %s,18,768,408
+Stage,stage,39(QkA[h)Y)-WYHxvV88,event_whenbroadcastreceived,broadcast: 배경음악,20,48,488
+Stage,stage,[hf2BRJD0vllAei_v.8s,control_wait_until,control_wait_until,15,768,1000
+Stage,stage,d|2}FHJn}dGNI[o`kdez,event_whenbackdropswitchesto,backdrop: 게임화면,16,48,1336
+Stage,stage,$aH_+dh[mIi+IC)X@^^;,event_whenflagclicked,green flag,12,768,1520
