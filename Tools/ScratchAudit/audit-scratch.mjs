@@ -32,7 +32,7 @@ function parseArguments(argv) {
   const outputDir = values.get("output-dir");
   if (!sourceDir || !outputDir) {
     fail(
-      "Usage: node audit-scratch.mjs --source-dir <unpacked sb3 directory> " +
+      "Usage: node audit-scratch.mjs --source-dir <directory containing project.json> " +
         "--sb3 <project.sb3> --html <packaged.html> --output-dir <directory>",
     );
   }
@@ -55,6 +55,43 @@ function sha256File(filePath) {
 
 function normalizePath(filePath) {
   return filePath.replaceAll("\\", "/");
+}
+
+function listFilesRecursive(rootDirectory) {
+  if (!fs.existsSync(rootDirectory)) {
+    fail(`Source directory not found: ${rootDirectory}`);
+  }
+
+  const files = [];
+  const pending = [rootDirectory];
+  while (pending.length > 0) {
+    const current = pending.pop();
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        pending.push(fullPath);
+      } else if (entry.isFile()) {
+        files.push(fullPath);
+      }
+    }
+  }
+  return files.sort();
+}
+
+function findProjectJson(sourceDirectory) {
+  const direct = path.join(sourceDirectory, "project.json");
+  if (fs.existsSync(direct)) {
+    return direct;
+  }
+
+  const matches = listFilesRecursive(sourceDirectory).filter((filePath) => path.basename(filePath) === "project.json");
+  if (matches.length === 0) {
+    fail(`project.json not found in ${sourceDirectory}`);
+  }
+  if (matches.length > 1) {
+    fail(`Multiple project.json files found in ${sourceDirectory}: ${matches.map(normalizePath).join(", ")}`);
+  }
+  return matches[0];
 }
 
 function csvCell(value) {
@@ -265,7 +302,7 @@ function makeRiskLabels(targetSummary) {
   return risks;
 }
 
-function analyzeProject(project, sourceDir) {
+function analyzeProject(project, sourceDir, sb3MediaEntries = []) {
   const stage = project.targets.find((target) => target.isStage);
   if (!stage) {
     fail("project.json does not contain a Scratch stage target.");
@@ -281,6 +318,24 @@ function analyzeProject(project, sourceDir) {
   const keyUsage = new Map();
   const touchTargetUsage = new Map();
   const referencedAssets = new Set();
+  const diskMediaFiles = listFilesRecursive(sourceDir)
+    .filter((filePath) => MEDIA_EXTENSIONS.has(path.extname(filePath).toLowerCase()));
+  const diskMediaByName = new Map();
+  for (const filePath of diskMediaFiles) {
+    const fileName = path.basename(filePath);
+    if (!diskMediaByName.has(fileName)) {
+      diskMediaByName.set(fileName, { bytes: fs.statSync(filePath).size, path: filePath });
+    }
+  }
+  const archiveMediaByName = new Map();
+  for (const entry of sb3MediaEntries) {
+    if (entry.fileName.endsWith("/")) continue;
+    const fileName = path.basename(entry.fileName);
+    if (MEDIA_EXTENSIONS.has(path.extname(fileName).toLowerCase())) {
+      archiveMediaByName.set(fileName, { bytes: entry.uncompressedSize, path: entry.fileName });
+    }
+  }
+  const mediaByName = archiveMediaByName.size > 0 ? archiveMediaByName : diskMediaByName;
 
   let totalBlocks = 0;
   let totalVariables = 0;
@@ -375,7 +430,7 @@ function analyzeProject(project, sourceDir) {
         name: costume.name,
         file: costume.md5ext,
         dataFormat: costume.dataFormat,
-        bytes: fs.existsSync(path.join(sourceDir, costume.md5ext)) ? fs.statSync(path.join(sourceDir, costume.md5ext)).size : "",
+        bytes: mediaByName.get(costume.md5ext)?.bytes ?? "",
         rotationCenterX: costume.rotationCenterX ?? "",
         rotationCenterY: costume.rotationCenterY ?? "",
         bitmapResolution: costume.bitmapResolution ?? "",
@@ -391,7 +446,7 @@ function analyzeProject(project, sourceDir) {
         name: sound.name,
         file: sound.md5ext,
         dataFormat: sound.dataFormat,
-        bytes: fs.existsSync(path.join(sourceDir, sound.md5ext)) ? fs.statSync(path.join(sourceDir, sound.md5ext)).size : "",
+        bytes: mediaByName.get(sound.md5ext)?.bytes ?? "",
         rotationCenterX: "",
         rotationCenterY: "",
         bitmapResolution: "",
@@ -440,12 +495,8 @@ function analyzeProject(project, sourceDir) {
     totalSounds += summary.sounds;
   }
 
-  const sourceMediaFiles = fs
-    .readdirSync(sourceDir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && MEDIA_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))
-    .map((entry) => entry.name)
-    .sort();
-  const missingAssets = [...referencedAssets].filter((asset) => !fs.existsSync(path.join(sourceDir, asset))).sort();
+  const sourceMediaFiles = [...mediaByName.keys()].sort();
+  const missingAssets = [...referencedAssets].filter((asset) => !mediaByName.has(asset)).sort();
   const orphanAssets = sourceMediaFiles.filter((asset) => !referencedAssets.has(asset));
 
   const broadcastNames = new Set([
@@ -723,10 +774,7 @@ function writeAuditFiles(outputDir, audit) {
 }
 
 const argumentsValue = parseArguments(process.argv.slice(2));
-const projectJsonPath = path.join(argumentsValue.sourceDir, "project.json");
-if (!fs.existsSync(projectJsonPath)) {
-  fail(`project.json not found in ${argumentsValue.sourceDir}`);
-}
+const projectJsonPath = findProjectJson(argumentsValue.sourceDir);
 
 const projectJsonBuffer = fs.readFileSync(projectJsonPath);
 let project;
@@ -746,6 +794,8 @@ const integrity = {
   html: null,
 };
 
+let sb3MediaEntries = [];
+
 if (argumentsValue.sb3Path) {
   if (!fs.existsSync(argumentsValue.sb3Path)) fail(`SB3 file not found: ${argumentsValue.sb3Path}`);
   const zip = readZipArchive(argumentsValue.sb3Path);
@@ -762,6 +812,7 @@ if (argumentsValue.sb3Path) {
     projectJsonSha256: sha256Buffer(archivedProjectJson),
     projectJsonExactMatch: archivedProjectJson.equals(projectJsonBuffer),
   };
+  sb3MediaEntries = zip.entries.filter((entry) => entry.fileName !== "project.json" && !entry.fileName.endsWith("/"));
 }
 
 if (argumentsValue.htmlPath) {
@@ -780,7 +831,7 @@ if (argumentsValue.htmlPath) {
 const audit = {
   schemaVersion: 1,
   integrity,
-  project: analyzeProject(project, argumentsValue.sourceDir),
+  project: analyzeProject(project, argumentsValue.sourceDir, sb3MediaEntries),
 };
 
 writeAuditFiles(argumentsValue.outputDir, audit);

@@ -12,14 +12,15 @@ namespace Multitask.Core
             {
                 [AppFlowState.Boot] = new() { AppFlowState.Intro, AppFlowState.MainMenu },
                 [AppFlowState.Intro] = new() { AppFlowState.MainMenu },
-                [AppFlowState.MainMenu] = new() { AppFlowState.DifficultySelect, AppFlowState.Catalog },
+                [AppFlowState.MainMenu] = new() { AppFlowState.DifficultySelect, AppFlowState.Catalog, AppFlowState.Settings },
                 [AppFlowState.DifficultySelect] = new() { AppFlowState.MainMenu, AppFlowState.SessionSetup },
-                [AppFlowState.SessionSetup] = new() { AppFlowState.Training, AppFlowState.FullRun, AppFlowState.MainMenu },
-                [AppFlowState.Training] = new() { AppFlowState.Training, AppFlowState.FullRun, AppFlowState.Failure, AppFlowState.MainMenu },
-                [AppFlowState.FullRun] = new() { AppFlowState.Success, AppFlowState.Failure, AppFlowState.MainMenu },
+                [AppFlowState.SessionSetup] = new() { AppFlowState.StageIntroduction, AppFlowState.MainMenu },
+                [AppFlowState.StageIntroduction] = new() { AppFlowState.StageRunning, AppFlowState.Failure, AppFlowState.MainMenu },
+                [AppFlowState.StageRunning] = new() { AppFlowState.StageIntroduction, AppFlowState.Success, AppFlowState.Failure, AppFlowState.MainMenu },
                 [AppFlowState.Success] = new() { AppFlowState.MainMenu, AppFlowState.DifficultySelect, AppFlowState.SessionSetup },
                 [AppFlowState.Failure] = new() { AppFlowState.MainMenu, AppFlowState.DifficultySelect, AppFlowState.SessionSetup },
-                [AppFlowState.Catalog] = new() { AppFlowState.MainMenu }
+                [AppFlowState.Catalog] = new() { AppFlowState.MainMenu },
+                [AppFlowState.Settings] = new() { AppFlowState.MainMenu }
             };
 
         public AppFlowState CurrentState { get; private set; } = AppFlowState.Boot;

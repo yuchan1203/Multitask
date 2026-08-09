@@ -4,16 +4,8 @@ namespace Multitask.Gameplay
 {
     public sealed class DodgeMovementModel
     {
-        private readonly float maxSpeed;
-        private readonly float acceleration;
-        private readonly float deceleration;
-
-        public DodgeMovementModel(float maxSpeed = 430f, float acceleration = 1800f, float deceleration = 2200f)
-        {
-            this.maxSpeed = Mathf.Max(1f, maxSpeed);
-            this.acceleration = Mathf.Max(1f, acceleration);
-            this.deceleration = Mathf.Max(1f, deceleration);
-        }
+        private const float FrameDuration = 1f / 30f;
+        private float accumulator;
 
         public float Velocity { get; private set; }
 
@@ -24,21 +16,25 @@ namespace Multitask.Gameplay
                 return Mathf.Clamp(position, minimum, maximum);
             }
 
+            accumulator += deltaTime;
             float normalizedInput = Mathf.Clamp(input, -1f, 1f);
-            float targetVelocity = normalizedInput * maxSpeed;
-            float rate = Mathf.Abs(normalizedInput) > 0.001f ? acceleration : deceleration;
-            Velocity = Mathf.MoveTowards(Velocity, targetVelocity, rate * deltaTime);
-            float nextPosition = Mathf.Clamp(position + Velocity * deltaTime, minimum, maximum);
-            if ((nextPosition <= minimum && Velocity < 0f) || (nextPosition >= maximum && Velocity > 0f))
+            while (accumulator >= FrameDuration)
             {
-                Velocity = 0f;
+                accumulator -= FrameDuration;
+                Velocity += normalizedInput;
+                position += Velocity;
+                Velocity *= 0.9f;
+                if (Mathf.Abs(Velocity) < 0.1f) Velocity = 0f;
+                position = Mathf.Clamp(position, minimum, maximum);
+                if ((position <= minimum && Velocity < 0f) || (position >= maximum && Velocity > 0f)) Velocity = 0f;
             }
-            return nextPosition;
+            return position;
         }
 
         public void Reset()
         {
             Velocity = 0f;
+            accumulator = 0f;
         }
     }
 }

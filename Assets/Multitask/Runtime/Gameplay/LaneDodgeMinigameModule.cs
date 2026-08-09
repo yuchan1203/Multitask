@@ -25,21 +25,24 @@ namespace Multitask.Gameplay
         private GameAudioService audioService;
         private Key leftKey = Key.A;
         private Key rightKey = Key.D;
+        private bool verticalControl;
         private float spawnTimer;
+        private float inputCooldown;
         private float damageFlash;
 
         public int CurrentLane => lane.CurrentLane;
         public int ActiveHazardCount => hazards.Count;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
-            Key moveLeft, Key moveRight, GameAudioService audio)
+            Key moveNegative, Key movePositive, bool vertical, GameAudioService audio)
         {
             playArea = area;
             player = playerRect;
             playerImage = graphic;
             hazardTemplate = obstaclePrefab;
-            leftKey = moveLeft;
-            rightKey = moveRight;
+            leftKey = moveNegative;
+            rightKey = movePositive;
+            verticalControl = vertical;
             audioService = audio;
             RefreshPlayerPosition();
         }
@@ -63,33 +66,38 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            if (direction != 0 && lane.Move(direction))
+            inputCooldown = Mathf.Max(0f, inputCooldown - deltaTime);
+            if (direction != 0 && inputCooldown <= 0f && lane.Move(direction))
             {
+                inputCooldown = 0.2f;
                 RefreshPlayerPosition();
-                audioService?.PlayMove();
+                audioService?.PlayPlayerMove();
             }
 
             spawnTimer -= deltaTime;
             if (spawnTimer <= 0f)
             {
                 SpawnHazard(Random.Range(0, LaneGridModel.LaneCount));
-                spawnTimer = Random.Range(0.85f, 1.45f);
+                spawnTimer = Random.Range(2f, 4f);
             }
 
             for (int index = hazards.Count - 1; index >= 0; index--)
             {
                 HazardState hazard = hazards[index];
-                hazard.Rect.anchoredPosition += Vector2.down * (hazard.Speed * deltaTime);
+                hazard.Rect.anchoredPosition += (verticalControl ? Vector2.right : Vector2.down) * (hazard.Speed * deltaTime);
                 if (UiCollision.Overlaps(player, hazard.Rect))
                 {
-                    Context.ApplyDamage(Random.Range(5, 8));
-                    audioService?.PlayHit();
+                    Context.ApplyDamage(Random.Range(4, 7));
+                    audioService?.PlayAvoidObjectHit();
                     damageFlash = 0.18f;
                     ReturnHazard(index);
                     continue;
                 }
 
-                if (hazard.Rect.anchoredPosition.y < playArea.rect.yMin - 70f)
+                bool outside = verticalControl
+                    ? hazard.Rect.anchoredPosition.x > playArea.rect.xMax + 70f
+                    : hazard.Rect.anchoredPosition.y < playArea.rect.yMin - 70f;
+                if (outside)
                 {
                     ReturnHazard(index);
                 }
@@ -110,7 +118,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 0.45f;
+            spawnTimer = 2f;
         }
 
         protected override void OnGameStopped()
@@ -133,9 +141,11 @@ namespace Multitask.Gameplay
             GameObject instance = Context.Pool.Rent(hazardTemplate, playArea);
             RectTransform rect = instance.GetComponent<RectTransform>();
             rect.localScale = Vector3.one;
-            rect.anchoredPosition = new Vector2(LaneX(laneIndex), playArea.rect.yMax + 45f);
-            hazards.Add(new HazardState { Instance = instance, Rect = rect, Speed = Random.Range(245f, 335f) });
-            audioService?.PlaySpawn();
+            rect.anchoredPosition = verticalControl
+                ? new Vector2(playArea.rect.xMin - 45f, LaneY(laneIndex))
+                : new Vector2(LaneX(laneIndex), playArea.rect.yMax + 45f);
+            hazards.Add(new HazardState { Instance = instance, Rect = rect, Speed = 60f });
+            audioService?.PlayAvoidObjectSpawn();
         }
 
         private float LaneX(int laneIndex)
@@ -145,6 +155,13 @@ namespace Multitask.Gameplay
             return Mathf.Lerp(bounds.xMin + margin, bounds.xMax - margin, laneIndex / (float)(LaneGridModel.LaneCount - 1));
         }
 
+        private float LaneY(int laneIndex)
+        {
+            Rect bounds = playArea.rect;
+            float margin = Mathf.Max(32f, player.rect.height * 0.6f);
+            return Mathf.Lerp(bounds.yMin + margin, bounds.yMax - margin, laneIndex / (float)(LaneGridModel.LaneCount - 1));
+        }
+
         private void RefreshPlayerPosition()
         {
             if (playArea == null || player == null)
@@ -152,7 +169,9 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            player.anchoredPosition = new Vector2(LaneX(lane.CurrentLane), playArea.rect.yMin + player.rect.height * 0.75f);
+            player.anchoredPosition = verticalControl
+                ? new Vector2(playArea.rect.xMin + player.rect.width * 0.75f, LaneY(lane.CurrentLane))
+                : new Vector2(LaneX(lane.CurrentLane), playArea.rect.yMin + player.rect.height * 0.75f);
         }
 
         private void ReturnHazard(int index)
@@ -175,6 +194,7 @@ namespace Multitask.Gameplay
             ReturnAllHazards();
             lane.Reset();
             damageFlash = 0f;
+            inputCooldown = 0f;
             RefreshPlayerPosition();
         }
     }

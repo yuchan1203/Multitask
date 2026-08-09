@@ -3,6 +3,7 @@ using Multitask.Audio;
 using Multitask.Minigames;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 namespace Multitask.Gameplay
 {
@@ -13,6 +14,8 @@ namespace Multitask.Gameplay
             public GameObject Instance;
             public RectTransform Rect;
             public Vector2 Velocity;
+            public Image Graphic;
+            public float TelegraphRemaining;
         }
 
         private readonly List<HazardState> hazards = new();
@@ -28,6 +31,8 @@ namespace Multitask.Gameplay
         private bool verticalMovement;
         private float spawnTimer;
         private float damageFlash;
+        private Key negativeKey = Key.LeftArrow;
+        private Key positiveKey = Key.RightArrow;
 
         public Vector2 PlayerPosition => player == null ? Vector2.zero : player.anchoredPosition;
         public int ActiveHazardCount => hazards.Count;
@@ -40,7 +45,9 @@ namespace Multitask.Gameplay
             bool movesVertically,
             GameAudioService audio,
             Sprite projectile,
-            Sprite heavyProjectile)
+            Sprite heavyProjectile,
+            Key moveNegative = Key.LeftArrow,
+            Key movePositive = Key.RightArrow)
         {
             playArea = area;
             player = playerRect;
@@ -50,6 +57,8 @@ namespace Multitask.Gameplay
             audioService = audio;
             projectileSprite = projectile;
             heavyProjectileSprite = heavyProjectile;
+            negativeKey = moveNegative;
+            positiveKey = movePositive;
         }
 
         private void Update()
@@ -59,7 +68,8 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            TickGame(Time.deltaTime, Context.Input.ReadVector2("Move"));
+            float axis = (Context.Input.IsKeyHeld(positiveKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(negativeKey) ? 1f : 0f);
+            TickGame(Time.deltaTime, verticalMovement ? new Vector2(0f, axis) : new Vector2(axis, 0f));
         }
 
         public void TickGame(float deltaTime, Vector2 input)
@@ -80,11 +90,22 @@ namespace Multitask.Gameplay
             for (int index = hazards.Count - 1; index >= 0; index--)
             {
                 HazardState hazard = hazards[index];
+                if (hazard.TelegraphRemaining > 0f)
+                {
+                    hazard.TelegraphRemaining = Mathf.Max(0f, hazard.TelegraphRemaining - deltaTime);
+                    if (hazard.Graphic != null)
+                    {
+                        Color color = hazard.Graphic.color;
+                        color.a = Mathf.Lerp(1f, 0.28f, hazard.TelegraphRemaining / (50f / 30f));
+                        hazard.Graphic.color = color;
+                    }
+                    continue;
+                }
                 hazard.Rect.anchoredPosition += hazard.Velocity * deltaTime;
                 if (IsOverlapping(player, hazard.Rect, 0.82f))
                 {
                     Context.ApplyDamage(Random.Range(4, 7));
-                    audioService?.PlayHit();
+                    audioService?.PlayAvoidObjectHit();
                     damageFlash = 0.18f;
                     ReturnHazard(index);
                     continue;
@@ -114,7 +135,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 0.35f;
+            spawnTimer = 1f;
         }
 
         protected override void OnGameStopped()
@@ -147,24 +168,26 @@ namespace Multitask.Gameplay
         private void SpawnHazard()
         {
             Rect bounds = playArea.rect;
-            bool heavy = Random.Range(1, 4) != 1;
+            bool heavy = Random.Range(0, 3) == 0;
             if (verticalMovement)
             {
                 SpawnHazardAt(
                     new Vector2(bounds.xMin - 35f, Random.Range(bounds.yMin + 35f, bounds.yMax - 35f)),
-                    new Vector2(heavy ? 255f : 330f, 0f),
-                    heavy);
+                    new Vector2(90f, 0f),
+                    heavy,
+                    50f / 30f);
             }
             else
             {
                 SpawnHazardAt(
                     new Vector2(Random.Range(bounds.xMin + 35f, bounds.xMax - 35f), bounds.yMax + 35f),
-                    new Vector2(0f, heavy ? -255f : -330f),
-                    heavy);
+                    new Vector2(0f, -90f),
+                    heavy,
+                    50f / 30f);
             }
         }
 
-        private void SpawnHazardAt(Vector2 anchoredPosition, Vector2 velocity, bool heavy)
+        private void SpawnHazardAt(Vector2 anchoredPosition, Vector2 velocity, bool heavy, float telegraphSeconds = 0f)
         {
             if (hazardTemplate == null || Context.Pool == null)
             {
@@ -181,10 +204,19 @@ namespace Multitask.Gameplay
                 graphic.sprite = heavy ? heavyProjectileSprite : projectileSprite;
                 graphic.preserveAspect = graphic.sprite != null;
                 graphic.color = heavy ? new Color(1f, 0.7f, 0.25f) : new Color(1f, 0.28f, 0.6f);
+                graphic.color = new Color(graphic.color.r, graphic.color.g, graphic.color.b,
+                    telegraphSeconds > 0f ? 0.28f : 1f);
             }
 
-            hazards.Add(new HazardState { Instance = instance, Rect = rect, Velocity = velocity });
-            audioService?.PlayProjectile(heavy);
+            hazards.Add(new HazardState
+            {
+                Instance = instance,
+                Rect = rect,
+                Velocity = velocity,
+                Graphic = graphic,
+                TelegraphRemaining = telegraphSeconds
+            });
+            audioService?.PlayAvoidObjectSpawn();
         }
 
         private void ReturnHazard(int index)

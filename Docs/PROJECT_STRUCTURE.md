@@ -1,0 +1,45 @@
+# Unity 프로젝트 구조
+
+## 게임 자산
+
+```text
+Assets/Multitask/
+├─ Audio/                 BGM·SFX 23개
+├─ Data/
+│  ├─ Difficulties/      난이도 6개
+│  ├─ Minigames/         미니게임 가족 11개
+│  ├─ Variants/          Space 제외 legacy ID 기반 조합 후보 26개
+│  └─ SpriteLibrary.asset
+├─ Runtime/               실제 실행 코드
+├─ Scenes/
+│  └─ Main.unity         유일한 실행 씬
+├─ Sprites/               게임에서 사용하는 원본 SVG 24개
+└─ Tests/
+   ├─ EditMode/
+   └─ PlayMode/
+```
+
+## 수정 위치
+
+- 난이도 수치: `Data/Difficulties`
+- 게임 이름과 입력 정의: `Data/Minigames`, `Data/Variants`
+- 화면과 버튼 배치: `Runtime/UI/M3UiFactory.cs`
+- 전체 화면 흐름과 모듈 조립: `Runtime/UI/M3GameController.cs`
+- 개별 게임 규칙: `Runtime/Gameplay`
+- 세션 시간·체력·진행: `Runtime/Session`
+- 입력 매핑: `Runtime/Input`
+- 효과음·BGM 교체: `Audio/BGM`, `Audio/SFX`
+- 게임 Sprite 교체: `Sprites`, `Data/SpriteLibrary.asset`
+
+이식판의 허용 게임 입력은 WASD, 방향키, 오른쪽 Shift다. 원본 숫자 `0`은 오른쪽 Shift로 치환하며 Space는 사용하지 않는다. 상세 규칙은 `Docs/GAME_DESIGN_SPEC.md`를 따른다.
+
+## 제3자 에셋
+
+다음 폴더는 임포트한 원본 패키지 구조를 유지한다. 게임 코드와 섞거나 내부 파일을 임의로 이동하지 않는다.
+
+- `Assets/300Mind`
+- `Assets/Casual Game Sounds U6`
+- `Assets/vFolders`
+- `Packages`의 `com.nobi.roundedcorners`
+
+`Image With Rounded Corners`는 런타임 UI 생성 시 버튼과 카드에 자동으로 붙는다. Unity Inspector에서 런타임 생성 오브젝트를 확인하면 `Image With Rounded Corners` 컴포넌트를 볼 수 있다.

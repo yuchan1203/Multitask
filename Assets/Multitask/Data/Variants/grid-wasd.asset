@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
+  m_Name: grid-wasd
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
+  id: grid-wasd
+  displayName: "\uCE78\uD53C\uD558\uAE30XY \xB7 W A S D"
+  legacyTargetNames:
+  - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30XY 1"
+  - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30XY 2"
+  - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30XY 3"
+  prefab: {fileID: 0}
+  startAction: {fileID: 0}
+  familyId: xy-dodge
+  moduleKind: 4
+  controlScheme: 6
+  legacyId: 58
+  preferredSlot: -1
+  selectionWeight: 1
+  controlHint: "W A S D\uB85C 5\xD75 \uACA9\uC790\uB97C \uC774\uB3D9\uD558\uC138\uC694"

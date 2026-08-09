@@ -23,7 +23,7 @@ namespace Multitask.Gameplay
         private Image playerImage;
         private GameObject obstacleTemplate;
         private GameAudioService audioService;
-        private Key jumpKey = Key.Enter;
+        private Key jumpKey = Key.RightShift;
         private float spawnTimer;
         private float damageFlash;
 
@@ -62,7 +62,7 @@ namespace Multitask.Gameplay
             motion.Step(deltaTime, jumpPressed);
             if (jumpPressed && wasGrounded)
             {
-                audioService?.PlayMove();
+                audioService?.PlayPlayerAction();
             }
             RefreshPlayerPosition();
 
@@ -70,7 +70,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnObstacle();
-                spawnTimer = Random.Range(1.35f, 2.15f);
+                spawnTimer = Random.Range(4f, 6f);
             }
 
             for (int index = obstacles.Count - 1; index >= 0; index--)
@@ -79,8 +79,8 @@ namespace Multitask.Gameplay
                 obstacle.Rect.anchoredPosition += Vector2.left * (obstacle.Speed * deltaTime);
                 if (UiCollision.Overlaps(player, obstacle.Rect, 0.78f))
                 {
-                    Context.ApplyDamage(Random.Range(6, 9));
-                    audioService?.PlayHit();
+                    Context.ApplyDamage(Random.Range(4, 7));
+                    audioService?.PlayAvoidObjectHit();
                     damageFlash = 0.2f;
                     ReturnObstacle(index);
                     continue;
@@ -102,7 +102,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 0.75f;
+            spawnTimer = 4f;
         }
 
         protected override void OnGameStopped()
@@ -126,8 +126,8 @@ namespace Multitask.Gameplay
             RectTransform rect = instance.GetComponent<RectTransform>();
             rect.localScale = Vector3.one * Random.Range(0.85f, 1.2f);
             rect.anchoredPosition = new Vector2(playArea.rect.xMax + 50f, GroundY(rect));
-            obstacles.Add(new ObstacleState { Instance = instance, Rect = rect, Speed = Random.Range(250f, 335f) });
-            audioService?.PlaySpawn();
+            obstacles.Add(new ObstacleState { Instance = instance, Rect = rect, Speed = 120f });
+            audioService?.PlayAvoidObjectSpawn();
         }
 
         private float GroundY(RectTransform rect)

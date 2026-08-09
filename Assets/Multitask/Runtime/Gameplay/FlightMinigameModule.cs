@@ -25,9 +25,8 @@ namespace Multitask.Gameplay
         private Image playerImage;
         private GameObject obstacleTemplate;
         private GameAudioService audioService;
-        private Key flapKey = Key.Space;
+        private Key flapKey = Key.RightShift;
         private float spawnTimer;
-        private float boundaryDamageCooldown;
         private float damageFlash;
 
         public float PlayerHeight => motion.Position;
@@ -62,26 +61,20 @@ namespace Multitask.Gameplay
 
             Rect bounds = playArea.rect;
             float verticalMargin = player.rect.height * 0.5f;
-            bool hitBoundary;
-            motion.Step(deltaTime, flap, bounds.yMin + verticalMargin, bounds.yMax - verticalMargin, out hitBoundary);
+            motion.Step(deltaTime, flap, bounds.yMin + verticalMargin, bounds.yMax - verticalMargin, out _);
             RefreshPlayerPosition();
             if (flap)
             {
-                audioService?.PlayMove();
+                audioService?.PlayPlayerAction();
             }
 
-            boundaryDamageCooldown = Mathf.Max(0f, boundaryDamageCooldown - deltaTime);
-            if (hitBoundary && boundaryDamageCooldown <= 0f)
-            {
-                ApplyHit(4, 7);
-                boundaryDamageCooldown = 0.7f;
-            }
+            // The source clamps to floor/ceiling; only an obstacle collision costs health.
 
             spawnTimer -= deltaTime;
             if (spawnTimer <= 0f)
             {
                 SpawnObstaclePair();
-                spawnTimer = Random.Range(1.55f, 2.05f);
+                spawnTimer = Random.Range(2f, 4f);
             }
 
             for (int index = obstacles.Count - 1; index >= 0; index--)
@@ -92,7 +85,7 @@ namespace Multitask.Gameplay
                 pair.UpperRect.anchoredPosition += movement;
                 if (UiCollision.Overlaps(player, pair.LowerRect, 0.78f) || UiCollision.Overlaps(player, pair.UpperRect, 0.78f))
                 {
-                    ApplyHit(5, 8);
+                    ApplyHit(4, 7);
                     ReturnObstaclePair(index);
                     continue;
                 }
@@ -113,7 +106,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 0.8f;
+            spawnTimer = 2f;
         }
 
         protected override void OnGameStopped()
@@ -158,15 +151,15 @@ namespace Multitask.Gameplay
                 LowerRect = lowerRect,
                 UpperInstance = upper,
                 UpperRect = upperRect,
-                Speed = Random.Range(215f, 285f)
+                Speed = 120f
             });
-            audioService?.PlaySpawn();
+            audioService?.PlayAvoidObjectSpawn();
         }
 
         private void ApplyHit(int minimumInclusive, int maximumExclusive)
         {
             Context.ApplyDamage(Random.Range(minimumInclusive, maximumExclusive));
-            audioService?.PlayHit();
+            audioService?.PlayAvoidObjectHit();
             damageFlash = 0.2f;
         }
 
@@ -203,7 +196,6 @@ namespace Multitask.Gameplay
         {
             ReturnAllObstacles();
             motion.Reset();
-            boundaryDamageCooldown = 0f;
             damageFlash = 0f;
             RefreshPlayerPosition();
         }

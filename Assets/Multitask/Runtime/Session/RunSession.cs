@@ -10,6 +10,9 @@ namespace Multitask.Session
     public sealed class RunSession
     {
         public const int RequiredSlotCount = 4;
+        public const float FirstStageSeconds = 10f;
+        public const float SecondStageSeconds = 15f;
+        public const float ThirdStageSeconds = 20f;
 
         private readonly GameEventBus events;
         private readonly List<MinigameSlot> slots = new(RequiredSlotCount);
@@ -22,7 +25,8 @@ namespace Multitask.Session
         public DifficultyDefinition Difficulty { get; private set; }
         public IReadOnlyList<MinigameSlot> Slots => slots;
         public RunPhase Phase { get; private set; } = RunPhase.Unconfigured;
-        public int ActiveTrainingSlot { get; private set; } = -1;
+        public int ActiveGameCount { get; private set; }
+        public int NextGameIndex => Mathf.Clamp(ActiveGameCount, 0, RequiredSlotCount - 1);
         public float Health { get; private set; }
         public float RemainingTime { get; private set; }
 
@@ -57,57 +61,44 @@ namespace Multitask.Session
             }
 
             Health = difficulty.StartingHealth;
-            RemainingTime = difficulty.FullRunSeconds;
-            ActiveTrainingSlot = -1;
+            RemainingTime = 0f;
+            ActiveGameCount = 0;
             Phase = RunPhase.Ready;
             events.Publish(new GameEventMessage(GameEventType.SessionConfigured, payload: this));
         }
 
-        public void BeginTrainingSlot(int slotIndex)
+        public void BeginStageIntroduction()
         {
             EnsureConfigured();
-            if (slotIndex < 0 || slotIndex >= slots.Count)
+            if (ActiveGameCount >= RequiredSlotCount)
             {
-                throw new ArgumentOutOfRangeException(nameof(slotIndex));
+                throw new InvalidOperationException("All four minigames are already active.");
             }
-            if (Phase != RunPhase.Ready && Phase != RunPhase.Training)
+            if (Phase != RunPhase.Ready)
             {
-                throw new InvalidOperationException($"Cannot begin training while the session is {Phase}.");
+                throw new InvalidOperationException($"Cannot show the next game introduction while the session is {Phase}.");
             }
 
-            ActiveTrainingSlot = slotIndex;
-            Phase = RunPhase.Training;
-            events.Publish(new GameEventMessage(GameEventType.TrainingStarted, slotIndex));
+            Phase = RunPhase.StageIntroduction;
+            events.Publish(new GameEventMessage(GameEventType.StageIntroductionStarted, NextGameIndex, payload: this));
         }
 
-        public void CompleteTrainingSlot(int slotIndex)
+        public void StartNextStage()
         {
-            if (Phase != RunPhase.Training || ActiveTrainingSlot != slotIndex)
+            if (Phase != RunPhase.StageIntroduction)
             {
-                throw new InvalidOperationException($"Training slot {slotIndex} is not active.");
+                throw new InvalidOperationException($"Cannot start the next stage while the session is {Phase}.");
             }
 
-            events.Publish(new GameEventMessage(GameEventType.TrainingStopped, slotIndex));
-            ActiveTrainingSlot = -1;
-        }
-
-        public void BeginFullRun()
-        {
-            EnsureConfigured();
-            if (Phase != RunPhase.Ready && Phase != RunPhase.Training)
-            {
-                throw new InvalidOperationException($"Cannot begin the full run while the session is {Phase}.");
-            }
-
-            ActiveTrainingSlot = -1;
-            RemainingTime = Difficulty.FullRunSeconds;
-            Phase = RunPhase.Running;
-            events.Publish(new GameEventMessage(GameEventType.FullRunStarted, payload: this));
+            ActiveGameCount++;
+            RemainingTime = DurationForActiveGameCount(ActiveGameCount);
+            Phase = RunPhase.StageRunning;
+            events.Publish(new GameEventMessage(GameEventType.StageStarted, ActiveGameCount, payload: this));
         }
 
         public void Tick(float deltaTime)
         {
-            if (Phase != RunPhase.Running || deltaTime <= 0f)
+            if (Phase != RunPhase.StageRunning || deltaTime <= 0f)
             {
                 return;
             }
@@ -115,14 +106,22 @@ namespace Multitask.Session
             RemainingTime = Mathf.Max(0f, RemainingTime - deltaTime);
             if (RemainingTime <= 0f)
             {
-                Phase = RunPhase.Succeeded;
-                events.Publish(new GameEventMessage(GameEventType.SessionSucceeded, payload: this));
+                if (ActiveGameCount >= RequiredSlotCount)
+                {
+                    Phase = RunPhase.Succeeded;
+                    events.Publish(new GameEventMessage(GameEventType.SessionSucceeded, payload: this));
+                }
+                else
+                {
+                    Phase = RunPhase.Ready;
+                    events.Publish(new GameEventMessage(GameEventType.StageCompleted, ActiveGameCount, payload: this));
+                }
             }
         }
 
         public void ApplyDamage(float amount)
         {
-            if ((Phase != RunPhase.Training && Phase != RunPhase.Running) || amount <= 0f)
+            if (Phase != RunPhase.StageRunning || amount <= 0f)
             {
                 return;
             }
@@ -143,7 +142,6 @@ namespace Multitask.Session
                 return;
             }
 
-            ActiveTrainingSlot = -1;
             Phase = RunPhase.Stopped;
             events.Publish(new GameEventMessage(GameEventType.MinigamesStopped, payload: this));
         }
@@ -157,10 +155,22 @@ namespace Multitask.Session
             }
 
             Health = Difficulty.StartingHealth;
-            RemainingTime = Difficulty.FullRunSeconds;
-            ActiveTrainingSlot = -1;
+            RemainingTime = 0f;
+            ActiveGameCount = 0;
             Phase = RunPhase.Ready;
             events.Publish(new GameEventMessage(GameEventType.SessionReset, payload: this));
+        }
+
+        public float DurationForActiveGameCount(int activeGameCount)
+        {
+            return activeGameCount switch
+            {
+                1 => FirstStageSeconds,
+                2 => SecondStageSeconds,
+                3 => ThirdStageSeconds,
+                4 => Difficulty.FullRunSeconds,
+                _ => throw new ArgumentOutOfRangeException(nameof(activeGameCount))
+            };
         }
 
         private void EnsureConfigured()

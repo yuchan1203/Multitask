@@ -7,10 +7,11 @@ namespace Multitask.Core
         MainMenu,
         DifficultySelect,
         SessionSetup,
-        Training,
-        FullRun,
+        StageIntroduction,
+        StageRunning,
         Success,
         Failure,
-        Catalog
+        Catalog,
+        Settings
     }
 }

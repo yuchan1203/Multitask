@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
+  m_Name: fly-right-shift
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
+  id: fly-right-shift
+  displayName: "날기 · RIGHT SHIFT"
+  legacyTargetNames: []
+  prefab: {fileID: 0}
+  startAction: {fileID: 0}
+  familyId: fly
+  moduleKind: 5
+  controlScheme: 10
+  legacyId: 33
+  preferredSlot: -1
+  selectionWeight: 1
+  controlHint: "RIGHT SHIFT로 상승하세요"

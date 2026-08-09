@@ -2,7 +2,8 @@
   "name": "Multitask.PlayModeTests",
   "rootNamespace": "Multitask.Tests.PlayMode",
   "references": [
-    "Multitask.Runtime"
+    "Multitask.Runtime",
+    "Nobi.UiRoundedCorners"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

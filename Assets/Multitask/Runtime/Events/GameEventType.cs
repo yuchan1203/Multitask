@@ -3,9 +3,9 @@ namespace Multitask.Events
     public enum GameEventType
     {
         SessionConfigured,
-        TrainingStarted,
-        TrainingStopped,
-        FullRunStarted,
+        StageIntroductionStarted,
+        StageStarted,
+        StageCompleted,
         MinigamesStopped,
         DamageApplied,
         SessionSucceeded,

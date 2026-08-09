@@ -1,12 +1,14 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using Multitask.Audio;
 using Multitask.Bootstrap;
 using Multitask.Core;
 using Multitask.Data;
-using Multitask.Gameplay;
 using Multitask.Minigames;
 using Multitask.Session;
 using Multitask.UI;
+using Nobi.UiRoundedCorners;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,11 +19,11 @@ namespace Multitask.Tests.PlayMode
     public sealed class CorePlayModeTests
     {
         [UnityTest]
-        public IEnumerator FourTrainingSlotsThenFullRun_CompletesWithoutLeakingModuleState()
+        public IEnumerator CumulativeStages_StartOneTwoThreeFourModulesWithoutHealing()
         {
-            var root = new GameObject("M2PlayModeTest");
+            var root = new GameObject("CorePlayModeTest");
             MultitaskBootstrap bootstrap = root.AddComponent<MultitaskBootstrap>();
-            var difficulty = ScriptableObject.CreateInstance<DifficultyDefinition>();
+            DifficultyDefinition difficulty = ScriptableObject.CreateInstance<DifficultyDefinition>();
             difficulty.Configure(3, "Test Normal", 60f, 1f);
             var definitions = new List<MinigameDefinition>();
             var modules = new List<IMinigameModule>();
@@ -29,174 +31,113 @@ namespace Multitask.Tests.PlayMode
 
             for (int index = 0; index < RunSession.RequiredSlotCount; index++)
             {
-                var definition = ScriptableObject.CreateInstance<MinigameDefinition>();
-                definition.Configure($"play-test-{index}", $"Play Test {index}");
+                MinigameDefinition definition = ScriptableObject.CreateInstance<MinigameDefinition>();
+                definition.ConfigureLegacyVariant($"play-test-{index}", $"Play Test {index}", $"family-{index}", MinigameModuleKind.Dodge,
+                    index == 0 ? MinigameControlScheme.ArrowHorizontal : index == 1 ? MinigameControlScheme.WasdHorizontal : index == 2 ? MinigameControlScheme.RightShiftAction : MinigameControlScheme.WasdVertical,
+                    new[] { 1, 9, 33, 25 }[index], string.Empty);
                 definitions.Add(definition);
-
-                var moduleObject = new GameObject($"TestModule{index}");
-                var module = moduleObject.AddComponent<TestMinigameModule>();
+                GameObject moduleObject = new($"TestModule{index}");
+                TestMinigameModule module = moduleObject.AddComponent<TestMinigameModule>();
                 module.SetDefinition(definition);
                 moduleObjects.Add(moduleObject);
                 modules.Add(module);
             }
 
             yield return null;
-
-            Assert.That(bootstrap.AppFlow.TryTransition(AppFlowState.Intro), Is.True);
-            Assert.That(bootstrap.AppFlow.TryTransition(AppFlowState.MainMenu), Is.True);
-            Assert.That(bootstrap.AppFlow.TryTransition(AppFlowState.DifficultySelect), Is.True);
+            bootstrap.AppFlow.TryTransition(AppFlowState.Intro);
+            bootstrap.AppFlow.TryTransition(AppFlowState.MainMenu);
+            bootstrap.AppFlow.TryTransition(AppFlowState.DifficultySelect);
             bootstrap.BeginSession(difficulty, definitions, modules);
-            Assert.That(bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.SessionSetup));
 
-            for (int slotIndex = 0; slotIndex < RunSession.RequiredSlotCount; slotIndex++)
+            float healthAfterFirstStage = -1f;
+            float[] durations = { 10f, 15f, 20f, 1f };
+            for (int stage = 0; stage < RunSession.RequiredSlotCount; stage++)
             {
-                bootstrap.StartTrainingSlot(slotIndex);
+                bootstrap.BeginStageIntroduction();
+                bootstrap.StartNextStage();
+                Assert.That(bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.StageRunning));
                 for (int moduleIndex = 0; moduleIndex < modules.Count; moduleIndex++)
                 {
-                    Assert.That(modules[moduleIndex].IsRunning, Is.EqualTo(moduleIndex == slotIndex));
+                    Assert.That(modules[moduleIndex].IsRunning, Is.EqualTo(moduleIndex <= stage));
                 }
-                bootstrap.CompleteTrainingSlot(slotIndex);
-                Assert.That(modules[slotIndex].IsRunning, Is.False);
+                if (stage == 0)
+                {
+                    bootstrap.ApplyDamage(7f);
+                    healthAfterFirstStage = bootstrap.Session.Health;
+                }
+                bootstrap.TickSession(durations[stage] + 0.1f);
+                if (stage < RunSession.RequiredSlotCount - 1)
+                {
+                    Assert.That(bootstrap.Session.Phase, Is.EqualTo(RunPhase.Ready));
+                    Assert.That(bootstrap.Session.Health, Is.EqualTo(healthAfterFirstStage));
+                }
             }
-
-            bootstrap.StartFullRun();
-            Assert.That(bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.FullRun));
-            Assert.That(modules, Has.All.Matches<IMinigameModule>(module => module.IsRunning));
-
-            bootstrap.TickSession(1.1f);
-            Assert.That(bootstrap.Session.Phase, Is.EqualTo(RunPhase.Succeeded));
             Assert.That(bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
             Assert.That(modules, Has.All.Matches<IMinigameModule>(module => !module.IsRunning));
 
-            bootstrap.RetrySession();
-            Assert.That(bootstrap.Session.Phase, Is.EqualTo(RunPhase.Ready));
-            Assert.That(bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.SessionSetup));
-            bootstrap.ReturnToMainMenu();
-            Assert.That(bootstrap.Session.Phase, Is.EqualTo(RunPhase.Stopped));
-            Assert.That(bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
-
             Object.Destroy(root);
-            foreach (GameObject moduleObject in moduleObjects)
-            {
-                Object.Destroy(moduleObject);
-            }
-            foreach (MinigameDefinition definition in definitions)
-            {
-                Object.Destroy(definition);
-            }
+            foreach (GameObject moduleObject in moduleObjects) Object.Destroy(moduleObject);
+            foreach (MinigameDefinition definition in definitions) Object.Destroy(definition);
             Object.Destroy(difficulty);
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator M3VerticalSlice_FlowsThroughUiSuccessRetryFailureAndCatalog()
+        public IEnumerator MainScene_UsesRoundedUiAndStartsReproducibleLegacyCombination()
         {
-            const string scenePath = "Assets/Multitask/Scenes/M3VerticalSlice.unity";
-            AsyncOperation load = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            Assert.That(load, Is.Not.Null);
-            yield return load;
+            const string scenePath = "Assets/Multitask/Scenes/Main.unity";
+            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
-
             Scene scene = SceneManager.GetSceneByPath(scenePath);
-            Assert.That(scene.IsValid(), Is.True);
-            M3GameController controller = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                controller = root.GetComponentInChildren<M3GameController>();
-                if (controller != null)
-                {
-                    break;
-                }
-            }
+            M3GameController controller = FindController(scene);
+            GameAudioService audio = controller.GetComponent<GameAudioService>();
 
-            Assert.That(controller, Is.Not.Null);
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Intro));
-            Assert.That(controller.View.IntroScreen.activeSelf, Is.True);
+            Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(26));
+            Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
+            Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
+            Assert.That(controller.View.StartButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
+            Assert.That(controller.View.UnlockPanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
+            Assert.That(controller.View.InstructionOverlay.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
+            Assert.That(controller.View.FinalCodePanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
 
             controller.CompleteIntro();
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
-            Assert.That(controller.View.MainMenuScreen.activeSelf, Is.True);
+            controller.OpenCatalog();
+            string firstCatalogPage = controller.View.CatalogDetailText.text;
+            controller.NextCatalogPage();
+            Assert.That(controller.View.CatalogDetailText.text, Is.Not.EqualTo(firstCatalogPage));
+            controller.CloseCatalog();
             controller.OpenDifficultySelect();
             controller.SelectDifficulty(0);
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.SessionSetup));
-            Assert.That(controller.View.SessionScreen.activeSelf, Is.True);
-            Assert.That(controller.Modules, Has.Count.EqualTo(RunSession.RequiredSlotCount));
 
-            controller.SkipTraining();
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.FullRun));
-            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => module.IsRunning));
-            Assert.That(controller.View.InstructionOverlay.activeSelf, Is.False);
-            controller.Bootstrap.TickSession(20f);
+            yield return CompleteRun(controller, 10.1f, 15.1f, 20.1f, 10.1f);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
-            Assert.That(controller.View.ResultScreen.activeSelf, Is.True);
-            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => !module.IsRunning));
+            int previousSeed = controller.CurrentSeed;
+            controller.NewCombination();
+            Assert.That(controller.CurrentSeed, Is.EqualTo(previousSeed + 1));
+            Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
+            Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
 
-            controller.Retry();
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.SessionSetup));
-            controller.SkipTraining();
-            controller.Bootstrap.ApplyDamage(1000f);
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Failure));
-            controller.ReturnToMainMenu();
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
-            controller.OpenCatalog();
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Catalog));
-            Assert.That(controller.View.CatalogScreen.activeSelf, Is.True);
-            controller.CloseCatalog();
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
-
-            AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
-            Assert.That(unload, Is.Not.Null);
-            yield return unload;
+            yield return SceneManager.UnloadSceneAsync(scene);
         }
 
-        [UnityTest]
-        public IEnumerator M4MovementWave_LoadsFourFamiliesAndCompletesAFullRun()
+        public static IEnumerator CompleteRun(M3GameController controller, params float[] stageDurations)
         {
-            const string scenePath = "Assets/Multitask/Scenes/M4MovementWave.unity";
-            AsyncOperation load = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            Assert.That(load, Is.Not.Null);
-            yield return load;
-            yield return null;
-
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            Assert.That(scene.IsValid(), Is.True);
-            M3GameController controller = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
+            foreach (float duration in stageDurations)
             {
-                controller = root.GetComponentInChildren<M3GameController>();
-                if (controller != null) break;
-            }
-
-            Assert.That(controller, Is.Not.Null);
-            Assert.That(controller.MilestoneLabel, Is.EqualTo("M4 MOVEMENT WAVE"));
-            controller.CompleteIntro();
-            controller.OpenDifficultySelect();
-            controller.SelectDifficulty(0);
-            Assert.That(controller.Modules, Has.Count.EqualTo(4));
-            Assert.That(controller.Modules[0], Is.TypeOf<LaneDodgeMinigameModule>());
-            Assert.That(controller.Modules[1], Is.TypeOf<GridDodgeMinigameModule>());
-            Assert.That(controller.Modules[2], Is.TypeOf<FlightMinigameModule>());
-            Assert.That(controller.Modules[3], Is.TypeOf<JumpMinigameModule>());
-
-            controller.SkipTraining();
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.FullRun));
-            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => module.IsRunning));
-            for (int frame = 0; frame < 30; frame++)
-            {
+                controller.StartCurrentStage();
+                controller.Bootstrap.TickSession(duration);
                 yield return null;
             }
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.FullRun));
-            controller.Bootstrap.TickSession(20f);
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
-            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => !module.IsRunning));
-
-            AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
-            Assert.That(unload, Is.Not.Null);
-            yield return unload;
         }
 
-        private sealed class TestMinigameModule : MinigameModuleBase
+        private static M3GameController FindController(Scene scene)
         {
+            M3GameController controller = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<M3GameController>()).FirstOrDefault(value => value != null);
+            Assert.That(controller, Is.Not.Null);
+            return controller;
         }
+
+        private sealed class TestMinigameModule : MinigameModuleBase { }
     }
 }

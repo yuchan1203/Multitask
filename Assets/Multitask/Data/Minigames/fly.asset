@@ -19,3 +19,9 @@ MonoBehaviour:
   - "\uAC8C\uC784//\uB0A0\uAE30 2"
   prefab: {fileID: 0}
   startAction: {fileID: 0}
+  familyId: fly
+  moduleKind: 0
+  controlScheme: 0
+  preferredSlot: -1
+  selectionWeight: 1
+  controlHint:

@@ -68,5 +68,17 @@ namespace Multitask.Input
             Keyboard keyboard = Keyboard.current;
             return keyboard != null && keyboard[key].wasPressedThisFrame;
         }
+
+        public bool WasKeyReleasedThisFrame(Key key)
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard != null && keyboard[key].wasReleasedThisFrame;
+        }
+
+        public bool IsKeyHeld(Key key)
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard != null && keyboard[key].isPressed;
+        }
     }
 }

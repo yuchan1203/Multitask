@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Multitask.Audio;
 using Multitask.Minigames;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Multitask.Gameplay
@@ -25,7 +26,7 @@ namespace Multitask.Gameplay
         private Text status;
         private GameObject confettiTemplate;
         private GameAudioService audioService;
-        private string actionName = "Jump";
+        private Key actionKey = Key.RightShift;
         private float pulse;
 
         public float Gauge => gauge.Current;
@@ -36,7 +37,7 @@ namespace Multitask.Gameplay
             Image fill,
             Text statusText,
             GameObject particlePrefab,
-            string inputAction,
+            Key inputKey,
             GameAudioService audio)
         {
             playArea = area;
@@ -44,7 +45,7 @@ namespace Multitask.Gameplay
             gaugeFill = fill;
             status = statusText;
             confettiTemplate = particlePrefab;
-            actionName = string.IsNullOrWhiteSpace(inputAction) ? "Jump" : inputAction;
+            actionKey = inputKey;
             audioService = audio;
             RefreshView();
         }
@@ -56,7 +57,7 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            TickGame(Time.deltaTime, Context.Input.WasPressedThisFrame(actionName));
+            TickGame(Time.deltaTime, Context.Input.WasKeyPressedThisFrame(actionKey));
         }
 
         public void TickGame(float deltaTime, bool pressed)
@@ -77,7 +78,7 @@ namespace Multitask.Gameplay
             if (depleted)
             {
                 Context.ApplyDamage(Random.Range(9, 12));
-                audioService?.PlayHit();
+                audioService?.PlayTargetObjectPlayerHit();
             }
 
             pulse = Mathf.MoveTowards(pulse, 0f, deltaTime * 7f);

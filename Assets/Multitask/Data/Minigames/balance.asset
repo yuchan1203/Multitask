@@ -19,3 +19,9 @@ MonoBehaviour:
   - "\uAC8C\uC784//\uADE0\uD615 2"
   prefab: {fileID: 0}
   startAction: {fileID: 0}
+  familyId: balance
+  moduleKind: 0
+  controlScheme: 0
+  preferredSlot: -1
+  selectionWeight: 1
+  controlHint:

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
+  m_Name: balance-arrow
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
+  id: balance-arrow
+  displayName: "\uADE0\uD615 \xB7 \u2190 \u2192"
+  legacyTargetNames:
+  - "\uAC8C\uC784//\uADE0\uD615 1"
+  - "\uAC8C\uC784//\uADE0\uD615 2"
+  prefab: {fileID: 0}
+  startAction: {fileID: 0}
+  familyId: balance
+  moduleKind: 10
+  controlScheme: 1
+  legacyId: 8
+  preferredSlot: -1
+  selectionWeight: 1
+  controlHint: "\u2190 / \u2192\uB85C \uAE30\uC6B8\uAE30 \uBC18\uB300\uCABD\uC744
+    \uB20C\uB7EC \uACF5\uC744 \uC9C0\uD0A4\uC138\uC694"

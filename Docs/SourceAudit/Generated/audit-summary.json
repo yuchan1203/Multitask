@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "integrity": {
     "projectJson": {
-      "path": "C:/Users/USER/Desktop/임시 multitask 자료/Multitask Classic - json/project.json",
+      "path": "C:/Users/USER/Desktop/임시 multitask 자료/json 파일/project.json",
       "bytes": 1256958,
       "sha256": "32776006a9acb901a8a283f0d64ba706d233f3f368c47a2babf8c79ad2f1df2b"
     },
     "sb3": {
-      "path": "C:/Users/USER/Desktop/임시 multitask 자료/Multitask Classic - sb3.sb3",
+      "path": "C:/Users/USER/Desktop/임시 multitask 자료/sb3 파일/Multitask Classic.sb3",
       "bytes": 61539145,
       "sha256": "44c5caf8efad0f1226332417ece544df3d0869eccc46dc9cc2472ced11b9354e",
       "entries": 345,
@@ -17,7 +17,7 @@
       "projectJsonExactMatch": true
     },
     "html": {
-      "path": "C:/Users/USER/Desktop/임시 multitask 자료/Multitask Classic - html.html",
+      "path": "C:/Users/USER/Desktop/임시 multitask 자료/html 파일/Multitask Classic - html.html",
       "bytes": 80704941,
       "sha256": "db7c5279df9b926e9793b5a55ac0727aa0c12420590184a06f825d7d5a4cd9f5",
       "turboWarpPackagerMarker": true,

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8437ddedc1d0384f90592b9d6012fe6, type: 3}
+  m_Name: SpriteLibrary
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.Phase2SpriteLibrary
+  shootPlayer: {fileID: 3286163911610860551, guid: 139c652e0cc28b44d9a2d8f6241821e3, type: 3}
+  shootProjectile: {fileID: 3286163911610860551, guid: d64006167845a784b8456837f18b3fa8, type: 3}
+  shootTarget: {fileID: 3286163911610860551, guid: 61a05628f8bbd1e40b3973c4c4bac57f, type: 3}
+  catchPlayer: {fileID: 3286163911610860551, guid: 222d9543a17886649b6d4ff6bba06d0a, type: 3}
+  catchItem: {fileID: 3286163911610860551, guid: a993250b261f7824498a877cc84f16be, type: 3}
+  archeryBow: {fileID: 3286163911610860551, guid: 48dc8f799715fdd449d0ee39be463632, type: 3}
+  archeryArrow: {fileID: 3286163911610860551, guid: 20654cb405cef8b40911945b38b4cb3a, type: 3}
+  archeryTarget: {fileID: 3286163911610860551, guid: 1f2a63dbcc4759c4194113a6d88de077, type: 3}
+  balanceBall: {fileID: 3286163911610860551, guid: fc4f6d7c09aeefb4d844baca69613908, type: 3}
+  balanceBar: {fileID: 3286163911610860551, guid: c05c81164f1a9d641bcbe2b30ba4a579, type: 3}
+  enterPlayer: {fileID: 3286163911610860551, guid: 6425461e184e831418a4f9d0dd707c04, type: 3}
+  enterTarget: {fileID: 3286163911610860551, guid: 1f9925b4be0a9a74da647431cd01ba8e, type: 3}

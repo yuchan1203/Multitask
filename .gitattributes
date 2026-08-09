@@ -21,6 +21,7 @@
 *.hlsl                  text linguist-language=hlsl
 *.raytrace              text linguist-language=hlsl
 *.shader                text
+*.slnx                  text eol=lf linguist-language=xml
 
 # Unity JSON files
 *.asmdef                unity-json
@@ -161,6 +162,7 @@ Packages/packages-lock.json linguist-generated
 
 # ETC
 *.a                     lfs
+*.ai                    binary
 *.reason                lfs
 *.rns                   lfs
 
@@ -169,3 +171,10 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Unity and imported packages commonly serialize empty fields with one trailing space.
+# Ignore only end-of-line whitespace for those generated formats; keep source checks strict.
+*.asset                 whitespace=-blank-at-eol,-blank-at-eof
+*.meta                  whitespace=-blank-at-eol,-blank-at-eof
+*.unity                 whitespace=-blank-at-eol,-blank-at-eof
+Assets/vFolders/**      whitespace=-blank-at-eol,-blank-at-eof

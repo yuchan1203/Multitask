@@ -28,6 +28,7 @@ namespace Multitask.Gameplay
         private Key downKey = Key.DownArrow;
         private Key upKey = Key.UpArrow;
         private float spawnTimer;
+        private float inputCooldown;
         private float damageFlash;
 
         public Vector2Int CurrentCell => grid.Cell;
@@ -70,17 +71,19 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            if (direction != Vector2Int.zero && grid.Move(direction))
+            inputCooldown = Mathf.Max(0f, inputCooldown - deltaTime);
+            if (direction != Vector2Int.zero && inputCooldown <= 0f && grid.Move(direction))
             {
+                inputCooldown = 0.2f;
                 RefreshPlayerPosition();
-                audioService?.PlayMove();
+                audioService?.PlayPlayerMove();
             }
 
             spawnTimer -= deltaTime;
             if (spawnTimer <= 0f)
             {
                 SpawnHazard();
-                spawnTimer = Random.Range(0.95f, 1.55f);
+                spawnTimer = Random.Range(2f, 4f);
             }
 
             for (int index = hazards.Count - 1; index >= 0; index--)
@@ -89,8 +92,8 @@ namespace Multitask.Gameplay
                 hazard.Rect.anchoredPosition += hazard.Velocity * deltaTime;
                 if (UiCollision.Overlaps(player, hazard.Rect, 0.78f))
                 {
-                    Context.ApplyDamage(Random.Range(5, 8));
-                    audioService?.PlayHit();
+                    Context.ApplyDamage(Random.Range(4, 7));
+                    audioService?.PlayAvoidObjectHit();
                     damageFlash = 0.18f;
                     ReturnHazard(index);
                     continue;
@@ -115,7 +118,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 0.55f;
+            spawnTimer = 2f;
         }
 
         protected override void OnGameStopped()
@@ -138,7 +141,7 @@ namespace Multitask.Gameplay
             Rect bounds = playArea.rect;
             int side = Random.Range(0, 4);
             int cell = Random.Range(GridMovementModel.MinimumCell, GridMovementModel.MaximumCell + 1);
-            float speed = Random.Range(250f, 340f);
+            float speed = 30f;
             Vector2 position;
             Vector2 velocity;
             if (side < 2)
@@ -157,7 +160,7 @@ namespace Multitask.Gameplay
             rect.localScale = Vector3.one;
             rect.anchoredPosition = position;
             hazards.Add(new HazardState { Instance = instance, Rect = rect, Velocity = velocity });
-            audioService?.PlaySpawn();
+            audioService?.PlayAvoidObjectSpawn();
         }
 
         private float CellX(int cell)
@@ -200,6 +203,7 @@ namespace Multitask.Gameplay
             ReturnAllHazards();
             grid.Reset();
             damageFlash = 0f;
+            inputCooldown = 0f;
             RefreshPlayerPosition();
         }
     }

@@ -57,9 +57,9 @@ namespace Multitask.Gameplay
 
     public sealed class FlightMotionModel
     {
-        public const float Gravity = -720f;
-        public const float FlapVelocity = 315f;
-        public const float MaximumFallVelocity = -430f;
+        // Scratch: flap velocity 4, then gravity -0.2 every 1/30-second frame.
+        public const float Gravity = -180f;
+        public const float FlapVelocity = 120f;
 
         public float Position { get; private set; }
         public float Velocity { get; private set; }
@@ -77,7 +77,7 @@ namespace Multitask.Gameplay
                 Velocity = FlapVelocity;
             }
 
-            Velocity = Mathf.Max(MaximumFallVelocity, Velocity + Gravity * deltaTime);
+            Velocity += Gravity * deltaTime;
             Position += Velocity * deltaTime;
             if (Position < minimum || Position > maximum)
             {
@@ -98,18 +98,24 @@ namespace Multitask.Gameplay
 
     public sealed class JumpMotionModel
     {
-        public const float Gravity = -1100f;
-        public const float JumpVelocity = 460f;
+        private const float FrameDuration = 1f / 30f;
+        private static readonly float[] FrameDisplacements =
+        {
+            18f, 18f, 9f, 9f, 9f, 9f, 1f, 1f, 1f, 1f, 1f, 1f,
+            -1f, -1f, -1f, -1f, -1f, -1f, -9f, -9f, -9f, -9f, -18f, -18f
+        };
+        private float accumulator;
+        private int frameIndex = FrameDisplacements.Length;
 
         public float Height { get; private set; }
-        public float Velocity { get; private set; }
-        public bool IsGrounded => Height <= 0.001f;
+        public bool IsGrounded => frameIndex >= FrameDisplacements.Length;
 
         public float Step(float deltaTime, bool jumpPressed)
         {
             if (jumpPressed && IsGrounded)
             {
-                Velocity = JumpVelocity;
+                frameIndex = 0;
+                accumulator = 0f;
             }
 
             if (deltaTime <= 0f)
@@ -117,12 +123,12 @@ namespace Multitask.Gameplay
                 return Height;
             }
 
-            Velocity += Gravity * deltaTime;
-            Height += Velocity * deltaTime;
-            if (Height <= 0f)
+            accumulator += deltaTime;
+            while (accumulator >= FrameDuration && !IsGrounded)
             {
-                Height = 0f;
-                Velocity = 0f;
+                accumulator -= FrameDuration;
+                Height += FrameDisplacements[frameIndex++];
+                if (IsGrounded) Height = 0f;
             }
 
             return Height;
@@ -131,7 +137,8 @@ namespace Multitask.Gameplay
         public void Reset()
         {
             Height = 0f;
-            Velocity = 0f;
+            accumulator = 0f;
+            frameIndex = FrameDisplacements.Length;
         }
     }
 

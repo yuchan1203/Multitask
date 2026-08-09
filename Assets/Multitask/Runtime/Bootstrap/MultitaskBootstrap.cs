@@ -101,29 +101,22 @@ namespace Multitask.Bootstrap
             AppFlow.TransitionOrThrow(AppFlowState.SessionSetup);
         }
 
-        public void StartTrainingSlot(int slotIndex)
+        public void BeginStageIntroduction()
         {
             StopAllModules();
-            Session.BeginTrainingSlot(slotIndex);
-            modules[slotIndex].StartGame();
-            AppFlow.TransitionOrThrow(AppFlowState.Training);
+            Session.BeginStageIntroduction();
+            AppFlow.TransitionOrThrow(AppFlowState.StageIntroduction);
         }
 
-        public void CompleteTrainingSlot(int slotIndex)
-        {
-            modules[slotIndex].StopGame();
-            Session.CompleteTrainingSlot(slotIndex);
-        }
-
-        public void StartFullRun()
+        public void StartNextStage()
         {
             StopAllModules();
-            Session.BeginFullRun();
-            foreach (IMinigameModule module in modules)
+            Session.StartNextStage();
+            for (int index = 0; index < Session.ActiveGameCount; index++)
             {
-                module.StartGame();
+                modules[index].StartGame();
             }
-            AppFlow.TransitionOrThrow(AppFlowState.FullRun);
+            AppFlow.TransitionOrThrow(AppFlowState.StageRunning);
         }
 
         public void TickSession(float deltaTime)

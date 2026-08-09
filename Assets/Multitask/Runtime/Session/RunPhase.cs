@@ -4,8 +4,8 @@ namespace Multitask.Session
     {
         Unconfigured,
         Ready,
-        Training,
-        Running,
+        StageIntroduction,
+        StageRunning,
         Succeeded,
         Failed,
         Stopped

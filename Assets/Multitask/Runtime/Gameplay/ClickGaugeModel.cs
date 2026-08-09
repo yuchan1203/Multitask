@@ -7,6 +7,7 @@ namespace Multitask.Gameplay
         private readonly float maximum;
         private readonly float decayPerSecond;
         private readonly float gainPerPress;
+        private bool hasDecayed;
 
         public ClickGaugeModel(float maximum = 100f, float decayPerSecond = 24f, float gainPerPress = 10f)
         {
@@ -23,11 +24,13 @@ namespace Multitask.Gameplay
         {
             if (pressed)
             {
-                Current = Mathf.Min(maximum, Current + gainPerPress);
+                // The Scratch script only permits a 98 ceiling after the first drain tick.
+                Current = Mathf.Min(hasDecayed ? maximum - 2f : maximum, Current + gainPerPress);
             }
             if (deltaTime > 0f)
             {
                 Current -= decayPerSecond * deltaTime;
+                hasDecayed = true;
             }
             if (Current > 0f)
             {
@@ -35,12 +38,14 @@ namespace Multitask.Gameplay
             }
 
             Current = maximum;
+            hasDecayed = false;
             return true;
         }
 
         public void Reset()
         {
             Current = maximum;
+            hasDecayed = false;
         }
     }
 }
