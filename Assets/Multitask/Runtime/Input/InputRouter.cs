@@ -57,5 +57,16 @@ namespace Multitask.Input
             InputAction action = FindAction(actionNameOrId);
             return action == null ? Vector2.zero : action.ReadValue<Vector2>();
         }
+
+        public bool AnyKeyWasPressedThisFrame()
+        {
+            return Keyboard.current?.anyKey.wasPressedThisFrame ?? false;
+        }
+
+        public bool WasKeyPressedThisFrame(Key key)
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard != null && keyboard[key].wasPressedThisFrame;
+        }
     }
 }

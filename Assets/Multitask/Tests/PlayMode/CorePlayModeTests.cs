@@ -5,8 +5,10 @@ using Multitask.Core;
 using Multitask.Data;
 using Multitask.Minigames;
 using Multitask.Session;
+using Multitask.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace Multitask.Tests.PlayMode
@@ -83,6 +85,67 @@ namespace Multitask.Tests.PlayMode
             }
             Object.Destroy(difficulty);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator M3VerticalSlice_FlowsThroughUiSuccessRetryFailureAndCatalog()
+        {
+            const string scenePath = "Assets/Multitask/Scenes/M3VerticalSlice.unity";
+            AsyncOperation load = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+            Assert.That(load, Is.Not.Null);
+            yield return load;
+            yield return null;
+
+            Scene scene = SceneManager.GetSceneByPath(scenePath);
+            Assert.That(scene.IsValid(), Is.True);
+            M3GameController controller = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                controller = root.GetComponentInChildren<M3GameController>();
+                if (controller != null)
+                {
+                    break;
+                }
+            }
+
+            Assert.That(controller, Is.Not.Null);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Intro));
+            Assert.That(controller.View.IntroScreen.activeSelf, Is.True);
+
+            controller.CompleteIntro();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
+            Assert.That(controller.View.MainMenuScreen.activeSelf, Is.True);
+            controller.OpenDifficultySelect();
+            controller.SelectDifficulty(0);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.SessionSetup));
+            Assert.That(controller.View.SessionScreen.activeSelf, Is.True);
+            Assert.That(controller.Modules, Has.Count.EqualTo(RunSession.RequiredSlotCount));
+
+            controller.SkipTraining();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.FullRun));
+            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => module.IsRunning));
+            Assert.That(controller.View.InstructionOverlay.activeSelf, Is.False);
+            controller.Bootstrap.TickSession(20f);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
+            Assert.That(controller.View.ResultScreen.activeSelf, Is.True);
+            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => !module.IsRunning));
+
+            controller.Retry();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.SessionSetup));
+            controller.SkipTraining();
+            controller.Bootstrap.ApplyDamage(1000f);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Failure));
+            controller.ReturnToMainMenu();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
+            controller.OpenCatalog();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Catalog));
+            Assert.That(controller.View.CatalogScreen.activeSelf, Is.True);
+            controller.CloseCatalog();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
+
+            AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
+            Assert.That(unload, Is.Not.Null);
+            yield return unload;
         }
 
         private sealed class TestMinigameModule : MinigameModuleBase

@@ -24,3 +24,4 @@ Files under `SourceAudit/Generated` are overwritten by `Tools/ScratchAudit/audit
 - M0: complete.
 - M1: complete, with full per-minigame runtime capture intentionally deferred to implementation waves.
 - M2: complete; see `Milestones/M2_CORE.md`.
+- M3: complete; see `Milestones/M3_VERTICAL_SLICE.md` for the playable `피하기 + 클릭` remake slice.

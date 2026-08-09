@@ -2,7 +2,8 @@
   "name": "Multitask.Runtime",
   "rootNamespace": "Multitask",
   "references": [
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Unity.ugui"
   ],
   "autoReferenced": true
 }

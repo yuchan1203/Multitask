@@ -94,7 +94,7 @@ namespace Multitask.Bootstrap
                     throw new ArgumentException($"Module {index} is not bound to its selected definition.", nameof(selectedModules));
                 }
 
-                module.Initialize(new MinigameContext(index, difficulty, Input, Events, Coordinates));
+                module.Initialize(new MinigameContext(index, difficulty, Input, Events, Coordinates, Pool, Session.ApplyDamage));
                 modules.Add(module);
             }
 

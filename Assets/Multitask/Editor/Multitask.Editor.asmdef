@@ -3,7 +3,8 @@
   "rootNamespace": "Multitask.Editor",
   "references": [
     "Multitask.Runtime",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Unity.ugui"
   ],
   "includePlatforms": [
     "Editor"

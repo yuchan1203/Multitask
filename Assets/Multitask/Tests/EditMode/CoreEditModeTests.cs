@@ -6,8 +6,10 @@ using Multitask.Core;
 using Multitask.Data;
 using Multitask.Editor;
 using Multitask.Events;
+using Multitask.Gameplay;
 using Multitask.Pooling;
 using Multitask.Session;
+using Multitask.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -127,6 +129,57 @@ namespace Multitask.Tests.EditMode
             }
         }
 
+        [Test]
+        public void M3GameplayModels_AreFrameRateIndependentAndPreserveSourceDamageCadence()
+        {
+            float at30 = SimulateDodgeMovement(30);
+            float at60 = SimulateDodgeMovement(60);
+            float at120 = SimulateDodgeMovement(120);
+            Assert.That(Mathf.Abs(at30 - at60), Is.LessThan(8f));
+            Assert.That(Mathf.Abs(at60 - at120), Is.LessThan(8f));
+
+            var gauge = new ClickGaugeModel();
+            Assert.That(gauge.Step(1f, false), Is.False);
+            Assert.That(gauge.Current, Is.EqualTo(76f).Within(0.001f));
+            Assert.That(gauge.Step(0f, true), Is.False);
+            Assert.That(gauge.Current, Is.EqualTo(86f).Within(0.001f));
+            Assert.That(gauge.Step(4f, false), Is.True);
+            Assert.That(gauge.Current, Is.EqualTo(100f).Within(0.001f));
+        }
+
+        [Test]
+        public void GeneratedM3Assets_HavePlayableVariantsAudioAndSceneWiring()
+        {
+            string[] variantGuids = AssetDatabase.FindAssets("t:MinigameDefinition", new[] { M3ProjectSetup.VariantFolder });
+            Assert.That(variantGuids.Length, Is.EqualTo(4));
+            Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(M3ProjectSetup.ScenePath), Is.Not.Null);
+            Assert.That(AssetDatabase.LoadAssetAtPath<AudioClip>($"{M3ProjectSetup.AudioFolder}/dodge-projectile.wav"), Is.Not.Null);
+            Assert.That(AssetDatabase.LoadAssetAtPath<AudioClip>($"{M3ProjectSetup.AudioFolder}/dodge-heavy.wav"), Is.Not.Null);
+            Assert.That(AssetDatabase.LoadAssetAtPath<AudioClip>($"{M3ProjectSetup.AudioFolder}/dodge-hit.wav"), Is.Not.Null);
+            Assert.That(AssetDatabase.LoadMainAssetAtPath($"{M3ProjectSetup.ReferenceFolder}/dodge-player.svg"), Is.Not.Null);
+            Assert.That(EditorBuildSettings.scenes.Any(scene => scene.enabled && scene.path == M3ProjectSetup.ScenePath), Is.True);
+
+            Scene scene = EditorSceneManager.OpenScene(M3ProjectSetup.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                GameObject core = scene.GetRootGameObjects().Single(gameObject => gameObject.name == "MultitaskCore");
+                M3GameController controller = core.GetComponent<M3GameController>();
+                Assert.That(controller, Is.Not.Null);
+                Assert.That(controller.Difficulties.Count, Is.EqualTo(6));
+                Assert.That(controller.VerticalSliceDefinitions.Count, Is.EqualTo(4));
+                Assert.That(controller.ImportedSourceSpriteCount, Is.EqualTo(4));
+                Audio.GameAudioService audio = core.GetComponent<Audio.GameAudioService>();
+                Assert.That(audio, Is.Not.Null);
+                Assert.That(audio.ProjectileClip, Is.Not.Null);
+                Assert.That(audio.HeavyProjectileClip, Is.Not.Null);
+                Assert.That(audio.HitClip, Is.Not.Null);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         private DifficultyDefinition CreateDifficulty(float health, float seconds)
         {
             DifficultyDefinition difficulty = Track(ScriptableObject.CreateInstance<DifficultyDefinition>());
@@ -153,6 +206,18 @@ namespace Multitask.Tests.EditMode
         private static void AssertVector2(Vector2 actual, Vector2 expected)
         {
             Assert.That(Vector2.Distance(actual, expected), Is.LessThan(0.0001f));
+        }
+
+        private static float SimulateDodgeMovement(int framesPerSecond)
+        {
+            var model = new DodgeMovementModel();
+            float position = 0f;
+            float deltaTime = 1f / framesPerSecond;
+            for (int frame = 0; frame < framesPerSecond; frame++)
+            {
+                position = model.Step(position, 1f, deltaTime, -1000f, 1000f);
+            }
+            return position;
         }
     }
 }
