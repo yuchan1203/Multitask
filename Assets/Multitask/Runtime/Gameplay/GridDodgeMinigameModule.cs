@@ -1,0 +1,206 @@
+using System.Collections.Generic;
+using Multitask.Audio;
+using Multitask.Minigames;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Multitask.Gameplay
+{
+    public sealed class GridDodgeMinigameModule : MinigameModuleBase
+    {
+        private sealed class HazardState
+        {
+            public GameObject Instance;
+            public RectTransform Rect;
+            public Vector2 Velocity;
+        }
+
+        private readonly List<HazardState> hazards = new();
+        private readonly GridMovementModel grid = new();
+        private RectTransform playArea;
+        private RectTransform player;
+        private Image playerImage;
+        private GameObject hazardTemplate;
+        private GameAudioService audioService;
+        private Key leftKey = Key.LeftArrow;
+        private Key rightKey = Key.RightArrow;
+        private Key downKey = Key.DownArrow;
+        private Key upKey = Key.UpArrow;
+        private float spawnTimer;
+        private float damageFlash;
+
+        public Vector2Int CurrentCell => grid.Cell;
+        public int ActiveHazardCount => hazards.Count;
+
+        public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
+            Key left, Key right, Key down, Key up, GameAudioService audio)
+        {
+            playArea = area;
+            player = playerRect;
+            playerImage = graphic;
+            hazardTemplate = obstaclePrefab;
+            leftKey = left;
+            rightKey = right;
+            downKey = down;
+            upKey = up;
+            audioService = audio;
+            RefreshPlayerPosition();
+        }
+
+        private void Update()
+        {
+            if (!IsRunning)
+            {
+                return;
+            }
+
+            Vector2Int direction = Vector2Int.zero;
+            if (Context.Input.WasKeyPressedThisFrame(leftKey)) direction.x = -1;
+            else if (Context.Input.WasKeyPressedThisFrame(rightKey)) direction.x = 1;
+            if (Context.Input.WasKeyPressedThisFrame(downKey)) direction.y = -1;
+            else if (Context.Input.WasKeyPressedThisFrame(upKey)) direction.y = 1;
+            TickGame(Time.deltaTime, direction);
+        }
+
+        public void TickGame(float deltaTime, Vector2Int direction)
+        {
+            if (!IsRunning || playArea == null || player == null)
+            {
+                return;
+            }
+
+            if (direction != Vector2Int.zero && grid.Move(direction))
+            {
+                RefreshPlayerPosition();
+                audioService?.PlayMove();
+            }
+
+            spawnTimer -= deltaTime;
+            if (spawnTimer <= 0f)
+            {
+                SpawnHazard();
+                spawnTimer = Random.Range(0.95f, 1.55f);
+            }
+
+            for (int index = hazards.Count - 1; index >= 0; index--)
+            {
+                HazardState hazard = hazards[index];
+                hazard.Rect.anchoredPosition += hazard.Velocity * deltaTime;
+                if (UiCollision.Overlaps(player, hazard.Rect, 0.78f))
+                {
+                    Context.ApplyDamage(Random.Range(5, 8));
+                    audioService?.PlayHit();
+                    damageFlash = 0.18f;
+                    ReturnHazard(index);
+                    continue;
+                }
+
+                Vector2 position = hazard.Rect.anchoredPosition;
+                Rect bounds = playArea.rect;
+                if (position.x < bounds.xMin - 70f || position.x > bounds.xMax + 70f ||
+                    position.y < bounds.yMin - 70f || position.y > bounds.yMax + 70f)
+                {
+                    ReturnHazard(index);
+                }
+            }
+
+            damageFlash = Mathf.Max(0f, damageFlash - deltaTime);
+            if (playerImage != null)
+            {
+                playerImage.color = damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : new Color(0.65f, 1f, 0.35f);
+            }
+        }
+
+        protected override void OnGameStarted()
+        {
+            ResetView();
+            spawnTimer = 0.55f;
+        }
+
+        protected override void OnGameStopped()
+        {
+            ReturnAllHazards();
+        }
+
+        protected override void OnGameReset()
+        {
+            ResetView();
+        }
+
+        private void SpawnHazard()
+        {
+            if (hazardTemplate == null || Context.Pool == null)
+            {
+                return;
+            }
+
+            Rect bounds = playArea.rect;
+            int side = Random.Range(0, 4);
+            int cell = Random.Range(GridMovementModel.MinimumCell, GridMovementModel.MaximumCell + 1);
+            float speed = Random.Range(250f, 340f);
+            Vector2 position;
+            Vector2 velocity;
+            if (side < 2)
+            {
+                position = new Vector2(side == 0 ? bounds.xMin - 40f : bounds.xMax + 40f, CellY(cell));
+                velocity = new Vector2(side == 0 ? speed : -speed, 0f);
+            }
+            else
+            {
+                position = new Vector2(CellX(cell), side == 2 ? bounds.yMin - 40f : bounds.yMax + 40f);
+                velocity = new Vector2(0f, side == 2 ? speed : -speed);
+            }
+
+            GameObject instance = Context.Pool.Rent(hazardTemplate, playArea);
+            RectTransform rect = instance.GetComponent<RectTransform>();
+            rect.localScale = Vector3.one;
+            rect.anchoredPosition = position;
+            hazards.Add(new HazardState { Instance = instance, Rect = rect, Velocity = velocity });
+            audioService?.PlaySpawn();
+        }
+
+        private float CellX(int cell)
+        {
+            return Mathf.Lerp(playArea.rect.xMin + 42f, playArea.rect.xMax - 42f,
+                (cell - GridMovementModel.MinimumCell) / (float)(GridMovementModel.MaximumCell - GridMovementModel.MinimumCell));
+        }
+
+        private float CellY(int cell)
+        {
+            return Mathf.Lerp(playArea.rect.yMin + 42f, playArea.rect.yMax - 42f,
+                (cell - GridMovementModel.MinimumCell) / (float)(GridMovementModel.MaximumCell - GridMovementModel.MinimumCell));
+        }
+
+        private void RefreshPlayerPosition()
+        {
+            if (playArea != null && player != null)
+            {
+                player.anchoredPosition = new Vector2(CellX(grid.Cell.x), CellY(grid.Cell.y));
+            }
+        }
+
+        private void ReturnHazard(int index)
+        {
+            GameObject instance = hazards[index].Instance;
+            hazards.RemoveAt(index);
+            Context.Pool.Return(instance);
+        }
+
+        private void ReturnAllHazards()
+        {
+            for (int index = hazards.Count - 1; index >= 0; index--)
+            {
+                ReturnHazard(index);
+            }
+        }
+
+        private void ResetView()
+        {
+            ReturnAllHazards();
+            grid.Reset();
+            damageFlash = 0f;
+            RefreshPlayerPosition();
+        }
+    }
+}

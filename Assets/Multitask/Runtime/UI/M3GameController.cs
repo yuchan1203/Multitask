@@ -27,6 +27,16 @@ namespace Multitask.UI
         [SerializeField] private Sprite dodgeProjectileSprite;
         [SerializeField] private Sprite dodgeHeavySprite;
         [SerializeField] private Sprite clickButtonSprite;
+        [SerializeField] private Sprite laneBoardSprite;
+        [SerializeField] private Sprite laneHazardSprite;
+        [SerializeField] private Sprite gridPlayerSprite;
+        [SerializeField] private Sprite gridHazardSprite;
+        [SerializeField] private Sprite flightPlayerSprite;
+        [SerializeField] private Sprite flightObstacleSprite;
+        [SerializeField] private Sprite jumpPlayerSprite;
+        [SerializeField] private Sprite jumpObstacleSprite;
+        [SerializeField] private string milestoneLabel = "M3 VERTICAL SLICE";
+        [SerializeField] private int implementedFamilyCount = 2;
 
         private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
         private MultitaskBootstrap bootstrap;
@@ -44,12 +54,15 @@ namespace Multitask.UI
         public int TrainingSlot => trainingSlot;
         public bool WaitingForTrainingInput => waitingForTrainingInput;
         public int ImportedSourceSpriteCount => new[] { dodgePlayerSprite, dodgeProjectileSprite, dodgeHeavySprite, clickButtonSprite }.Count(sprite => sprite != null);
+        public int ImportedMovementSpriteCount => new[] { laneBoardSprite, laneHazardSprite, gridPlayerSprite, gridHazardSprite,
+            flightPlayerSprite, flightObstacleSprite, jumpPlayerSprite, jumpObstacleSprite }.Count(sprite => sprite != null);
+        public string MilestoneLabel => milestoneLabel;
 
         private void Awake()
         {
             bootstrap = GetComponent<MultitaskBootstrap>();
             audioService = GetComponent<GameAudioService>();
-            View = M3UiFactory.Create(transform);
+            View = M3UiFactory.Create(transform, milestoneLabel, implementedFamilyCount);
             BuildModules();
             BindUi();
             bootstrap.AppFlow.StateChanged += HandleStateChanged;
@@ -94,6 +107,34 @@ namespace Multitask.UI
             dodgeProjectileSprite = projectileSprite;
             dodgeHeavySprite = heavySprite;
             clickButtonSprite = buttonSprite;
+            milestoneLabel = "M3 VERTICAL SLICE";
+            implementedFamilyCount = 2;
+        }
+
+        public void ConfigureMovementWaveForAuthoring(
+            DifficultyDefinition[] difficulties,
+            MinigameDefinition[] definitions,
+            Sprite laneBoard,
+            Sprite laneHazard,
+            Sprite gridPlayer,
+            Sprite gridHazard,
+            Sprite flightPlayer,
+            Sprite flightObstacle,
+            Sprite jumpPlayer,
+            Sprite jumpObstacle)
+        {
+            difficultyDefinitions = difficulties ?? Array.Empty<DifficultyDefinition>();
+            verticalSliceDefinitions = definitions ?? Array.Empty<MinigameDefinition>();
+            laneBoardSprite = laneBoard;
+            laneHazardSprite = laneHazard;
+            gridPlayerSprite = gridPlayer;
+            gridHazardSprite = gridHazard;
+            flightPlayerSprite = flightPlayer;
+            flightObstacleSprite = flightObstacle;
+            jumpPlayerSprite = jumpPlayer;
+            jumpObstacleSprite = jumpObstacle;
+            milestoneLabel = "M4 MOVEMENT WAVE";
+            implementedFamilyCount = 6;
         }
 
         public void CompleteIntro()
@@ -276,7 +317,7 @@ namespace Multitask.UI
         {
             if (verticalSliceDefinitions.Length != RunSession.RequiredSlotCount || modules.Count != RunSession.RequiredSlotCount)
             {
-                throw new InvalidOperationException("M3 requires four configured vertical-slice modules.");
+                throw new InvalidOperationException("The playable scene requires four configured minigame modules.");
             }
 
             bootstrap.BeginSession(difficulty, verticalSliceDefinitions, modules);
@@ -411,19 +452,31 @@ namespace Multitask.UI
                 return;
             }
 
-            string instruction = trainingSlot switch
-            {
-                0 => "피하기 · ← → 로 이동\nSPACE 연습 시작  ·  ENTER 전체 연습 건너뛰기",
-                1 => "클릭 · SPACE를 반복해 게이지 유지\nSPACE 연습 시작  ·  ENTER 전체 연습 건너뛰기",
-                2 => "피하기 · W S 로 이동\nSPACE 연습 시작  ·  ENTER 전체 연습 건너뛰기",
-                _ => "클릭 · ENTER를 반복해 게이지 유지\nSPACE를 누르면 네 게임이 동시에 시작됩니다"
-            };
+            MinigameDefinition definition = verticalSliceDefinitions[trainingSlot];
+            string controlHint = ControlHintFor(definition);
+            string instruction = trainingSlot < RunSession.RequiredSlotCount - 1
+                ? $"{definition.DisplayName}\n{controlHint}\nSPACE 연습 시작  ·  ENTER 전체 연습 건너뛰기"
+                : $"{definition.DisplayName}\n{controlHint}\nSPACE를 누르면 네 게임이 동시에 시작됩니다";
             if (!waitingForTrainingInput && trainingSlot < TrainingDurations.Length)
             {
                 instruction = $"연습 {trainingSlot + 1}/4 진행 중\n{trainingRemaining:0.0}초";
             }
             View.InstructionText.text = instruction;
             View.InstructionOverlay.SetActive(true);
+        }
+
+        private static string ControlHintFor(MinigameDefinition definition)
+        {
+            string id = definition?.Id ?? string.Empty;
+            if (id.Contains("lane-dodge", StringComparison.Ordinal)) return "A / D로 안전한 칸을 선택하세요";
+            if (id.Contains("xy-dodge", StringComparison.Ordinal)) return "방향키로 5×5 격자를 이동하세요";
+            if (id.Contains("fly", StringComparison.Ordinal)) return "SPACE로 상승해 장애물 틈을 통과하세요";
+            if (id.Contains("jump", StringComparison.Ordinal)) return "ENTER로 장애물을 뛰어넘으세요";
+            if (id.Contains("dodge-vertical", StringComparison.Ordinal)) return "W / S로 이동해 투사체를 피하세요";
+            if (id.Contains("dodge", StringComparison.Ordinal)) return "← / →로 이동해 투사체를 피하세요";
+            if (id.Contains("click-enter", StringComparison.Ordinal)) return "ENTER를 반복해 게이지를 유지하세요";
+            if (id.Contains("click", StringComparison.Ordinal)) return "SPACE를 반복해 게이지를 유지하세요";
+            return "화면에 표시된 조작으로 버티세요";
         }
 
         private void UpdateSlotFocus()
@@ -459,7 +512,7 @@ namespace Multitask.UI
             modules.Clear();
             if (verticalSliceDefinitions.Length != RunSession.RequiredSlotCount)
             {
-                Debug.LogError($"[M3GameController] Expected four definitions, found {verticalSliceDefinitions.Length}.");
+                Debug.LogError($"[MultitaskGameController] Expected four definitions, found {verticalSliceDefinitions.Length}.");
                 return;
             }
 
@@ -467,41 +520,122 @@ namespace Multitask.UI
             for (int index = 0; index < RunSession.RequiredSlotCount; index++)
             {
                 RectTransform area = View.SlotAreas[index];
-                View.SlotTitles[index].text = verticalSliceDefinitions[index].DisplayName;
-                if (index == 0 || index == 2)
-                {
-                    Image player = M3UiFactory.CreateRuntimeImage("Player", area, new Vector2(46f, 46f), M3UiFactory.Cyan);
-                    player.sprite = dodgePlayerSprite;
-                    player.preserveAspect = dodgePlayerSprite != null;
-                    Image hazard = M3UiFactory.CreateRuntimeImage("HazardTemplate", area, new Vector2(30f, 42f), M3UiFactory.Magenta);
-                    hazard.sprite = dodgeProjectileSprite;
-                    hazard.preserveAspect = dodgeProjectileSprite != null;
-                    hazard.gameObject.SetActive(false);
-                    DodgeMinigameModule module = area.gameObject.AddComponent<DodgeMinigameModule>();
-                    module.SetDefinition(verticalSliceDefinitions[index]);
-                    module.ConfigureView(area, player.rectTransform, player, hazard.gameObject, index == 2, audioService, dodgeProjectileSprite, dodgeHeavySprite);
-                    modules.Add(module);
-                }
-                else
-                {
-                    Image button = M3UiFactory.CreateRuntimeImage("ClickButton", area, new Vector2(118f, 118f), index == 1 ? M3UiFactory.Magenta : M3UiFactory.Orange);
-                    button.sprite = clickButtonSprite;
-                    button.preserveAspect = clickButtonSprite != null;
-                    button.rectTransform.anchoredPosition = new Vector2(0f, 28f);
-                    Image gaugeBackground = M3UiFactory.CreateRuntimeImage("GaugeBackground", area, new Vector2(300f, 30f), M3UiFactory.PanelLight);
-                    gaugeBackground.rectTransform.anchoredPosition = new Vector2(0f, -112f);
-                    Image gaugeFill = M3UiFactory.CreateRuntimeImage("GaugeFill", gaugeBackground.rectTransform, new Vector2(286f, 18f), M3UiFactory.Lime);
-                    gaugeFill.type = Image.Type.Filled;
-                    gaugeFill.fillMethod = Image.FillMethod.Horizontal;
-                    Text status = M3UiFactory.CreateRuntimeText("GaugeStatus", area, "100%", 22,
-                        new Vector2(0.35f, 0.03f), new Vector2(0.65f, 0.15f), Color.white);
-                    Image confetti = M3UiFactory.CreateRuntimeImage("ConfettiTemplate", area, new Vector2(13f, 22f), M3UiFactory.Cyan);
-                    confetti.gameObject.SetActive(false);
-                    ClickGaugeMinigameModule module = area.gameObject.AddComponent<ClickGaugeMinigameModule>();
-                    module.SetDefinition(verticalSliceDefinitions[index]);
-                    module.ConfigureView(area, button.rectTransform, gaugeFill, status, confetti.gameObject, index == 1 ? "Jump" : "Submit", audioService);
-                    modules.Add(module);
-                }
+                MinigameDefinition definition = verticalSliceDefinitions[index];
+                View.SlotTitles[index].text = definition.DisplayName;
+                modules.Add(CreateModule(index, area, definition));
+            }
+        }
+
+        private IMinigameModule CreateModule(int index, RectTransform area, MinigameDefinition definition)
+        {
+            string id = definition.Id;
+            if (id.Contains("lane-dodge", StringComparison.Ordinal))
+            {
+                Image board = M3UiFactory.CreateRuntimeImage("LaneBoard", area, new Vector2(500f, 125f), new Color(1f, 1f, 1f, 0.28f));
+                board.sprite = laneBoardSprite;
+                board.preserveAspect = laneBoardSprite != null;
+                Image player = M3UiFactory.CreateRuntimeImage("Player", area, new Vector2(42f, 42f), M3UiFactory.Cyan);
+                Image hazard = CreateTemplateImage("LaneHazardTemplate", area, new Vector2(34f, 46f), laneHazardSprite, M3UiFactory.Magenta);
+                LaneDodgeMinigameModule module = area.gameObject.AddComponent<LaneDodgeMinigameModule>();
+                module.SetDefinition(definition);
+                module.ConfigureView(area, player.rectTransform, player, hazard.gameObject, Key.A, Key.D, audioService);
+                return module;
+            }
+
+            if (id.Contains("xy-dodge", StringComparison.Ordinal))
+            {
+                CreateGridGuide(area);
+                Image player = M3UiFactory.CreateRuntimeImage("Player", area, new Vector2(40f, 40f), M3UiFactory.Lime);
+                player.sprite = gridPlayerSprite;
+                player.preserveAspect = gridPlayerSprite != null;
+                Image hazard = CreateTemplateImage("GridHazardTemplate", area, new Vector2(32f, 44f), gridHazardSprite, M3UiFactory.Magenta);
+                GridDodgeMinigameModule module = area.gameObject.AddComponent<GridDodgeMinigameModule>();
+                module.SetDefinition(definition);
+                module.ConfigureView(area, player.rectTransform, player, hazard.gameObject,
+                    Key.LeftArrow, Key.RightArrow, Key.DownArrow, Key.UpArrow, audioService);
+                return module;
+            }
+
+            if (id.Contains("fly", StringComparison.Ordinal))
+            {
+                Image player = M3UiFactory.CreateRuntimeImage("Player", area, new Vector2(58f, 48f), Color.white);
+                player.sprite = flightPlayerSprite;
+                player.preserveAspect = flightPlayerSprite != null;
+                Image obstacle = CreateTemplateImage("FlightObstacleTemplate", area, new Vector2(48f, 170f), flightObstacleSprite, M3UiFactory.Magenta);
+                FlightMinigameModule module = area.gameObject.AddComponent<FlightMinigameModule>();
+                module.SetDefinition(definition);
+                module.ConfigureView(area, player.rectTransform, player, obstacle.gameObject, Key.Space, audioService);
+                return module;
+            }
+
+            if (id.Contains("jump", StringComparison.Ordinal))
+            {
+                Image ground = M3UiFactory.CreateRuntimeImage("Ground", area, new Vector2(700f, 5f), M3UiFactory.PanelLight);
+                ground.rectTransform.anchoredPosition = new Vector2(0f, area.rect.yMin + 10f);
+                Image player = M3UiFactory.CreateRuntimeImage("Player", area, new Vector2(48f, 48f), Color.white);
+                player.sprite = jumpPlayerSprite;
+                player.preserveAspect = jumpPlayerSprite != null;
+                Image obstacle = CreateTemplateImage("JumpObstacleTemplate", area, new Vector2(48f, 44f), jumpObstacleSprite, M3UiFactory.Orange);
+                JumpMinigameModule module = area.gameObject.AddComponent<JumpMinigameModule>();
+                module.SetDefinition(definition);
+                module.ConfigureView(area, player.rectTransform, player, obstacle.gameObject, Key.Enter, audioService);
+                return module;
+            }
+
+            if (id.Contains("dodge", StringComparison.Ordinal))
+            {
+                bool vertical = id.Contains("vertical", StringComparison.Ordinal);
+                Image player = M3UiFactory.CreateRuntimeImage("Player", area, new Vector2(46f, 46f), M3UiFactory.Cyan);
+                player.sprite = dodgePlayerSprite;
+                player.preserveAspect = dodgePlayerSprite != null;
+                Image hazard = CreateTemplateImage("HazardTemplate", area, new Vector2(30f, 42f), dodgeProjectileSprite, M3UiFactory.Magenta);
+                DodgeMinigameModule module = area.gameObject.AddComponent<DodgeMinigameModule>();
+                module.SetDefinition(definition);
+                module.ConfigureView(area, player.rectTransform, player, hazard.gameObject, vertical, audioService, dodgeProjectileSprite, dodgeHeavySprite);
+                return module;
+            }
+
+            if (id.Contains("click", StringComparison.Ordinal))
+            {
+                Image button = M3UiFactory.CreateRuntimeImage("ClickButton", area, new Vector2(118f, 118f), index == 1 ? M3UiFactory.Magenta : M3UiFactory.Orange);
+                button.sprite = clickButtonSprite;
+                button.preserveAspect = clickButtonSprite != null;
+                button.rectTransform.anchoredPosition = new Vector2(0f, 28f);
+                Image gaugeBackground = M3UiFactory.CreateRuntimeImage("GaugeBackground", area, new Vector2(300f, 30f), M3UiFactory.PanelLight);
+                gaugeBackground.rectTransform.anchoredPosition = new Vector2(0f, -112f);
+                Image gaugeFill = M3UiFactory.CreateRuntimeImage("GaugeFill", gaugeBackground.rectTransform, new Vector2(286f, 18f), M3UiFactory.Lime);
+                gaugeFill.type = Image.Type.Filled;
+                gaugeFill.fillMethod = Image.FillMethod.Horizontal;
+                Text status = M3UiFactory.CreateRuntimeText("GaugeStatus", area, "100%", 22,
+                    new Vector2(0.35f, 0.03f), new Vector2(0.65f, 0.15f), Color.white);
+                Image confetti = CreateTemplateImage("ConfettiTemplate", area, new Vector2(13f, 22f), null, M3UiFactory.Cyan);
+                ClickGaugeMinigameModule module = area.gameObject.AddComponent<ClickGaugeMinigameModule>();
+                module.SetDefinition(definition);
+                module.ConfigureView(area, button.rectTransform, gaugeFill, status, confetti.gameObject,
+                    id.Contains("enter", StringComparison.Ordinal) ? "Submit" : "Jump", audioService);
+                return module;
+            }
+
+            throw new InvalidOperationException($"No runtime module is registered for minigame '{id}'.");
+        }
+
+        private static Image CreateTemplateImage(string name, RectTransform area, Vector2 size, Sprite sprite, Color color)
+        {
+            Image image = M3UiFactory.CreateRuntimeImage(name, area, size, color);
+            image.sprite = sprite;
+            image.preserveAspect = sprite != null;
+            image.gameObject.SetActive(false);
+            return image;
+        }
+
+        private static void CreateGridGuide(RectTransform area)
+        {
+            for (int index = -2; index <= 2; index++)
+            {
+                Image horizontal = M3UiFactory.CreateRuntimeImage($"GridH{index}", area, new Vector2(620f, 2f), M3UiFactory.PanelLight);
+                horizontal.rectTransform.anchoredPosition = new Vector2(0f, index * 58f);
+                Image vertical = M3UiFactory.CreateRuntimeImage($"GridV{index}", area, new Vector2(2f, 300f), M3UiFactory.PanelLight);
+                vertical.rectTransform.anchoredPosition = new Vector2(index * 120f, 0f);
             }
         }
 

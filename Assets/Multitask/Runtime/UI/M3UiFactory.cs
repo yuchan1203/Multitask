@@ -53,7 +53,7 @@ namespace Multitask.UI
 
         private static Font font;
 
-        public static M3UiView Create(Transform owner)
+        public static M3UiView Create(Transform owner, string milestoneLabel = "M3 VERTICAL SLICE", int implementedFamilyCount = 2)
         {
             var view = new M3UiView();
             RectTransform canvas = CreateCanvas(owner);
@@ -63,7 +63,7 @@ namespace Multitask.UI
             view.IntroScreen = CreateScreen("IntroScreen", canvas);
             CreateText("Logo", view.IntroScreen.transform, "MULTI\nTASK", 132, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.78f), Cyan);
-            CreateText("Subtitle", view.IntroScreen.transform, "CLASSIC REMAKE  ·  M3 VERTICAL SLICE", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
+            CreateText("Subtitle", view.IntroScreen.transform, $"CLASSIC REMAKE  ·  {milestoneLabel}", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), Muted);
             view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "아무 키나 눌러 시작", 30,
                 new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
@@ -71,7 +71,7 @@ namespace Multitask.UI
             view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas);
             CreateText("MenuTitle", view.MainMenuScreen.transform, "MULTI TASK", 76, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.7f), new Vector2(0.8f, 0.88f), Cyan);
-            CreateText("MenuSubtitle", view.MainMenuScreen.transform, "두 개의 규칙을 동시에 버텨 보세요", 28, FontStyle.Normal, TextAnchor.MiddleCenter,
+            CreateText("MenuSubtitle", view.MainMenuScreen.transform, "네 개의 규칙을 동시에 버텨 보세요", 28, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.61f), new Vector2(0.8f, 0.69f), Muted);
             view.StartButton = CreateButton("StartButton", view.MainMenuScreen.transform, "게임 시작", 38,
                 new Vector2(0.35f, 0.42f), new Vector2(0.65f, 0.54f), Cyan);
@@ -164,9 +164,9 @@ namespace Multitask.UI
             view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "← 메인 메뉴", 22,
                 new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), PanelLight);
             CreateText("CatalogList", view.CatalogScreen.transform,
-                "M3 플레이 가능\n\n01  피하기      ← → / W S\n02  클릭        SPACE / ENTER\n\n다음 마일스톤\n\n03  쏘기        04  받기        05  칸피하기\n06  균형        07  점프        08  양궁\n09  날기        10  들어가기    11  칸피하기XY",
+                $"구현 완료 · {implementedFamilyCount}/11\n\n01  피하기       ← → / W S\n02  클릭         SPACE / ENTER\n05  칸피하기     A D\n07  점프         ENTER\n09  날기         SPACE\n11  칸피하기XY   방향키\n\n다음 구현 파동\n03  쏘기   04  받기   06  균형   08  양궁   10  들어가기",
                 28, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.19f, 0.18f), new Vector2(0.81f, 0.78f), Muted);
-            CreateText("CatalogBadge", view.CatalogScreen.transform, "2 / 11 IMPLEMENTED", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
+            CreateText("CatalogBadge", view.CatalogScreen.transform, $"{implementedFamilyCount} / 11 IMPLEMENTED", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.38f, 0.08f), new Vector2(0.62f, 0.15f), Cyan);
 
             view.UnlockPanel.SetActive(false);
@@ -194,7 +194,7 @@ namespace Multitask.UI
 
         private static RectTransform CreateCanvas(Transform owner)
         {
-            GameObject root = new("M3RuntimeUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            GameObject root = new("MultitaskRuntimeUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.transform.SetParent(owner, false);
             Canvas canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;

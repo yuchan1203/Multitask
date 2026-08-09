@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Multitask.Bootstrap;
 using Multitask.Core;
 using Multitask.Data;
+using Multitask.Gameplay;
 using Multitask.Minigames;
 using Multitask.Session;
 using Multitask.UI;
@@ -142,6 +143,52 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.CatalogScreen.activeSelf, Is.True);
             controller.CloseCatalog();
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
+
+            AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
+            Assert.That(unload, Is.Not.Null);
+            yield return unload;
+        }
+
+        [UnityTest]
+        public IEnumerator M4MovementWave_LoadsFourFamiliesAndCompletesAFullRun()
+        {
+            const string scenePath = "Assets/Multitask/Scenes/M4MovementWave.unity";
+            AsyncOperation load = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+            Assert.That(load, Is.Not.Null);
+            yield return load;
+            yield return null;
+
+            Scene scene = SceneManager.GetSceneByPath(scenePath);
+            Assert.That(scene.IsValid(), Is.True);
+            M3GameController controller = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                controller = root.GetComponentInChildren<M3GameController>();
+                if (controller != null) break;
+            }
+
+            Assert.That(controller, Is.Not.Null);
+            Assert.That(controller.MilestoneLabel, Is.EqualTo("M4 MOVEMENT WAVE"));
+            controller.CompleteIntro();
+            controller.OpenDifficultySelect();
+            controller.SelectDifficulty(0);
+            Assert.That(controller.Modules, Has.Count.EqualTo(4));
+            Assert.That(controller.Modules[0], Is.TypeOf<LaneDodgeMinigameModule>());
+            Assert.That(controller.Modules[1], Is.TypeOf<GridDodgeMinigameModule>());
+            Assert.That(controller.Modules[2], Is.TypeOf<FlightMinigameModule>());
+            Assert.That(controller.Modules[3], Is.TypeOf<JumpMinigameModule>());
+
+            controller.SkipTraining();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.FullRun));
+            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => module.IsRunning));
+            for (int frame = 0; frame < 30; frame++)
+            {
+                yield return null;
+            }
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.FullRun));
+            controller.Bootstrap.TickSession(20f);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
+            Assert.That(controller.Modules, Has.All.Matches<IMinigameModule>(module => !module.IsRunning));
 
             AsyncOperation unload = SceneManager.UnloadSceneAsync(scene);
             Assert.That(unload, Is.Not.Null);

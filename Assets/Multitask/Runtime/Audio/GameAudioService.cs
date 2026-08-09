@@ -9,6 +9,8 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip projectileClip;
         [SerializeField] private AudioClip heavyProjectileClip;
         [SerializeField] private AudioClip hitClip;
+        [SerializeField] private AudioClip movementClip;
+        [SerializeField] private AudioClip spawnClip;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
 
         private AudioSource source;
@@ -17,6 +19,8 @@ namespace Multitask.Audio
         public AudioClip ProjectileClip => projectileClip;
         public AudioClip HeavyProjectileClip => heavyProjectileClip;
         public AudioClip HitClip => hitClip;
+        public AudioClip MovementClip => movementClip;
+        public AudioClip SpawnClip => spawnClip;
 
         private void Awake()
         {
@@ -32,6 +36,16 @@ namespace Multitask.Audio
             hitClip = hit;
         }
 
+        public void ConfigureMovementWaveForAuthoring(AudioClip movement, AudioClip spawn, AudioClip hit)
+        {
+            movementClip = movement;
+            spawnClip = spawn;
+            if (hit != null)
+            {
+                hitClip = hit;
+            }
+        }
+
         public void PlayProjectile(bool heavy)
         {
             PlayOneShot(heavy ? heavyProjectileClip : projectileClip, 0.45f);
@@ -40,6 +54,16 @@ namespace Multitask.Audio
         public void PlayHit()
         {
             PlayOneShot(hitClip, 0.8f);
+        }
+
+        public void PlayMove()
+        {
+            PlayOneShot(movementClip, 0.42f);
+        }
+
+        public void PlaySpawn()
+        {
+            PlayOneShot(spawnClip, 0.34f);
         }
 
         public void PlayClick(float normalizedGauge)

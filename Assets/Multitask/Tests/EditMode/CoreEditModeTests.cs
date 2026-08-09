@@ -180,6 +180,64 @@ namespace Multitask.Tests.EditMode
             }
         }
 
+        [Test]
+        public void M4MovementModels_ClampGridAndRemainFrameRateIndependent()
+        {
+            var lanes = new LaneGridModel();
+            Assert.That(lanes.CurrentLane, Is.EqualTo(2));
+            for (int index = 0; index < 10; index++) lanes.Move(-1);
+            Assert.That(lanes.CurrentLane, Is.EqualTo(0));
+            for (int index = 0; index < 10; index++) lanes.Move(1);
+            Assert.That(lanes.CurrentLane, Is.EqualTo(4));
+
+            var grid = new GridMovementModel();
+            for (int index = 0; index < 10; index++) grid.Move(Vector2Int.one);
+            Assert.That(grid.Cell, Is.EqualTo(new Vector2Int(2, 2)));
+
+            float flightAt30 = SimulateFlight(30);
+            float flightAt120 = SimulateFlight(120);
+            Assert.That(Mathf.Abs(flightAt30 - flightAt120), Is.LessThan(12f));
+
+            var jump = new JumpMotionModel();
+            Assert.That(jump.Step(1f / 60f, true), Is.GreaterThan(0f));
+            for (int frame = 0; frame < 180; frame++) jump.Step(1f / 60f, false);
+            Assert.That(jump.Height, Is.Zero.Within(0.001f));
+            Assert.That(jump.IsGrounded, Is.True);
+        }
+
+        [Test]
+        public void GeneratedM4Assets_HaveMovementVariantsReferencesAndSceneWiring()
+        {
+            string[] variantGuids = AssetDatabase.FindAssets("t:MinigameDefinition", new[] { M4ProjectSetup.VariantFolder });
+            Assert.That(variantGuids.Length, Is.EqualTo(4));
+            Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(M4ProjectSetup.ScenePath), Is.Not.Null);
+            Assert.That(AssetDatabase.LoadAssetAtPath<AudioClip>($"{M4ProjectSetup.AudioFolder}/move.wav"), Is.Not.Null);
+            Assert.That(AssetDatabase.LoadAssetAtPath<AudioClip>($"{M4ProjectSetup.AudioFolder}/spawn.wav"), Is.Not.Null);
+            Assert.That(AssetDatabase.LoadAssetAtPath<AudioClip>($"{M4ProjectSetup.AudioFolder}/hit.wav"), Is.Not.Null);
+            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { M4ProjectSetup.ReferenceFolder }).Length, Is.EqualTo(8));
+            Assert.That(EditorBuildSettings.scenes.Any(scene => scene.enabled && scene.path == M4ProjectSetup.ScenePath), Is.True);
+
+            Scene scene = EditorSceneManager.OpenScene(M4ProjectSetup.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                GameObject core = scene.GetRootGameObjects().Single(gameObject => gameObject.name == "MultitaskCore");
+                M3GameController controller = core.GetComponent<M3GameController>();
+                Assert.That(controller, Is.Not.Null);
+                Assert.That(controller.Difficulties.Count, Is.EqualTo(6));
+                Assert.That(controller.VerticalSliceDefinitions.Count, Is.EqualTo(4));
+                Assert.That(controller.ImportedMovementSpriteCount, Is.EqualTo(8));
+                Assert.That(controller.MilestoneLabel, Is.EqualTo("M4 MOVEMENT WAVE"));
+                Audio.GameAudioService audio = core.GetComponent<Audio.GameAudioService>();
+                Assert.That(audio.MovementClip, Is.Not.Null);
+                Assert.That(audio.SpawnClip, Is.Not.Null);
+                Assert.That(audio.HitClip, Is.Not.Null);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         private DifficultyDefinition CreateDifficulty(float health, float seconds)
         {
             DifficultyDefinition difficulty = Track(ScriptableObject.CreateInstance<DifficultyDefinition>());
@@ -218,6 +276,19 @@ namespace Multitask.Tests.EditMode
                 position = model.Step(position, 1f, deltaTime, -1000f, 1000f);
             }
             return position;
+        }
+
+        private static float SimulateFlight(int framesPerSecond)
+        {
+            var model = new FlightMotionModel();
+            model.Reset();
+            float deltaTime = 1f / framesPerSecond;
+            bool ignored;
+            for (int frame = 0; frame < framesPerSecond; frame++)
+            {
+                model.Step(deltaTime, frame == 0, -1000f, 1000f, out ignored);
+            }
+            return model.Position;
         }
     }
 }
