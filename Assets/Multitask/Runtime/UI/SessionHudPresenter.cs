@@ -91,16 +91,9 @@ namespace Multitask.UI
 
         private static string ControlHintFor(MinigameDefinition definition)
         {
-            if (definition != null && !string.IsNullOrWhiteSpace(definition.ControlHint)) return definition.ControlHint;
-            string id = definition?.Id ?? string.Empty;
-            if (id.Contains("lane-dodge", StringComparison.Ordinal)) return "표시된 방향키 또는 WASD로 안전한 칸을 선택하세요";
-            if (id.Contains("xy-dodge", StringComparison.Ordinal)) return "방향키로 5 x 5 격자를 이동하세요";
-            if (id.Contains("fly", StringComparison.Ordinal)) return "RIGHT SHIFT로 상승하세요";
-            if (id.Contains("jump", StringComparison.Ordinal)) return "RIGHT SHIFT로 장애물을 뛰어넘으세요";
-            if (id.Contains("dodge-vertical", StringComparison.Ordinal)) return "W / S로 이동해 투사체를 피하세요";
-            if (id.Contains("dodge", StringComparison.Ordinal)) return "좌우 방향키로 이동해 투사체를 피하세요";
-            if (id.Contains("click-right-shift", StringComparison.Ordinal)) return "RIGHT SHIFT를 반복해 게이지를 유지하세요";
-            return "화면에 표시된 조작으로 버티세요";
+            // MinigameDefinition.ControlHint already falls back to scheme DefaultHint.
+            // Do not use id-substring heuristics — they mislabel vertical / WASD variants.
+            return definition == null ? "-" : definition.ControlHint;
         }
     }
 }

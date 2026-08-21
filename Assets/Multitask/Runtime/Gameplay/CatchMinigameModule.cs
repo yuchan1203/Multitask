@@ -35,7 +35,20 @@ namespace Multitask.Gameplay
         private int caught;
 
         public int CaughtCount => caught;
+        public bool UsesVerticalPlayAxis => verticalControl;
         public int ActiveItemCount => items.Count;
+
+        public bool TryGetFirstItemPosition(out Vector2 position)
+        {
+            if (items.Count == 0 || items[0].Rect == null)
+            {
+                position = default;
+                return false;
+            }
+
+            position = items[0].Rect.anchoredPosition;
+            return true;
+        }
 
         public void ConfigureView(RectTransform area, RectTransform catcherRect, GameObject fallingItemPrefab,
             TMP_Text statusText, Key negative, Key positive, bool vertical, GameAudioService audio,

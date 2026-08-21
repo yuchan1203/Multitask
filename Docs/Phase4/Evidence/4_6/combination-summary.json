@@ -1,0 +1,15 @@
+﻿{
+    "generatedAt":  "2026-08-21 22:31:55",
+    "variantCount":  26,
+    "conflictSeeds":  1000,
+    "conflictFailures":  0,
+    "coverageSeeds":  5000,
+    "observedLegacyCount":  26,
+    "missingLegacy":  [
+
+                      ],
+    "retrySameSeed":  true,
+    "newCombinationChangedWithin40":  40,
+    "axisPolicyVariantsChecked":  16,
+    "axisPolicyOk":  true
+}

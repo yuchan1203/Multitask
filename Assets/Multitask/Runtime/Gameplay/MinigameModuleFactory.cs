@@ -66,7 +66,7 @@ namespace Multitask.Gameplay
             {
             case MinigameModuleKind.LaneDodge:
             {
-                bool vertical = definition.ControlScheme is MinigameControlScheme.ArrowVertical or MinigameControlScheme.WasdVertical;
+                bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
                 AxisKeys(definition.ControlScheme, out Key left, out Key right);
                 Sprite initialBoard = phase2SpriteLibrary?.LaneBoards?.FirstOrDefault() ?? laneBoardSprite;
                 Image board = M3UiFactory.CreateRuntimeImage("LaneBoard", area, new Vector2(500f, 125f), initialBoard != null ? Color.white : new Color(1f, 1f, 1f, 0.28f));
@@ -133,7 +133,7 @@ namespace Multitask.Gameplay
             }
             case MinigameModuleKind.Dodge:
             {
-                bool vertical = definition.ControlScheme is MinigameControlScheme.WasdVertical or MinigameControlScheme.ArrowVertical;
+                bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
                 AxisKeys(definition.ControlScheme, out Key negative, out Key positive);
                 Image player = M3UiFactory.CreateRuntimeImage("Player", area, new Vector2(46f, 46f), M3UiFactory.Cyan);
                 player.sprite = dodgePlayerSprite;
@@ -195,7 +195,7 @@ namespace Multitask.Gameplay
 
         private IMinigameModule CreateShootModule(RectTransform area, MinigameDefinition definition)
         {
-            bool vertical = definition.ControlScheme is MinigameControlScheme.ArrowVertical or MinigameControlScheme.WasdVertical;
+            bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
             AxisKeys(definition.ControlScheme, out Key left, out Key right);
             Image player = RuntimeSprite("Player", area, new Vector2(58f, 58f), phase2SpriteLibrary?.ShootPlayer, M3UiFactory.Cyan);
             Image shot = CreateTemplateImage("ShotTemplate", area, new Vector2(12f, 42f), phase2SpriteLibrary?.ShootProjectile, M3UiFactory.Cyan);
@@ -210,7 +210,7 @@ namespace Multitask.Gameplay
 
         private IMinigameModule CreateCatchModule(RectTransform area, MinigameDefinition definition)
         {
-            bool vertical = definition.ControlScheme is MinigameControlScheme.ArrowVertical or MinigameControlScheme.WasdVertical;
+            bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
             AxisKeys(definition.ControlScheme, out Key left, out Key right);
             Image player = RuntimeSprite("Catcher", area, new Vector2(76f, 48f), phase2SpriteLibrary?.CatchPlayer, M3UiFactory.Cyan);
             Sprite firstItem = phase2SpriteLibrary?.CatchItems?.FirstOrDefault() ?? phase2SpriteLibrary?.CatchItem;

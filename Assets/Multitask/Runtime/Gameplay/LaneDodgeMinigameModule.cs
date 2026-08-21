@@ -35,6 +35,8 @@ namespace Multitask.Gameplay
 
         public int CurrentLane => lane.CurrentLane;
         public int ActiveHazardCount => hazards.Count;
+        public bool UsesVerticalPlayAxis => verticalControl;
+        public float BoardZRotation => boardImage == null ? 0f : boardImage.rectTransform.localEulerAngles.z;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
             Key moveNegative, Key movePositive, bool vertical, GameAudioService audio,

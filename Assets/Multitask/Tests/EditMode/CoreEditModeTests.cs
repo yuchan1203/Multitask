@@ -308,6 +308,211 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void CombinationGenerator_RetryKeepsSeedAndNewCombinationIncrementsSeedContract()
+        {
+            MinigameDefinition[] variants = LoadVariants();
+            var generator = new CombinationGenerator();
+            const int seed = 17;
+            int[] first = generator.Generate(variants, seed).Select(value => value.LegacyId).ToArray();
+            int[] retry = generator.Generate(variants, seed).Select(value => value.LegacyId).ToArray();
+            Assert.That(retry, Is.EqualTo(first));
+
+            int changed = 0;
+            for (int offset = 1; offset <= 40; offset++)
+            {
+                int[] next = generator.Generate(variants, seed + offset).Select(value => value.LegacyId).ToArray();
+                if (!next.SequenceEqual(first)) changed++;
+            }
+            Assert.That(changed, Is.GreaterThan(0), "NewCombination seed increments must be able to change the four-slot set.");
+        }
+
+        [Test]
+        public void ControlScheme_VerticalPlayAxisMatchesDesignSpec()
+        {
+            Assert.That(MinigameControlUtility.UsesVerticalPlayAxis(MinigameControlScheme.ArrowVertical), Is.True);
+            Assert.That(MinigameControlUtility.UsesVerticalPlayAxis(MinigameControlScheme.WasdVertical), Is.True);
+            Assert.That(MinigameControlUtility.UsesVerticalPlayAxis(MinigameControlScheme.ArrowHorizontal), Is.False);
+            Assert.That(MinigameControlUtility.UsesVerticalPlayAxis(MinigameControlScheme.WasdHorizontal), Is.False);
+            Assert.That(MinigameControlUtility.UsesVerticalPlayAxis(MinigameControlScheme.ArrowTwoAxis), Is.False);
+            Assert.That(MinigameControlUtility.UsesVerticalPlayAxis(MinigameControlScheme.WasdTwoAxis), Is.False);
+            Assert.That(MinigameControlUtility.UsesVerticalPlayAxis(MinigameControlScheme.RightShiftAction), Is.False);
+        }
+
+        [Test]
+        public void AxisSwitchFamilies_FactoryBindsPlayAxisToControlScheme()
+        {
+            MinigameDefinition[] variants = LoadVariants()
+                .Where(value => value.ModuleKind is MinigameModuleKind.Dodge or MinigameModuleKind.Shoot
+                    or MinigameModuleKind.Catch or MinigameModuleKind.LaneDodge)
+                .ToArray();
+            Assert.That(variants, Has.Length.EqualTo(16));
+
+            var factory = new MinigameModuleFactory(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            foreach (MinigameDefinition definition in variants)
+            {
+                RectTransform area = CreateRect($"AxisArea-{definition.LegacyId}", new Vector2(400f, 300f));
+                bool expectedVertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
+                IMinigameModule created = factory.Create(0, area, definition);
+                Assert.That(created, Is.Not.Null, definition.name);
+
+                switch (created)
+                {
+                    case DodgeMinigameModule dodge:
+                        Assert.That(dodge.UsesVerticalPlayAxis, Is.EqualTo(expectedVertical), definition.name);
+                        break;
+                    case ShootMinigameModule shoot:
+                        Assert.That(shoot.UsesVerticalPlayAxis, Is.EqualTo(expectedVertical), definition.name);
+                        break;
+                    case CatchMinigameModule catchModule:
+                        Assert.That(catchModule.UsesVerticalPlayAxis, Is.EqualTo(expectedVertical), definition.name);
+                        break;
+                    case LaneDodgeMinigameModule lane:
+                        Assert.That(lane.UsesVerticalPlayAxis, Is.EqualTo(expectedVertical), definition.name);
+                        float expectedZ = expectedVertical ? 90f : 0f;
+                        Assert.That(lane.BoardZRotation, Is.EqualTo(expectedZ).Within(0.1f), definition.name);
+                        break;
+                    default:
+                        Assert.Fail($"Unexpected module type for {definition.name}: {created.GetType().Name}");
+                        break;
+                }
+            }
+        }
+
+        [Test]
+        public void Catch_ProgressAxisFlipsWithVerticalControlScheme()
+        {
+            AssertCatchTravelAxis(vertical: false, expectHorizontalTravel: false);
+            AssertCatchTravelAxis(vertical: true, expectHorizontalTravel: true);
+        }
+
+        [Test]
+        public void CombinationGenerator_WritesSlotBiasReportForPhase4()
+        {
+            MinigameDefinition[] variants = LoadVariants();
+            var generator = new CombinationGenerator();
+            var familyCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            var slotFamilyCounts = new Dictionary<(int slot, string family), int>();
+            var handCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                ["left"] = 0,
+                ["right"] = 0,
+                ["shift"] = 0
+            };
+            var legacyCounts = new Dictionary<int, int>();
+
+            for (int seed = 0; seed < 5000; seed++)
+            {
+                MinigameDefinition[] combo = generator.Generate(variants, seed);
+                for (int slot = 0; slot < combo.Length; slot++)
+                {
+                    MinigameDefinition definition = combo[slot];
+                    familyCounts[definition.FamilyId] = familyCounts.TryGetValue(definition.FamilyId, out int familyCount) ? familyCount + 1 : 1;
+                    legacyCounts[definition.LegacyId] = legacyCounts.TryGetValue(definition.LegacyId, out int legacyCount) ? legacyCount + 1 : 1;
+                    var key = (slot, definition.FamilyId);
+                    slotFamilyCounts[key] = slotFamilyCounts.TryGetValue(key, out int slotCount) ? slotCount + 1 : 1;
+
+                    InputChannel channels = definition.InputChannels;
+                    if ((channels & (InputChannel.WasdHorizontal | InputChannel.WasdVertical)) != 0) handCounts["left"]++;
+                    if ((channels & (InputChannel.ArrowHorizontal | InputChannel.ArrowVertical)) != 0) handCounts["right"]++;
+                    if ((channels & InputChannel.RightShift) != 0) handCounts["shift"]++;
+                }
+            }
+
+            Assert.That(legacyCounts.Count, Is.EqualTo(26));
+            Assert.That(legacyCounts.Values.Min(), Is.GreaterThan(0));
+
+            string evidenceDir = Path.Combine("Docs", "Phase4", "Evidence", "4_3");
+            Directory.CreateDirectory(evidenceDir);
+            string reportPath = Path.Combine(evidenceDir, "slot-bias-report.md");
+            using (var writer = new StreamWriter(reportPath, false))
+            {
+                writer.WriteLine("# Phase 4.3 slot / hand bias report");
+                writer.WriteLine();
+                writer.WriteLine("- Seeds: 5000");
+                writer.WriteLine("- Slots per seed: 4");
+                writer.WriteLine($"- Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss} local");
+                writer.WriteLine();
+                writer.WriteLine("## Family frequency");
+                writer.WriteLine();
+                writer.WriteLine("| familyId | count |");
+                writer.WriteLine("|---|---:|");
+                foreach (KeyValuePair<string, int> pair in familyCounts.OrderBy(value => value.Key, StringComparer.Ordinal))
+                {
+                    writer.WriteLine($"| {pair.Key} | {pair.Value} |");
+                }
+
+                writer.WriteLine();
+                writer.WriteLine("## Legacy ID frequency");
+                writer.WriteLine();
+                writer.WriteLine("| legacyId | count |");
+                writer.WriteLine("|---|---:|");
+                foreach (KeyValuePair<int, int> pair in legacyCounts.OrderBy(value => value.Key))
+                {
+                    writer.WriteLine($"| {pair.Key} | {pair.Value} |");
+                }
+
+                writer.WriteLine();
+                writer.WriteLine("## Hand / channel occupancy (slot appearances)");
+                writer.WriteLine();
+                writer.WriteLine("| band | count |");
+                writer.WriteLine("|---|---:|");
+                foreach (KeyValuePair<string, int> pair in handCounts.OrderBy(value => value.Key, StringComparer.Ordinal))
+                {
+                    writer.WriteLine($"| {pair.Key} | {pair.Value} |");
+                }
+
+                writer.WriteLine();
+                writer.WriteLine("## Slot × family (top-level check)");
+                writer.WriteLine();
+                writer.WriteLine("Each family appears in every slot index at least once across 5000 seeds.");
+                writer.WriteLine();
+                foreach (string family in familyCounts.Keys.OrderBy(value => value, StringComparer.Ordinal))
+                {
+                    for (int slot = 0; slot < RunSession.RequiredSlotCount; slot++)
+                    {
+                        Assert.That(slotFamilyCounts.ContainsKey((slot, family)), Is.True, $"family {family} missing from slot {slot}");
+                    }
+                }
+            }
+
+            Assert.That(File.Exists(reportPath), Is.True);
+        }
+
+        private void AssertCatchTravelAxis(bool vertical, bool expectHorizontalTravel)
+        {
+            var root = Track(new GameObject(vertical ? "CatchVerticalAxis" : "CatchHorizontalAxis"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect(vertical ? "CatchVArea" : "CatchHArea", new Vector2(400f, 300f));
+            RectTransform catcher = CreateRect(vertical ? "CatcherV" : "CatcherH", new Vector2(8f, 8f));
+            // Keep the catcher far from travel paths so axis assertions are not interrupted by collect/miss.
+            catcher.anchoredPosition = new Vector2(-1000f, -1000f);
+            GameObject template = Track(new GameObject(vertical ? "CatchItemV" : "CatchItemH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
+            CatchMinigameModule module = Track(new GameObject(vertical ? "CatchModuleV" : "CatchModuleH")).AddComponent<CatchMinigameModule>();
+            module.ConfigureView(area, catcher, template, null,
+                vertical ? UnityEngine.InputSystem.Key.S : UnityEngine.InputSystem.Key.LeftArrow,
+                vertical ? UnityEngine.InputSystem.Key.W : UnityEngine.InputSystem.Key.RightArrow,
+                vertical, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            module.TickGame(0.41f, 0f);
+            Assert.That(module.UsesVerticalPlayAxis, Is.EqualTo(vertical));
+            Assert.That(module.TryGetFirstItemPosition(out Vector2 before), Is.True);
+            module.TickGame(0.2f, 0f);
+            Assert.That(module.TryGetFirstItemPosition(out Vector2 after), Is.True);
+            if (expectHorizontalTravel)
+            {
+                Assert.That(after.x, Is.GreaterThan(before.x));
+                Assert.That(Mathf.Abs(after.y - before.y), Is.LessThan(0.01f));
+            }
+            else
+            {
+                Assert.That(after.y, Is.LessThan(before.y));
+                Assert.That(Mathf.Abs(after.x - before.x), Is.LessThan(0.01f));
+            }
+        }
+
+        [Test]
         public void CurrentGameAssets_HaveSingleMainSceneAndTwentySixVariants()
         {
             Assert.That(AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { DifficultyFolder }), Has.Length.EqualTo(6));

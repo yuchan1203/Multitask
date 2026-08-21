@@ -199,4 +199,4 @@ Phase 3 Gate D 결과 승인: 승인 / 수정 요청
 Phase 3 Gate E 승인합니다. 실제 RIGHT SHIFT와 동시 입력, 최종 플레이 감각을 확인했습니다. Phase 3를 종료하고 Git 정리 범위를 제안해 주세요.
 ```
 
-현재 기술 구현과 자동 Gate D는 완료다. Gate E와 Phase 3 최종 종료는 사용자의 위 확인 뒤에 진행한다.
+Gate E는 2026-08-21 사용자 승인으로 클로즈됐고 Phase 3는 종료됐다. 후속 작업은 `Docs/Phase4/`를 본다.

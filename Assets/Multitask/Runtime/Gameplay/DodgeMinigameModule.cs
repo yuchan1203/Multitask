@@ -40,6 +40,7 @@ namespace Multitask.Gameplay
 
         public Vector2 PlayerPosition => player == null ? Vector2.zero : player.anchoredPosition;
         public int ActiveHazardCount => hazards.Count;
+        public bool UsesVerticalPlayAxis => verticalMovement;
 
         public void ConfigureView(
             RectTransform area,

@@ -46,6 +46,7 @@ namespace Multitask.Gameplay
         public int DestroyedTargets => destroyedTargets;
         public int ActiveShotCount => shots.Count;
         public int ActiveTargetCount => targets.Count;
+        public bool UsesVerticalPlayAxis => verticalControl;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, GameObject projectilePrefab,
             GameObject enemyPrefab, TMP_Text statusText, Key negative, Key positive, bool vertical, GameAudioService audio,

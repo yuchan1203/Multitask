@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="32" result="Passed" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.525467">
+  <test-suite type="TestSuite" id="1000" name="2d_multitask_scratch" fullname="2d_multitask_scratch" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.525467" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1036" name="Multitask.EditModeTests.dll" fullname="C:/Users/USER/Desktop/Unity/01. Unity_Project_Files/_phase4_editmode_harness/Library/ScriptAssemblies/Multitask.EditModeTests.dll" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.517502" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="29448" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1037" name="Multitask" fullname="Multitask" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.517076" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1038" name="Tests" fullname="Multitask.Tests" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.516817" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1039" name="EditMode" fullname="Multitask.Tests.EditMode" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.516500" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="CoreEditModeTests" fullname="Multitask.Tests.EditMode.CoreEditModeTests" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.395640" total="23" passed="23" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1002" name="AppFlow_RejectsInvalidTransitionAndAcceptsStageFlow" fullname="Multitask.Tests.EditMode.CoreEditModeTests.AppFlow_RejectsInvalidTransitionAndAcceptsStageFlow" methodname="AppFlow_RejectsInvalidTransitionAndAcceptsStageFlow" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="2058558309" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.011895" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="Archery_ChargesReleasesAndResolvesArrowTargetCollision" fullname="Multitask.Tests.EditMode.CoreEditModeTests.Archery_ChargesReleasesAndResolvesArrowTargetCollision" methodname="Archery_ChargesReleasesAndResolvesArrowTargetCollision" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="633225442" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.017615" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="AxisSwitchFamilies_FactoryBindsPlayAxisToControlScheme" fullname="Multitask.Tests.EditMode.CoreEditModeTests.AxisSwitchFamilies_FactoryBindsPlayAxisToControlScheme" methodname="AxisSwitchFamilies_FactoryBindsPlayAxisToControlScheme" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1080172270" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.100692" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="Balance_HasNoAutomaticDisturbanceAndFailsOnlyWhenBallLeavesBounds" fullname="Multitask.Tests.EditMode.CoreEditModeTests.Balance_HasNoAutomaticDisturbanceAndFailsOnlyWhenBallLeavesBounds" methodname="Balance_HasNoAutomaticDisturbanceAndFailsOnlyWhenBallLeavesBounds" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1039052792" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.000861" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="Catch_AllItemsAreCollectibleAndOnlyMissesCauseDamage" fullname="Multitask.Tests.EditMode.CoreEditModeTests.Catch_AllItemsAreCollectibleAndOnlyMissesCauseDamage" methodname="Catch_AllItemsAreCollectibleAndOnlyMissesCauseDamage" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="597956063" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.006027" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="Catch_ProgressAxisFlipsWithVerticalControlScheme" fullname="Multitask.Tests.EditMode.CoreEditModeTests.Catch_ProgressAxisFlipsWithVerticalControlScheme" methodname="Catch_ProgressAxisFlipsWithVerticalControlScheme" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1011338212" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.002932" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1014" name="ClickGauge_UsesProceduralVerticalShapeWithoutFrameSprites" fullname="Multitask.Tests.EditMode.CoreEditModeTests.ClickGauge_UsesProceduralVerticalShapeWithoutFrameSprites" methodname="ClickGauge_UsesProceduralVerticalShapeWithoutFrameSprites" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="337372701" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.002241" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1016" name="CombinationGenerator_CoversAllTwentySixCandidatesAcrossSeeds" fullname="Multitask.Tests.EditMode.CoreEditModeTests.CombinationGenerator_CoversAllTwentySixCandidatesAcrossSeeds" methodname="CombinationGenerator_CoversAllTwentySixCandidatesAcrossSeeds" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1212843170" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.045692" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="CombinationGenerator_RejectsFamilyAndInputBandConflicts" fullname="Multitask.Tests.EditMode.CoreEditModeTests.CombinationGenerator_RejectsFamilyAndInputBandConflicts" methodname="CombinationGenerator_RejectsFamilyAndInputBandConflicts" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="385737570" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.024079" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1017" name="CombinationGenerator_RetryKeepsSeedAndNewCombinationIncrementsSeedContract" fullname="Multitask.Tests.EditMode.CoreEditModeTests.CombinationGenerator_RetryKeepsSeedAndNewCombinationIncrementsSeedContract" methodname="CombinationGenerator_RetryKeepsSeedAndNewCombinationIncrementsSeedContract" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="810362108" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.006515" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="CombinationGenerator_WritesSlotBiasReportForPhase4" fullname="Multitask.Tests.EditMode.CoreEditModeTests.CombinationGenerator_WritesSlotBiasReportForPhase4" methodname="CombinationGenerator_WritesSlotBiasReportForPhase4" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="663873812" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.062729" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1018" name="ControlScheme_VerticalPlayAxisMatchesDesignSpec" fullname="Multitask.Tests.EditMode.CoreEditModeTests.ControlScheme_VerticalPlayAxisMatchesDesignSpec" methodname="ControlScheme_VerticalPlayAxisMatchesDesignSpec" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="561234285" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.000283" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="CurrentGameAssets_HaveSingleMainSceneAndTwentySixVariants" fullname="Multitask.Tests.EditMode.CoreEditModeTests.CurrentGameAssets_HaveSingleMainSceneAndTwentySixVariants" methodname="CurrentGameAssets_HaveSingleMainSceneAndTwentySixVariants" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1470757384" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.057446" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="Flight_SpawnsOneTallVerticalRectanglePerInterval" fullname="Multitask.Tests.EditMode.CoreEditModeTests.Flight_SpawnsOneTallVerticalRectanglePerInterval" methodname="Flight_SpawnsOneTallVerticalRectanglePerInterval" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="2140140133" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.003496" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="KeyboardBindings_ExcludeSpaceAndLegacyZero" fullname="Multitask.Tests.EditMode.CoreEditModeTests.KeyboardBindings_ExcludeSpaceAndLegacyZero" methodname="KeyboardBindings_ExcludeSpaceAndLegacyZero" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1799571303" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.001504" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="PoolService_ReusesReturnedInstance" fullname="Multitask.Tests.EditMode.CoreEditModeTests.PoolService_ReusesReturnedInstance" methodname="PoolService_ReusesReturnedInstance" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1194343469" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.000445" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="RunSession_ActivatesOneTwoThreeFourGamesWithoutHealing" fullname="Multitask.Tests.EditMode.CoreEditModeTests.RunSession_ActivatesOneTwoThreeFourGamesWithoutHealing" methodname="RunSession_ActivatesOneTwoThreeFourGamesWithoutHealing" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1668987079" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.003158" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1024" name="RuntimeFont_IsBundledStaticTmpAssetWithKoreanAndSpaceGlyphs" fullname="Multitask.Tests.EditMode.CoreEditModeTests.RuntimeFont_IsBundledStaticTmpAssetWithKoreanAndSpaceGlyphs" methodname="RuntimeFont_IsBundledStaticTmpAssetWithKoreanAndSpaceGlyphs" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1778674510" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.003410" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1023" name="RuntimeSvgAssets_UseTexturedSpriteUiImportPolicy" fullname="Multitask.Tests.EditMode.CoreEditModeTests.RuntimeSvgAssets_UseTexturedSpriteUiImportPolicy" methodname="RuntimeSvgAssets_UseTexturedSpriteUiImportPolicy" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1817957765" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.025592" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="ScratchCoordinates_ConvertPositionAndTopOriginPivot" fullname="Multitask.Tests.EditMode.CoreEditModeTests.ScratchCoordinates_ConvertPositionAndTopOriginPivot" methodname="ScratchCoordinates_ConvertPositionAndTopOriginPivot" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1297295393" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.000807" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="SourceMotionModels_AreFrameRateIndependent" fullname="Multitask.Tests.EditMode.CoreEditModeTests.SourceMotionModels_AreFrameRateIndependent" methodname="SourceMotionModels_AreFrameRateIndependent" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1312193545" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.000818" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="StageDurations_AreTenFifteenTwentyAndDifficultySeconds" fullname="Multitask.Tests.EditMode.CoreEditModeTests.StageDurations_AreTenFifteenTwentyAndDifficultySeconds" methodname="StageDurations_AreTenFifteenTwentyAndDifficultySeconds" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="2079887962" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.000325" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1012" name="VariantCatalog_HasExactlyTwentySixUniqueLegacyIds" fullname="Multitask.Tests.EditMode.CoreEditModeTests.VariantCatalog_HasExactlyTwentySixUniqueLegacyIds" methodname="VariantCatalog_HasExactlyTwentySixUniqueLegacyIds" classname="Multitask.Tests.EditMode.CoreEditModeTests" runstate="Runnable" seed="1065935673" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.003779" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1025" name="InputRouterEditModeTests" fullname="Multitask.Tests.EditMode.InputRouterEditModeTests" classname="Multitask.Tests.EditMode.InputRouterEditModeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.058912" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1026" name="AllowedGameplayKey_RecognizesRightShiftInputSystemEvent" fullname="Multitask.Tests.EditMode.InputRouterEditModeTests.AllowedGameplayKey_RecognizesRightShiftInputSystemEvent" methodname="AllowedGameplayKey_RecognizesRightShiftInputSystemEvent" classname="Multitask.Tests.EditMode.InputRouterEditModeTests" runstate="Runnable" seed="2063532656" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.052292" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="AllowedGameplayKey_RejectsForbiddenKeyboardInputs" fullname="Multitask.Tests.EditMode.InputRouterEditModeTests.AllowedGameplayKey_RejectsForbiddenKeyboardInputs" methodname="AllowedGameplayKey_RejectsForbiddenKeyboardInputs" classname="Multitask.Tests.EditMode.InputRouterEditModeTests" runstate="Runnable" seed="2068904308" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.002419" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1028" name="Phase4ControlEditModeTests" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.060579" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1029" name="AllVariants_StartKeyAndKeycapMatchControlScheme" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests.AllVariants_StartKeyAndKeycapMatchControlScheme" methodname="AllVariants_StartKeyAndKeycapMatchControlScheme" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" seed="2144222658" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.007491" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1031" name="AxisSwitchFamilies_AllSixteenVariantsCreateRunnableModules" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests.AxisSwitchFamilies_AllSixteenVariantsCreateRunnableModules" methodname="AxisSwitchFamilies_AllSixteenVariantsCreateRunnableModules" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" seed="1201020819" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.009724" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1034" name="InputRouter_AllowsWasdArrowsAndRightShift_RejectsSpaceWhileOthersHeld" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests.InputRouter_AllowsWasdArrowsAndRightShift_RejectsSpaceWhileOthersHeld" methodname="InputRouter_AllowsWasdArrowsAndRightShift_RejectsSpaceWhileOthersHeld" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" seed="491847112" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.004933" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="InstructionHints_DoNotUseIdSubstringHeuristicsForAxisFamilies" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests.InstructionHints_DoNotUseIdSubstringHeuristicsForAxisFamilies" methodname="InstructionHints_DoNotUseIdSubstringHeuristicsForAxisFamilies" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" seed="1648994760" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.004666" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1032" name="MissingPlayFamilies_FactoryCreatesAndStarts" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests.MissingPlayFamilies_FactoryCreatesAndStarts" methodname="MissingPlayFamilies_FactoryCreatesAndStarts" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" seed="1316670310" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.010593" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1033" name="Shoot_ProgressAxisFlipsWithVerticalControlScheme" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests.Shoot_ProgressAxisFlipsWithVerticalControlScheme" methodname="Shoot_ProgressAxisFlipsWithVerticalControlScheme" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" seed="1548421874" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.011199" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1035" name="WritesPhase4ControlEvidenceSummary" fullname="Multitask.Tests.EditMode.Phase4ControlEditModeTests.WritesPhase4ControlEvidenceSummary" methodname="WritesPhase4ControlEvidenceSummary" classname="Multitask.Tests.EditMode.Phase4ControlEditModeTests" runstate="Runnable" seed="2044885529" result="Passed" start-time="2026-08-21 13:33:18Z" end-time="2026-08-21 13:33:18Z" duration="0.008621" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/USER/AppData/LocalLow/DefaultCompany/2d_multitask_scratch\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

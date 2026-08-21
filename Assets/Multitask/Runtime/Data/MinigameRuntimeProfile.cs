@@ -58,6 +58,15 @@ namespace Multitask.Data
             };
         }
 
+        /// <summary>
+        /// True when the control scheme moves the player on the vertical screen axis
+        /// and hazards/items travel along the horizontal axis (GAME_DESIGN_SPEC §5).
+        /// </summary>
+        public static bool UsesVerticalPlayAxis(MinigameControlScheme scheme)
+        {
+            return scheme is MinigameControlScheme.ArrowVertical or MinigameControlScheme.WasdVertical;
+        }
+
         public static string DefaultHint(MinigameControlScheme scheme)
         {
             return scheme switch
