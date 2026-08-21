@@ -62,8 +62,8 @@ namespace Multitask.Data
         {
             return scheme switch
             {
-                MinigameControlScheme.ArrowHorizontal => "← / →",
-                MinigameControlScheme.ArrowVertical => "↑ / ↓",
+                MinigameControlScheme.ArrowHorizontal => "LEFT / RIGHT",
+                MinigameControlScheme.ArrowVertical => "UP / DOWN",
                 MinigameControlScheme.ArrowTwoAxis => "방향키",
                 MinigameControlScheme.WasdHorizontal => "A / D",
                 MinigameControlScheme.WasdVertical => "W / S",

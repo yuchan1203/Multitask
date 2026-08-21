@@ -111,7 +111,9 @@ namespace Multitask.Gameplay
             damageFlash = Mathf.Max(0f, damageFlash - deltaTime);
             if (playerImage != null)
             {
-                playerImage.color = damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : new Color(0.65f, 1f, 0.35f);
+                playerImage.color = damageFlash > 0f
+                    ? new Color(1f, 0.28f, 0.36f)
+                    : playerImage.sprite != null ? Color.white : new Color(0.65f, 1f, 0.35f);
             }
         }
 
@@ -205,6 +207,10 @@ namespace Multitask.Gameplay
             damageFlash = 0f;
             inputCooldown = 0f;
             RefreshPlayerPosition();
+            if (playerImage != null)
+            {
+                playerImage.color = playerImage.sprite != null ? Color.white : new Color(0.65f, 1f, 0.35f);
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Multitask.Audio;
 using Multitask.Minigames;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -23,7 +24,7 @@ namespace Multitask.Gameplay
         private RectTransform playArea;
         private RectTransform button;
         private Image gaugeFill;
-        private Text status;
+        private TMP_Text status;
         private GameObject confettiTemplate;
         private GameAudioService audioService;
         private Key actionKey = Key.RightShift;
@@ -35,7 +36,7 @@ namespace Multitask.Gameplay
             RectTransform area,
             RectTransform buttonRect,
             Image fill,
-            Text statusText,
+            TMP_Text statusText,
             GameObject particlePrefab,
             Key inputKey,
             GameAudioService audio)
@@ -177,7 +178,7 @@ namespace Multitask.Gameplay
             if (gaugeFill != null)
             {
                 gaugeFill.fillAmount = gauge.Normalized;
-                gaugeFill.color = Color.Lerp(new Color(1f, 0.25f, 0.4f), new Color(0.45f, 1f, 0.45f), gauge.Normalized);
+                gaugeFill.color = Color.HSVToRGB(Mathf.Lerp(0f, 0.58f, gauge.Normalized), 0.72f, 1f);
             }
             if (status != null)
             {

@@ -9,7 +9,6 @@ using Multitask.Minigames;
 using Multitask.Pooling;
 using Multitask.Session;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Multitask.Bootstrap
 {
@@ -57,17 +56,6 @@ namespace Multitask.Bootstrap
             }
             subscriptions.Clear();
             Events?.Clear();
-        }
-
-        public void ConfigureForAuthoring(
-            InputActionAsset inputActions,
-            DifficultyDefinition[] difficulties,
-            MinigameDefinition[] minigames)
-        {
-            difficultyDefinitions = difficulties ?? Array.Empty<DifficultyDefinition>();
-            minigameDefinitions = minigames ?? Array.Empty<MinigameDefinition>();
-            Input ??= GetComponent<InputRouter>();
-            Input.Configure(inputActions);
         }
 
         public void BeginSession(

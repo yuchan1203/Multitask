@@ -3,7 +3,9 @@
   "rootNamespace": "Multitask.Tests.PlayMode",
   "references": [
     "Multitask.Runtime",
-    "Nobi.UiRoundedCorners"
+    "Nobi.UiRoundedCorners",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

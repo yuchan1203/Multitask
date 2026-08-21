@@ -210,7 +210,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b0af8f492c604454caedc41d420ccb47, type: 2}
   phase2SpriteLibrary: {fileID: 11400000, guid: 208cd65903491ed4cba56bafd654f9cb, type: 2}
   randomizedSession: 1
-  initialSeed: 1203
+  initialSeed: 1
 --- !u!114 &264454401
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244,6 +244,8 @@ MonoBehaviour:
   playerActionClip: {fileID: 8300000, guid: 0b30b157067b448fbd423eb627239d88, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
+  musicFadeOutSeconds: 0.35
+  musicFadeInSeconds: 0.45
 --- !u!82 &264454402
 AudioSource:
   m_ObjectHideFlags: 0

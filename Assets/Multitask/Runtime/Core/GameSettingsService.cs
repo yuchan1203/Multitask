@@ -23,7 +23,7 @@ namespace Multitask.Core
         public bool HighContrast { get; private set; }
         public bool Fullscreen { get; private set; }
         public int ResolutionIndex { get; private set; } = 1;
-        public string ResolutionLabel => $"{SupportedResolutions[ResolutionIndex].x} × {SupportedResolutions[ResolutionIndex].y}";
+        public string ResolutionLabel => $"{SupportedResolutions[ResolutionIndex].x} x {SupportedResolutions[ResolutionIndex].y}";
 
         public event Action Changed;
 

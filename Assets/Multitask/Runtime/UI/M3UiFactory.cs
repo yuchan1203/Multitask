@@ -1,4 +1,5 @@
 using Nobi.UiRoundedCorners;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -23,32 +24,32 @@ namespace Multitask.UI
         public Button DifficultyBackButton { get; internal set; }
         public Button[] DifficultyButtons { get; internal set; }
         public GameObject UnlockPanel { get; internal set; }
-        public InputField UnlockInput { get; internal set; }
-        public Text UnlockFeedback { get; internal set; }
+        public TMP_InputField UnlockInput { get; internal set; }
+        public TMP_Text UnlockFeedback { get; internal set; }
         public Button UnlockSubmitButton { get; internal set; }
         public Button UnlockCancelButton { get; internal set; }
         public Image HealthFill { get; internal set; }
-        public Text HealthText { get; internal set; }
-        public Text TimerText { get; internal set; }
-        public Text PhaseText { get; internal set; }
-        public Text SeedText { get; internal set; }
-        public Text InstructionText { get; internal set; }
+        public TMP_Text HealthText { get; internal set; }
+        public TMP_Text TimerText { get; internal set; }
+        public TMP_Text PhaseText { get; internal set; }
+        public TMP_Text InstructionText { get; internal set; }
+        public TMP_Text InstructionKeyText { get; internal set; }
         public GameObject InstructionOverlay { get; internal set; }
         public RectTransform[] SlotAreas { get; internal set; }
-        public Text[] SlotTitles { get; internal set; }
-        public Text ResultTitle { get; internal set; }
-        public Text ResultSummary { get; internal set; }
+        public TMP_Text[] SlotTitles { get; internal set; }
+        public TMP_Text ResultTitle { get; internal set; }
+        public TMP_Text ResultSummary { get; internal set; }
         public GameObject FinalCodePanel { get; internal set; }
-        public Text FinalCodeText { get; internal set; }
+        public TMP_Text FinalCodeText { get; internal set; }
         public Button RetryButton { get; internal set; }
         public Button NewCombinationButton { get; internal set; }
         public Button ResultMenuButton { get; internal set; }
         public Button CatalogBackButton { get; internal set; }
-        public Text CatalogDetailText { get; internal set; }
+        public TMP_Text CatalogDetailText { get; internal set; }
         public Button CatalogPreviousButton { get; internal set; }
         public Button CatalogNextButton { get; internal set; }
-        public Text CombinationText { get; internal set; }
-        public Text SettingsSummary { get; internal set; }
+        public TMP_Text CombinationText { get; internal set; }
+        public TMP_Text SettingsSummary { get; internal set; }
         public Button SettingsBackButton { get; internal set; }
         public Button VolumeDownButton { get; internal set; }
         public Button VolumeUpButton { get; internal set; }
@@ -73,8 +74,6 @@ namespace Multitask.UI
         private const float CardCornerRadius = 26f;
         private const float CompactCornerRadius = 14f;
 
-        private static Font font;
-
         public static M3UiView Create(Transform owner, string milestoneLabel = "ORIGINAL PRESERVATION PORT", int implementedFamilyCount = 11, bool phase2Mode = true)
         {
             var view = new M3UiView();
@@ -83,11 +82,13 @@ namespace Multitask.UI
             EnsureEventSystem(owner);
 
             view.IntroScreen = CreateScreen("IntroScreen", canvas);
-            CreateText("Logo", view.IntroScreen.transform, "MULTI\nTASK", 132, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.78f), Cyan);
-            CreateText("Subtitle", view.IntroScreen.transform, $"CLASSIC REMAKE  ·  {milestoneLabel}", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
+            CreateText("LogoMulti", view.IntroScreen.transform, "MULTI", 116, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.2f, 0.60f), new Vector2(0.8f, 0.78f), Cyan);
+            CreateText("LogoTask", view.IntroScreen.transform, "TASK", 116, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.61f), Cyan);
+            CreateText("Subtitle", view.IntroScreen.transform, $"CLASSIC REMAKE  |  {milestoneLabel}", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), Muted);
-            view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "아무 키나 눌러 시작", 30,
+            view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | RIGHT SHIFT로 시작", 26,
                 new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
 
             view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas);
@@ -108,7 +109,7 @@ namespace Multitask.UI
             view.DifficultyScreen = CreateScreen("DifficultyScreen", canvas);
             CreateText("DifficultyTitle", view.DifficultyScreen.transform, "난이도 선택", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.25f, 0.83f), new Vector2(0.75f, 0.95f), Color.white);
-            view.DifficultyBackButton = CreateButton("DifficultyBack", view.DifficultyScreen.transform, "← 뒤로", 24,
+            view.DifficultyBackButton = CreateButton("DifficultyBack", view.DifficultyScreen.transform, "뒤로", 24,
                 new Vector2(0.03f, 0.88f), new Vector2(0.15f, 0.95f), PanelLight);
             view.DifficultyButtons = new Button[6];
             for (int index = 0; index < view.DifficultyButtons.Length; index++)
@@ -129,7 +130,7 @@ namespace Multitask.UI
                 view.DifficultyButtons[index] = CreateButton($"Difficulty{index + 1}", view.DifficultyScreen.transform, "-", 29, minimum, maximum, color);
             }
             view.CombinationText = CreateText("CombinationPreview", view.DifficultyScreen.transform,
-                phase2Mode ? "SEED 1 · 조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
+                phase2Mode ? "조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.19f, 0.08f), new Vector2(0.81f, 0.15f), Cyan);
             view.UnlockPanel = CreatePanel("UnlockPanel", view.DifficultyScreen.transform, new Vector2(0.28f, 0.28f), new Vector2(0.72f, 0.72f), Hex(0x0B1020F2), CardCornerRadius);
             CreateText("UnlockTitle", view.UnlockPanel.transform, "FINAL 난이도 잠금 해제", 32, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -148,8 +149,6 @@ namespace Multitask.UI
             GameObject header = CreatePanel("HudHeader", view.SessionScreen.transform, new Vector2(0f, 0.88f), Vector2.one, Hex(0x10172AFF));
             view.PhaseText = CreateText("Phase", header.transform, "게임 1/4 준비", 27, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Vector2(0.025f, 0.15f), new Vector2(0.24f, 0.85f), Cyan);
-            view.SeedText = CreateText("Seed", header.transform, string.Empty, 18, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.59f, 0.08f), new Vector2(0.735f, 0.22f), Muted);
             GameObject healthBackground = CreatePanel("HealthBackground", header.transform, new Vector2(0.25f, 0.27f), new Vector2(0.59f, 0.73f), PanelLight, CompactCornerRadius);
             view.HealthFill = CreateImage("HealthFill", healthBackground.transform, new Vector2(0.015f, 0.1f), new Vector2(0.985f, 0.9f), Lime);
             view.HealthFill.type = Image.Type.Filled;
@@ -160,7 +159,7 @@ namespace Multitask.UI
                 new Vector2(0.74f, 0.1f), new Vector2(0.97f, 0.9f), Orange);
             GameObject grid = CreatePanel("GameGrid", view.SessionScreen.transform, new Vector2(0.018f, 0.025f), new Vector2(0.982f, 0.865f), Background);
             view.SlotAreas = new RectTransform[4];
-            view.SlotTitles = new Text[4];
+            view.SlotTitles = new TMP_Text[4];
             Vector2[] slotMin = { new(0f, 0.515f), new(0.507f, 0.515f), new(0f, 0f), new(0.507f, 0f) };
             Vector2[] slotMax = { new(0.493f, 1f), new(1f, 1f), new(0.493f, 0.485f), new(1f, 0.485f) };
             Color[] slotColors = { Hex(0x17243CFF), Hex(0x2A1834FF), Hex(0x193128FF), Hex(0x382A18FF) };
@@ -172,8 +171,12 @@ namespace Multitask.UI
                 view.SlotAreas[index] = CreateRect("PlayArea", slot.transform, new Vector2(0.035f, 0.055f), new Vector2(0.965f, 0.855f));
             }
             view.InstructionOverlay = CreatePanel("InstructionOverlay", view.SessionScreen.transform, new Vector2(0.25f, 0.37f), new Vector2(0.75f, 0.64f), Hex(0x080C17F0), CardCornerRadius);
-            view.InstructionText = CreateText("Instruction", view.InstructionOverlay.transform, "게임 준비", 31, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f), Color.white);
+            view.InstructionText = CreateText("Instruction", view.InstructionOverlay.transform, "게임 준비", 29, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.31f), new Vector2(0.94f, 0.94f), Color.white);
+            GameObject instructionKeycap = CreatePanel("InstructionKeycap", view.InstructionOverlay.transform,
+                new Vector2(0.34f, 0.07f), new Vector2(0.66f, 0.30f), PanelLight, CompactCornerRadius);
+            view.InstructionKeyText = CreateText("Key", instructionKeycap.transform, "R SHIFT", 26, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f), Cyan);
 
             view.ResultScreen = CreateScreen("ResultScreen", canvas);
             view.ResultTitle = CreateText("ResultTitle", view.ResultScreen.transform, "성공!", 82, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -200,16 +203,16 @@ namespace Multitask.UI
             view.CatalogScreen = CreateScreen("CatalogScreen", canvas);
             CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), Color.white);
-            view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "← 메인 메뉴", 22,
+            view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "메인 메뉴", 22,
                 new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), PanelLight);
             string catalogBody = implementedFamilyCount >= 11
-                ? "01 / 11  피하기\n\n조작  ← → 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다"
-                : $"구현 완료 · {implementedFamilyCount}/11\n\n피하기 · 클릭 · 칸피하기 · 점프 · 날기 · 칸피하기XY\n\n나머지 게임은 다음 구현 파동에서 추가됩니다";
+                ? "01 / 11  피하기\n\n조작  방향키 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다"
+                : $"구현 완료 | {implementedFamilyCount}/11\n\n피하기 | 클릭 | 칸피하기 | 점프 | 날기 | 칸피하기XY\n\n나머지 게임은 다음 구현 파동에서 추가됩니다";
             view.CatalogDetailText = CreateText("CatalogDetail", view.CatalogScreen.transform, catalogBody,
                 31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), Muted);
-            view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "← 이전", 23,
+            view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "이전", 23,
                 new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), PanelLight);
-            view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음 →", 23,
+            view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음", 23,
                 new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), PanelLight);
             view.CatalogPreviousButton.gameObject.SetActive(phase2Mode);
             view.CatalogNextButton.gameObject.SetActive(phase2Mode);
@@ -219,7 +222,7 @@ namespace Multitask.UI
             view.SettingsScreen = CreateScreen("SettingsScreen", canvas);
             CreateText("SettingsTitle", view.SettingsScreen.transform, "설정", 58, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.3f, 0.80f), new Vector2(0.7f, 0.94f), Color.white);
-            view.SettingsBackButton = CreateButton("SettingsBack", view.SettingsScreen.transform, "← 메인 메뉴", 22,
+            view.SettingsBackButton = CreateButton("SettingsBack", view.SettingsScreen.transform, "메인 메뉴", 22,
                 new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), PanelLight);
             view.SettingsSummary = CreateText("SettingsSummary", view.SettingsScreen.transform, "효과음 100%", 28, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.24f, 0.63f), new Vector2(0.76f, 0.78f), Cyan);
@@ -235,7 +238,7 @@ namespace Multitask.UI
                 new Vector2(0.27f, 0.14f), new Vector2(0.48f, 0.22f), PanelLight);
             view.ResolutionButton = CreateButton("Resolution", view.SettingsScreen.transform, "해상도 변경", 25,
                 new Vector2(0.52f, 0.14f), new Vector2(0.73f, 0.22f), PanelLight);
-            CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 · ESC로 돌아가기", 19, FontStyle.Normal, TextAnchor.MiddleCenter,
+            CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 | ESC로 돌아가기", 19, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.25f, 0.055f), new Vector2(0.75f, 0.105f), Muted);
             view.SettingsScreen.SetActive(false);
 
@@ -257,7 +260,7 @@ namespace Multitask.UI
             return image;
         }
 
-        public static Text CreateRuntimeText(string name, Transform parent, string value, int fontSize, Vector2 minimum, Vector2 maximum, Color color)
+        public static TMP_Text CreateRuntimeText(string name, Transform parent, string value, int fontSize, Vector2 minimum, Vector2 maximum, Color color)
         {
             return CreateText(name, parent, value, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter, minimum, maximum, color);
         }
@@ -317,7 +320,7 @@ namespace Multitask.UI
             return image;
         }
 
-        private static Text CreateText(
+        private static TMP_Text CreateText(
             string name,
             Transform parent,
             string value,
@@ -329,17 +332,17 @@ namespace Multitask.UI
             Color color)
         {
             RectTransform rect = CreateRect(name, parent, minimum, maximum);
-            Text text = rect.gameObject.AddComponent<Text>();
-            text.font = GetFont();
-            text.text = value;
+            TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = RuntimeFontProvider.Font;
+            text.text = RuntimeFontProvider.FormatForDisplay(value);
             text.fontSize = fontSize;
-            text.fontStyle = style;
-            text.alignment = alignment;
+            text.fontStyle = style == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
+            text.alignment = ConvertAlignment(alignment);
             text.color = color;
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = Mathf.Max(10, fontSize / 2);
-            text.resizeTextMaxSize = fontSize;
-            text.supportRichText = true;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = Mathf.Max(10, fontSize / 2);
+            text.fontSizeMax = fontSize;
+            text.richText = true;
             text.raycastTarget = false;
             return text;
         }
@@ -361,18 +364,19 @@ namespace Multitask.UI
             return button;
         }
 
-        private static InputField CreateInputField(string name, Transform parent, Vector2 minimum, Vector2 maximum)
+        private static TMP_InputField CreateInputField(string name, Transform parent, Vector2 minimum, Vector2 maximum)
         {
             GameObject root = CreatePanel(name, parent, minimum, maximum, PanelLight, CompactCornerRadius);
-            InputField input = root.AddComponent<InputField>();
-            Text text = CreateText("Text", root.transform, string.Empty, 28, FontStyle.Bold, TextAnchor.MiddleCenter,
+            TMP_InputField input = root.AddComponent<TMP_InputField>();
+            TMP_Text text = CreateText("Text", root.transform, string.Empty, 28, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.95f), Color.white);
-            Text placeholder = CreateText("Placeholder", root.transform, "4자리 코드", 24, FontStyle.Normal, TextAnchor.MiddleCenter,
+            TMP_Text placeholder = CreateText("Placeholder", root.transform, "4자리 코드", 24, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.95f), Muted);
+            input.textViewport = text.rectTransform;
             input.textComponent = text;
             input.placeholder = placeholder;
             input.characterLimit = 4;
-            input.contentType = InputField.ContentType.IntegerNumber;
+            input.contentType = TMP_InputField.ContentType.IntegerNumber;
             return input;
         }
 
@@ -401,19 +405,14 @@ namespace Multitask.UI
             roundedCorners.Refresh();
         }
 
-        private static Font GetFont()
+        private static TextAlignmentOptions ConvertAlignment(TextAnchor alignment)
         {
-            if (font != null)
+            return alignment switch
             {
-                return font;
-            }
-
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Arial" }, 32);
-            if (font == null)
-            {
-                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            }
-            return font;
+                TextAnchor.MiddleLeft => TextAlignmentOptions.MidlineLeft,
+                TextAnchor.MiddleRight => TextAlignmentOptions.MidlineRight,
+                _ => TextAlignmentOptions.Center
+            };
         }
 
         private static Color Hex(uint rgba)

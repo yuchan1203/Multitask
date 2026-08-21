@@ -24,7 +24,10 @@ Assets/Multitask/
 - 난이도 수치: `Data/Difficulties`
 - 게임 이름과 입력 정의: `Data/Minigames`, `Data/Variants`
 - 화면과 버튼 배치: `Runtime/UI/M3UiFactory.cs`
-- 전체 화면 흐름과 모듈 조립: `Runtime/UI/M3GameController.cs`
+- 화면 조립 facade: `Runtime/UI/M3GameController.cs`
+- 모듈 생성: `Runtime/Gameplay/MinigameModuleFactory.cs`
+- 화면·HUD·도감 Presenter: `Runtime/UI/GameUiPresenter.cs`, `SessionHudPresenter.cs`, `CatalogPresenter.cs`
+- 세션·스테이지 진행: `Runtime/Session/SessionFlowController.cs`
 - 개별 게임 규칙: `Runtime/Gameplay`
 - 세션 시간·체력·진행: `Runtime/Session`
 - 입력 매핑: `Runtime/Input`

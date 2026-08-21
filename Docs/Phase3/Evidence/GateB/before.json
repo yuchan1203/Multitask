@@ -1,0 +1,18 @@
+{
+    "Label": "before",
+    "SpriteName": "click-buttonSprite",
+    "PixelsPerUnit": 100.0,
+    "SpriteRectWidth": 41.24998474121094,
+    "SpriteRectHeight": 41.25,
+    "SpriteBoundsWidth": 0.4124998450279236,
+    "SpriteBoundsHeight": 0.4124999940395355,
+    "RequestedRectWidth": 118.0,
+    "RequestedRectHeight": 118.0,
+    "VisibleMinX": 600,
+    "VisibleMinY": 320,
+    "VisibleMaxX": 600,
+    "VisibleMaxY": 320,
+    "VisibleWidth": 1,
+    "VisibleHeight": 1,
+    "VisiblePixels": 1
+}

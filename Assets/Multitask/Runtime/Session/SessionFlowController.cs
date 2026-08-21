@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using Multitask.Audio;
+using Multitask.Bootstrap;
+using Multitask.Core;
+using Multitask.Data;
+using Multitask.Minigames;
+using Multitask.Session;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Multitask.UI
+{
+    public sealed class SessionFlowController
+    {
+        private const int VeryHardSourceId = 5;
+        private const string DefaultFinalUnlockCode = "1203";
+
+        private readonly MultitaskBootstrap bootstrap;
+        private readonly GameAudioService audioService;
+        private readonly M3UiView view;
+        private readonly GameUiPresenter uiPresenter;
+        private readonly SessionHudPresenter hudPresenter;
+        private readonly IReadOnlyList<DifficultyDefinition> difficultyDefinitions;
+        private readonly Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions;
+        private readonly Func<IReadOnlyList<IMinigameModule>> getModules;
+        private readonly Func<int> getCurrentSeed;
+        private readonly Action<int> setCurrentSeed;
+        private readonly Func<bool> getRandomizedSession;
+        private readonly Func<bool> waitingForStageStart;
+        private readonly Action rebuildModules;
+        private readonly Action regenerateCombination;
+
+        public SessionFlowController(
+            MultitaskBootstrap bootstrap,
+            GameAudioService audioService,
+            M3UiView view,
+            GameUiPresenter uiPresenter,
+            SessionHudPresenter hudPresenter,
+            IReadOnlyList<DifficultyDefinition> difficultyDefinitions,
+            Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions,
+            Func<IReadOnlyList<IMinigameModule>> getModules,
+            Func<int> getCurrentSeed,
+            Action<int> setCurrentSeed,
+            Func<bool> getRandomizedSession,
+            Func<bool> waitingForStageStart,
+            Action rebuildModules,
+            Action regenerateCombination)
+        {
+            this.bootstrap = bootstrap;
+            this.audioService = audioService;
+            this.view = view;
+            this.uiPresenter = uiPresenter;
+            this.hudPresenter = hudPresenter;
+            this.difficultyDefinitions = difficultyDefinitions;
+            this.getActiveDefinitions = getActiveDefinitions;
+            this.getModules = getModules;
+            this.getCurrentSeed = getCurrentSeed;
+            this.setCurrentSeed = setCurrentSeed;
+            this.getRandomizedSession = getRandomizedSession;
+            this.waitingForStageStart = waitingForStageStart;
+            this.rebuildModules = rebuildModules;
+            this.regenerateCombination = regenerateCombination;
+        }
+
+        public void BeginSession(DifficultyDefinition difficulty)
+        {
+            IReadOnlyList<MinigameDefinition> activeDefinitions = getActiveDefinitions();
+            IReadOnlyList<IMinigameModule> modules = getModules();
+            if (activeDefinitions.Count != RunSession.RequiredSlotCount || modules.Count != RunSession.RequiredSlotCount)
+            {
+                throw new InvalidOperationException("The playable scene requires four configured minigame modules.");
+            }
+
+            UnityEngine.Random.InitState(getCurrentSeed());
+            bootstrap.BeginSession(difficulty, activeDefinitions, modules);
+            PrepareNextStageIntroduction();
+            uiPresenter.ShowOnly(view.SessionScreen);
+        }
+
+        public void PrepareNextStageIntroduction()
+        {
+            bootstrap.BeginStageIntroduction();
+            view.InstructionOverlay.SetActive(true);
+            hudPresenter.UpdateSlotFocus();
+            hudPresenter.UpdateInstruction(getActiveDefinitions());
+            hudPresenter.UpdateHud();
+        }
+
+        public void UpdateStageFlow()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.StageRunning || bootstrap.Session.Phase != RunPhase.Ready)
+            {
+                return;
+            }
+
+            audioService.PlayMissionSuccess();
+            PrepareNextStageIntroduction();
+        }
+
+        public void StartCurrentStage()
+        {
+            if (!waitingForStageStart() || bootstrap.AppFlow.CurrentState != AppFlowState.StageIntroduction)
+            {
+                return;
+            }
+
+            bootstrap.StartNextStage();
+            view.InstructionOverlay.SetActive(false);
+            hudPresenter.UpdateSlotFocus();
+            hudPresenter.UpdateInstruction(getActiveDefinitions());
+        }
+
+        public void Retry()
+        {
+            AppFlowState state = bootstrap.AppFlow.CurrentState;
+            if (state != AppFlowState.Success && state != AppFlowState.Failure)
+            {
+                return;
+            }
+
+            UnityEngine.Random.InitState(getCurrentSeed());
+            bootstrap.RetrySession();
+            PrepareNextStageIntroduction();
+            uiPresenter.ShowOnly(view.SessionScreen);
+        }
+
+        public void NewCombination()
+        {
+            if (!getRandomizedSession() ||
+                (bootstrap.AppFlow.CurrentState != AppFlowState.Success && bootstrap.AppFlow.CurrentState != AppFlowState.Failure))
+            {
+                return;
+            }
+
+            DifficultyDefinition difficulty = bootstrap.Session.Difficulty;
+            bootstrap.ReturnToMainMenu();
+            setCurrentSeed(getCurrentSeed() + 1);
+            regenerateCombination();
+            rebuildModules();
+            bootstrap.AppFlow.TransitionOrThrow(AppFlowState.DifficultySelect);
+            BeginSession(difficulty);
+        }
+
+        public void HandleKeyboardShortcuts(
+            Action completeIntro,
+            Action backFromDifficulty,
+            Action closeCatalog,
+            Action closeSettings)
+        {
+            AppFlowState state = bootstrap.AppFlow.CurrentState;
+            if (state == AppFlowState.Intro && bootstrap.Input.AllowedGameplayKeyWasPressedThisFrame())
+            {
+                completeIntro();
+                return;
+            }
+            if (state == AppFlowState.DifficultySelect && bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+            {
+                backFromDifficulty();
+                return;
+            }
+            if (state == AppFlowState.Catalog && bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+            {
+                closeCatalog();
+                return;
+            }
+            if (state == AppFlowState.Settings && bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+            {
+                closeSettings();
+                return;
+            }
+            if (state == AppFlowState.StageIntroduction && waitingForStageStart())
+            {
+                IReadOnlyList<MinigameDefinition> activeDefinitions = getActiveDefinitions();
+                int nextGameIndex = bootstrap.Session.NextGameIndex;
+                if (nextGameIndex >= 0 && nextGameIndex < activeDefinitions.Count &&
+                    bootstrap.Input.IsKeyHeld(activeDefinitions[nextGameIndex].StartKey))
+                {
+                    StartCurrentStage();
+                }
+                return;
+            }
+            if ((state == AppFlowState.Success || state == AppFlowState.Failure) && bootstrap.Input.WasKeyPressedThisFrame(Key.R))
+            {
+                Retry();
+            }
+        }
+
+        public void HandleStateChanged(AppFlowState previous, AppFlowState current)
+        {
+            if (current != AppFlowState.Success && current != AppFlowState.Failure)
+            {
+                return;
+            }
+
+            bool success = current == AppFlowState.Success;
+            DifficultyDefinition completedDifficulty = bootstrap.Session.Difficulty;
+            bool revealFinalCode = success && completedDifficulty != null &&
+                completedDifficulty.SourceId == VeryHardSourceId && !completedDifficulty.Hidden;
+            view.ResultTitle.text = revealFinalCode ? "VERY HARD CLEAR!" : success ? "성공!" : "다시 도전!";
+            view.ResultTitle.color = revealFinalCode ? M3UiFactory.Orange : success ? M3UiFactory.Lime : M3UiFactory.Magenta;
+            view.ResultSummary.text = success
+                ? $"{completedDifficulty.DisplayName} 완료 | 남은 HP {Mathf.CeilToInt(bootstrap.Session.Health)}"
+                : "한 가지씩 보지 말고 화면 전체의 리듬을 읽어 보세요";
+            ConfigureFinalCodeReveal(revealFinalCode);
+            uiPresenter.ShowOnly(view.ResultScreen);
+        }
+
+        private void ConfigureFinalCodeReveal(bool visible)
+        {
+            if (view.FinalCodePanel == null)
+            {
+                return;
+            }
+
+            view.ResultSummary.gameObject.SetActive(!visible);
+            if (visible && view.FinalCodeText != null)
+            {
+                DifficultyDefinition hiddenDifficulty = null;
+                for (int index = 0; index < difficultyDefinitions.Count; index++)
+                {
+                    DifficultyDefinition definition = difficultyDefinitions[index];
+                    if (definition != null && definition.Hidden)
+                    {
+                        hiddenDifficulty = definition;
+                        break;
+                    }
+                }
+                string unlockCode = string.IsNullOrWhiteSpace(hiddenDifficulty?.LegacyUnlockCode)
+                    ? DefaultFinalUnlockCode
+                    : hiddenDifficulty.LegacyUnlockCode.Trim();
+                view.FinalCodeText.text = string.Join("  ", unlockCode.ToCharArray());
+            }
+            view.FinalCodePanel.SetActive(visible);
+        }
+    }
+}

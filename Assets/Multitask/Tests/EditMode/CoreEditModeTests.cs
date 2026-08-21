@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Multitask.Compatibility;
 using Multitask.Core;
@@ -11,6 +12,7 @@ using Multitask.Pooling;
 using Multitask.Session;
 using Multitask.UI;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -27,6 +29,7 @@ namespace Multitask.Tests.EditMode
         private const string SpriteFolder = "Assets/Multitask/Sprites";
         private const string AudioFolder = "Assets/Multitask/Audio";
         private const string SpriteLibraryPath = "Assets/Multitask/Data/SpriteLibrary.asset";
+        private const string RuntimeFontPath = "Assets/Multitask/Resources/Fonts/BMJUA_ttf SDF 2.asset";
 
         private readonly List<UnityEngine.Object> cleanup = new();
 
@@ -163,7 +166,7 @@ namespace Multitask.Tests.EditMode
             var root = Track(new GameObject("CatchRulesTest"));
             PoolService pool = root.AddComponent<PoolService>();
             RectTransform area = CreateRect("CatchArea", new Vector2(400f, 300f));
-            RectTransform catcher = CreateRect("Catcher", new Vector2(1000f, 1000f));
+            RectTransform catcher = CreateRect("Catcher", new Vector2(1200f, 1200f));
             GameObject template = Track(new GameObject("CatchItem", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
             template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
             int damage = 0;
@@ -180,6 +183,30 @@ namespace Multitask.Tests.EditMode
             module.StartGame();
             module.TickGame(5f, 0f);
             Assert.That(damage, Is.InRange(4, 6));
+        }
+
+        [Test]
+        public void Flight_SpawnsOneTallVerticalRectanglePerInterval()
+        {
+            var pool = Track(new GameObject("FlightPool")).AddComponent<PoolService>();
+            RectTransform area = CreateRect("FlightArea", new Vector2(400f, 300f));
+            var playerObject = Track(new GameObject("FlightPlayer", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            RectTransform player = playerObject.GetComponent<RectTransform>();
+            player.sizeDelta = new Vector2(42f, 42f);
+            var template = Track(new GameObject("FlightObstacle", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 170f);
+            FlightMinigameModule module = Track(new GameObject("FlightModule")).AddComponent<FlightMinigameModule>();
+            module.ConfigureView(area, player, playerObject.GetComponent<UnityEngine.UI.Image>(), template,
+                UnityEngine.InputSystem.Key.RightShift, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+
+            module.StartGame();
+            module.TickGame(2.01f, false);
+
+            Assert.That(module.ActiveObstacleCount, Is.EqualTo(1));
+            Assert.That(area.childCount, Is.EqualTo(1));
+            RectTransform obstacle = area.GetChild(0).GetComponent<RectTransform>();
+            Assert.That(obstacle.rect.height, Is.GreaterThan(obstacle.rect.width * 2f));
         }
 
         [Test]
@@ -229,6 +256,31 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void KeyboardBindings_ExcludeSpaceAndLegacyZero()
+        {
+            string inputActions = File.ReadAllText("Assets/InputSystem_Actions.inputactions");
+            Assert.That(inputActions, Does.Not.Contain("<Keyboard>/space"));
+            Assert.That(inputActions, Does.Not.Contain("<Keyboard>/digit0"));
+            Assert.That(inputActions, Does.Not.Contain("<Keyboard>/leftShift"));
+            Assert.That(inputActions, Does.Not.Contain("<Keyboard>/numpad0"));
+        }
+
+        [Test]
+        public void ClickGauge_UsesProceduralVerticalShapeWithoutFrameSprites()
+        {
+            var gaugeObject = Track(new GameObject("Gauge", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            UnityEngine.UI.Image gauge = gaugeObject.GetComponent<UnityEngine.UI.Image>();
+            MinigameModuleFactory.ConfigureProceduralGauge(gauge);
+
+            Assert.That(gauge.sprite, Is.Null);
+            Assert.That(gauge.type, Is.EqualTo(UnityEngine.UI.Image.Type.Filled));
+            Assert.That(gauge.fillMethod, Is.EqualTo(UnityEngine.UI.Image.FillMethod.Vertical));
+            Assert.That(gauge.fillOrigin, Is.EqualTo((int)UnityEngine.UI.Image.OriginVertical.Bottom));
+            Assert.That(Directory.GetFiles("Assets/Multitask/Sprites/PreservedStates", "*.svg"), Has.Length.EqualTo(34));
+            Assert.That(Directory.GetFiles("Assets/Multitask/Sprites/PreservedStates", "*.png"), Is.Empty);
+        }
+
+        [Test]
         public void CombinationGenerator_RejectsFamilyAndInputBandConflicts()
         {
             MinigameDefinition[] variants = LoadVariants();
@@ -261,12 +313,20 @@ namespace Multitask.Tests.EditMode
             Assert.That(AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { DifficultyFolder }), Has.Length.EqualTo(6));
             Assert.That(AssetDatabase.FindAssets("t:MinigameDefinition", new[] { MinigameFolder }), Has.Length.EqualTo(11));
             Assert.That(LoadVariants(), Has.Length.EqualTo(26));
-            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(24));
+            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(58));
             Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(23));
             Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Multitask/Scenes" }), Has.Length.EqualTo(1));
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath), Is.Not.Null);
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(new[] { MainScenePath }));
-            Assert.That(AssetDatabase.LoadAssetAtPath<Phase2SpriteLibrary>(SpriteLibraryPath).AssignedSpriteCount, Is.EqualTo(12));
+            Phase2SpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<Phase2SpriteLibrary>(SpriteLibraryPath);
+            Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(12));
+            Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(39));
+            Assert.That(spriteLibrary.CatchItems, Has.Length.EqualTo(7));
+            Assert.That(spriteLibrary.ArcheryBows, Has.Length.EqualTo(4));
+            Assert.That(spriteLibrary.EnterPlayers, Has.Length.EqualTo(5));
+            Assert.That(spriteLibrary.EnterTargets, Has.Length.EqualTo(5));
+            Assert.That(spriteLibrary.LaneBoards, Has.Length.EqualTo(5));
+            Assert.That(spriteLibrary.LaneHitBoards, Has.Length.EqualTo(5));
 
             Scene scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Additive);
             try
@@ -280,6 +340,53 @@ namespace Multitask.Tests.EditMode
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void RuntimeSvgAssets_UseTexturedSpriteUiImportPolicy()
+        {
+            string[] svgPaths = Directory.GetFiles(SpriteFolder, "*.svg", SearchOption.AllDirectories)
+                .Select(path => path.Replace('\\', '/'))
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .ToArray();
+            Assert.That(svgPaths, Has.Length.EqualTo(58));
+
+            foreach (string svgPath in svgPaths)
+            {
+                AssetImporter importer = AssetImporter.GetAtPath(svgPath);
+                Assert.That(importer, Is.Not.Null, svgPath);
+                var serialized = new SerializedObject(importer);
+                SerializedProperty svgType = serialized.FindProperty("m_SvgType");
+                Assert.That(svgType, Is.Not.Null, svgPath);
+                Assert.That(svgType.intValue, Is.EqualTo(1), svgPath);
+
+                Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(svgPath) ??
+                    AssetDatabase.LoadAllAssetsAtPath(svgPath).OfType<Sprite>().FirstOrDefault();
+                Assert.That(sprite, Is.Not.Null, svgPath);
+                Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(sprite, out string guid, out long localId), Is.True, svgPath);
+                Assert.That(guid, Is.Not.Empty, svgPath);
+                Assert.That(localId, Is.Not.Zero, svgPath);
+            }
+        }
+
+        [Test]
+        public void RuntimeFont_IsBundledStaticTmpAssetWithKoreanAndSpaceGlyphs()
+        {
+            TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(RuntimeFontPath);
+            Assert.That(font, Is.Not.Null);
+            Assert.That(font.atlasPopulationMode, Is.EqualTo(AtlasPopulationMode.Static));
+            Assert.That(font.atlasTextures, Is.Not.Empty);
+            Assert.That(font.material, Is.Not.Null);
+            Assert.That(font.material.shader, Is.Not.Null);
+            Assert.That(font.material.shader.name, Is.EqualTo("TextMeshPro/Distance Field"));
+            Assert.That(font.material.shader.isSupported, Is.True);
+            Assert.That(font.HasCharacter(' '), Is.True, "The repaired U+0020 space glyph must remain in the font asset.");
+
+            const string requiredText = "게임 시작 도감 설정 난이도 선택 준비 성공 받기 쏘기 균형 점프 양궁 날기 들어가기 피하기 오른쪽 시프트";
+            foreach (char character in requiredText.Where(character => !char.IsWhiteSpace(character)).Distinct())
+            {
+                Assert.That(font.HasCharacter(character), Is.True, $"Missing U+{(int)character:X4} '{character}'");
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Multitask.Bootstrap;
 using Multitask.Core;
@@ -40,11 +41,15 @@ namespace Multitask.Audio
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
+        [SerializeField, Min(0f)] private float musicFadeOutSeconds = 0.35f;
+        [SerializeField, Min(0f)] private float musicFadeInSeconds = 0.45f;
 
         private readonly List<IDisposable> subscriptions = new();
         private AudioSource effectsSource;
         private AudioSource musicSource;
         private MultitaskBootstrap bootstrap;
+        private Coroutine musicFadeRoutine;
+        private bool musicPaused;
 
         public AudioClip MainMusic => mainMusic;
         public AudioClip VeryEasyMusic => veryEasyMusic;
@@ -67,6 +72,12 @@ namespace Multitask.Audio
         public AudioClip PlayerActionClip => playerActionClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
+        public bool IsMusicPaused => musicPaused;
+        public float MusicPlaybackTime => musicSource != null ? musicSource.time : 0f;
+        public float CurrentMusicVolume => musicSource != null ? musicSource.volume : 0f;
+        public float TargetMusicVolume => musicVolume;
+        public float MusicFadeOutSeconds => musicFadeOutSeconds;
+        public float MusicFadeInSeconds => musicFadeInSeconds;
         public int AssignedMusicCount => CountAssigned(
             mainMusic, veryEasyMusic, easyMusic, normalMusic, hardMusic, veryHardMusic, hiddenMusic);
         public int AssignedEffectCount => CountAssigned(
@@ -180,6 +191,8 @@ namespace Multitask.Audio
             {
                 case AppFlowState.Boot:
                 case AppFlowState.Intro:
+                    PlayMusic(hiddenMusic);
+                    break;
                 case AppFlowState.MainMenu:
                 case AppFlowState.DifficultySelect:
                 case AppFlowState.Catalog:
@@ -187,9 +200,13 @@ namespace Multitask.Audio
                     PlayMusic(mainMusic);
                     break;
                 case AppFlowState.SessionSetup:
-                case AppFlowState.StageIntroduction:
-                case AppFlowState.StageRunning:
                     PlayMusic(MusicForDifficulty(bootstrap?.Session?.Difficulty));
+                    break;
+                case AppFlowState.StageIntroduction:
+                    FadeOutAndPauseMusic(MusicForDifficulty(bootstrap?.Session?.Difficulty));
+                    break;
+                case AppFlowState.StageRunning:
+                    ResumeMusicWithFade(MusicForDifficulty(bootstrap?.Session?.Difficulty));
                     break;
                 default:
                     StopMusic();
@@ -200,28 +217,143 @@ namespace Multitask.Audio
         private void PlayMusic(AudioClip clip)
         {
             EnsureSources();
+            CancelMusicFade();
             if (clip == null)
             {
                 StopMusic();
                 return;
             }
-            if (musicSource.clip == clip && musicSource.isPlaying)
+
+            if (musicSource.clip != clip)
             {
+                musicSource.Stop();
+                musicSource.clip = clip;
+                musicSource.loop = true;
+                musicPaused = false;
+                musicSource.Play();
+            }
+            else if (musicPaused)
+            {
+                musicSource.UnPause();
+                musicPaused = false;
+            }
+            else if (!musicSource.isPlaying)
+            {
+                musicSource.Play();
+            }
+
+            musicSource.volume = musicVolume;
+        }
+
+        private void FadeOutAndPauseMusic(AudioClip clip)
+        {
+            EnsureSources();
+            CancelMusicFade();
+            if (clip == null)
+            {
+                StopMusic();
                 return;
             }
 
-            musicSource.Stop();
-            musicSource.clip = clip;
-            musicSource.loop = true;
-            musicSource.volume = musicVolume;
-            musicSource.Play();
+            if (musicSource.clip != clip)
+            {
+                musicSource.Stop();
+                musicSource.clip = clip;
+                musicSource.loop = true;
+                musicSource.volume = musicVolume;
+                musicSource.Play();
+                musicPaused = false;
+            }
+            else if (musicPaused)
+            {
+                musicSource.UnPause();
+                musicPaused = false;
+            }
+            else if (!musicSource.isPlaying)
+            {
+                musicSource.Play();
+            }
+
+            musicFadeRoutine = StartCoroutine(FadeMusic(musicSource.volume, 0f, musicFadeOutSeconds, true));
+        }
+
+        private void ResumeMusicWithFade(AudioClip clip)
+        {
+            EnsureSources();
+            CancelMusicFade();
+            if (clip == null)
+            {
+                StopMusic();
+                return;
+            }
+
+            if (musicSource.clip != clip)
+            {
+                musicSource.Stop();
+                musicSource.clip = clip;
+                musicSource.loop = true;
+                musicSource.volume = 0f;
+                musicSource.Play();
+                musicPaused = false;
+            }
+            else if (musicPaused)
+            {
+                musicSource.UnPause();
+                musicPaused = false;
+            }
+            else if (!musicSource.isPlaying)
+            {
+                musicSource.Play();
+            }
+
+            musicFadeRoutine = StartCoroutine(FadeMusic(musicSource.volume, musicVolume, musicFadeInSeconds, false));
+        }
+
+        private IEnumerator FadeMusic(float from, float to, float duration, bool pauseAtEnd)
+        {
+            if (duration <= 0f)
+            {
+                musicSource.volume = to;
+            }
+            else
+            {
+                float elapsed = 0f;
+                while (elapsed < duration)
+                {
+                    elapsed += Time.unscaledDeltaTime;
+                    musicSource.volume = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / duration));
+                    yield return null;
+                }
+                musicSource.volume = to;
+            }
+
+            if (pauseAtEnd && musicSource.clip != null)
+            {
+                musicSource.Pause();
+                musicPaused = true;
+            }
+            musicFadeRoutine = null;
         }
 
         private void StopMusic()
         {
             EnsureSources();
+            CancelMusicFade();
             musicSource.Stop();
             musicSource.clip = null;
+            musicSource.volume = musicVolume;
+            musicPaused = false;
+        }
+
+        private void CancelMusicFade()
+        {
+            if (musicFadeRoutine == null)
+            {
+                return;
+            }
+
+            StopCoroutine(musicFadeRoutine);
+            musicFadeRoutine = null;
         }
 
         private void PlayEffect(AudioClip clip, float volumeScale, float pitch = 1f)

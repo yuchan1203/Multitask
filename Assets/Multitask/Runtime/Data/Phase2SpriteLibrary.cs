@@ -18,6 +18,22 @@ namespace Multitask.Data
         [SerializeField] private Sprite enterPlayer;
         [SerializeField] private Sprite enterTarget;
 
+        [Header("Preserved state sprites")]
+        [SerializeField] private Sprite[] catchItems = System.Array.Empty<Sprite>();
+        [SerializeField] private Sprite catchMiss;
+        [SerializeField] private Sprite[] archeryBows = System.Array.Empty<Sprite>();
+        [SerializeField] private Sprite[] enterPlayers = System.Array.Empty<Sprite>();
+        [SerializeField] private Sprite[] enterTargets = System.Array.Empty<Sprite>();
+        [SerializeField] private Sprite shootPlayerHit;
+        [SerializeField] private Sprite shootWarning;
+        [SerializeField] private Sprite flightPlayerHit;
+        [SerializeField] private Sprite flightWarning;
+        [SerializeField] private Sprite jumpPlayerHit;
+        [SerializeField] private Sprite[] laneBoards = System.Array.Empty<Sprite>();
+        [SerializeField] private Sprite[] laneHitBoards = System.Array.Empty<Sprite>();
+        [SerializeField] private Sprite gridBackground;
+        [SerializeField] private Sprite dodgeWarning;
+
         public Sprite ShootPlayer => shootPlayer;
         public Sprite ShootProjectile => shootProjectile;
         public Sprite ShootTarget => shootTarget;
@@ -30,6 +46,20 @@ namespace Multitask.Data
         public Sprite BalanceBar => balanceBar;
         public Sprite EnterPlayer => enterPlayer;
         public Sprite EnterTarget => enterTarget;
+        public Sprite[] CatchItems => catchItems;
+        public Sprite CatchMiss => catchMiss;
+        public Sprite[] ArcheryBows => archeryBows;
+        public Sprite[] EnterPlayers => enterPlayers;
+        public Sprite[] EnterTargets => enterTargets;
+        public Sprite ShootPlayerHit => shootPlayerHit;
+        public Sprite ShootWarning => shootWarning;
+        public Sprite FlightPlayerHit => flightPlayerHit;
+        public Sprite FlightWarning => flightWarning;
+        public Sprite JumpPlayerHit => jumpPlayerHit;
+        public Sprite[] LaneBoards => laneBoards;
+        public Sprite[] LaneHitBoards => laneHitBoards;
+        public Sprite GridBackground => gridBackground;
+        public Sprite DodgeWarning => dodgeWarning;
 
         public int AssignedSpriteCount
         {
@@ -44,6 +74,11 @@ namespace Multitask.Data
                 return count;
             }
         }
+
+        public int AssignedStateSpriteCount => CountAssigned(catchItems) + CountAssigned(archeryBows) +
+            CountAssigned(enterPlayers) + CountAssigned(enterTargets) + CountAssigned(laneBoards) +
+            CountAssigned(laneHitBoards) + CountAssigned(catchMiss, shootPlayerHit, shootWarning,
+                flightPlayerHit, flightWarning, jumpPlayerHit, gridBackground, dodgeWarning);
 
         public void Configure(Sprite shootPlayerSprite, Sprite shootProjectileSprite, Sprite shootTargetSprite,
             Sprite catchPlayerSprite, Sprite catchItemSprite, Sprite bowSprite, Sprite arrowSprite, Sprite archeryTargetSprite,
@@ -61,6 +96,51 @@ namespace Multitask.Data
             balanceBar = barSprite;
             enterPlayer = enterPlayerSprite;
             enterTarget = enterTargetSprite;
+        }
+
+        public void ConfigureStateSprites(
+            Sprite[] catchItemSprites,
+            Sprite catchMissSprite,
+            Sprite[] bowSprites,
+            Sprite[] enterPlayerSprites,
+            Sprite[] enterTargetSprites,
+            Sprite shootHitSprite,
+            Sprite shootWarningSprite,
+            Sprite flightHitSprite,
+            Sprite flightWarningSprite,
+            Sprite jumpHitSprite,
+            Sprite[] laneBoardSprites,
+            Sprite[] laneHitBoardSprites,
+            Sprite gridBackgroundSprite,
+            Sprite dodgeWarningSprite)
+        {
+            catchItems = Copy(catchItemSprites);
+            catchMiss = catchMissSprite;
+            archeryBows = Copy(bowSprites);
+            enterPlayers = Copy(enterPlayerSprites);
+            enterTargets = Copy(enterTargetSprites);
+            shootPlayerHit = shootHitSprite;
+            shootWarning = shootWarningSprite;
+            flightPlayerHit = flightHitSprite;
+            flightWarning = flightWarningSprite;
+            jumpPlayerHit = jumpHitSprite;
+            laneBoards = Copy(laneBoardSprites);
+            laneHitBoards = Copy(laneHitBoardSprites);
+            gridBackground = gridBackgroundSprite;
+            dodgeWarning = dodgeWarningSprite;
+        }
+
+        private static Sprite[] Copy(Sprite[] sprites) => sprites == null ? System.Array.Empty<Sprite>() : (Sprite[])sprites.Clone();
+
+        private static int CountAssigned(params Sprite[] sprites)
+        {
+            if (sprites == null) return 0;
+            int count = 0;
+            foreach (Sprite sprite in sprites)
+            {
+                if (sprite != null) count++;
+            }
+            return count;
         }
     }
 }

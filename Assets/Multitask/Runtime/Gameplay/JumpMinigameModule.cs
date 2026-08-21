@@ -24,6 +24,8 @@ namespace Multitask.Gameplay
         private GameObject obstacleTemplate;
         private GameAudioService audioService;
         private Key jumpKey = Key.RightShift;
+        private Sprite normalPlayerSprite;
+        private Sprite hitPlayerSprite;
         private float spawnTimer;
         private float damageFlash;
 
@@ -32,7 +34,7 @@ namespace Multitask.Gameplay
         public int ActiveObstacleCount => obstacles.Count;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
-            Key actionKey, GameAudioService audio)
+            Key actionKey, GameAudioService audio, Sprite damagedPlayerSprite = null)
         {
             playArea = area;
             player = playerRect;
@@ -40,6 +42,8 @@ namespace Multitask.Gameplay
             obstacleTemplate = obstaclePrefab;
             jumpKey = actionKey;
             audioService = audio;
+            normalPlayerSprite = playerImage?.sprite;
+            hitPlayerSprite = damagedPlayerSprite;
             RefreshPlayerPosition();
         }
 
@@ -95,7 +99,9 @@ namespace Multitask.Gameplay
             damageFlash = Mathf.Max(0f, damageFlash - deltaTime);
             if (playerImage != null)
             {
-                playerImage.color = damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : Color.white;
+                playerImage.sprite = damageFlash > 0f && hitPlayerSprite != null ? hitPlayerSprite : normalPlayerSprite;
+                playerImage.color = playerImage.sprite != null ? Color.white : damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : Color.white;
+                playerImage.preserveAspect = playerImage.sprite != null;
             }
         }
 
@@ -166,6 +172,12 @@ namespace Multitask.Gameplay
             motion.Reset();
             damageFlash = 0f;
             RefreshPlayerPosition();
+            if (playerImage != null)
+            {
+                playerImage.sprite = normalPlayerSprite;
+                playerImage.color = Color.white;
+                playerImage.preserveAspect = normalPlayerSprite != null;
+            }
         }
     }
 }

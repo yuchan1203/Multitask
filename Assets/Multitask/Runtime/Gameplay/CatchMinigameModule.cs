@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Multitask.Audio;
 using Multitask.Minigames;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -13,7 +14,9 @@ namespace Multitask.Gameplay
         {
             public GameObject Instance;
             public RectTransform Rect;
+            public Image Graphic;
             public float Speed;
+            public float MissFeedbackRemaining;
         }
 
         private readonly List<FallingItem> items = new();
@@ -21,11 +24,13 @@ namespace Multitask.Gameplay
         private RectTransform playArea;
         private RectTransform catcher;
         private GameObject itemTemplate;
-        private Text status;
+        private TMP_Text status;
         private GameAudioService audioService;
         private Key leftKey;
         private Key rightKey;
         private bool verticalControl;
+        private Sprite[] itemSprites = System.Array.Empty<Sprite>();
+        private Sprite missSprite;
         private float spawnTimer;
         private int caught;
 
@@ -33,7 +38,8 @@ namespace Multitask.Gameplay
         public int ActiveItemCount => items.Count;
 
         public void ConfigureView(RectTransform area, RectTransform catcherRect, GameObject fallingItemPrefab,
-            Text statusText, Key negative, Key positive, bool vertical, GameAudioService audio)
+            TMP_Text statusText, Key negative, Key positive, bool vertical, GameAudioService audio,
+            Sprite[] collectibleSprites = null, Sprite missedSprite = null)
         {
             playArea = area;
             catcher = catcherRect;
@@ -43,6 +49,8 @@ namespace Multitask.Gameplay
             rightKey = positive;
             verticalControl = vertical;
             audioService = audio;
+            itemSprites = collectibleSprites == null ? System.Array.Empty<Sprite>() : (Sprite[])collectibleSprites.Clone();
+            missSprite = missedSprite;
         }
 
         private void Update()
@@ -82,6 +90,15 @@ namespace Multitask.Gameplay
             for (int index = items.Count - 1; index >= 0; index--)
             {
                 FallingItem item = items[index];
+                if (item.MissFeedbackRemaining > 0f)
+                {
+                    item.MissFeedbackRemaining -= deltaTime;
+                    if (item.MissFeedbackRemaining <= 0f)
+                    {
+                        ReturnItem(index);
+                    }
+                    continue;
+                }
                 item.Rect.anchoredPosition += (verticalControl ? Vector2.right : Vector2.down) * (item.Speed * deltaTime);
                 if (UiCollision.Overlaps(catcher, item.Rect, 0.84f))
                 {
@@ -97,7 +114,17 @@ namespace Multitask.Gameplay
                 {
                     Context.ApplyDamage(Random.Range(4, 7));
                     audioService?.PlayTargetObjectPlayerHit();
-                    ReturnItem(index);
+                    if (missSprite != null && item.Graphic != null)
+                    {
+                        item.Graphic.sprite = missSprite;
+                        item.Graphic.color = Color.white;
+                        item.Graphic.preserveAspect = true;
+                        item.MissFeedbackRemaining = 0.32f;
+                    }
+                    else
+                    {
+                        ReturnItem(index);
+                    }
                 }
             }
             RefreshStatus();
@@ -121,8 +148,16 @@ namespace Multitask.Gameplay
                 ? new Vector2(playArea.rect.xMin - 40f, Random.Range(playArea.rect.yMin + 40f, playArea.rect.yMax - 40f))
                 : new Vector2(Random.Range(playArea.rect.xMin + 40f, playArea.rect.xMax - 40f), playArea.rect.yMax + 40f);
             Image image = instance.GetComponent<Image>();
-            if (image != null) image.color = new Color(0.65f, 1f, 0.35f);
-            items.Add(new FallingItem { Instance = instance, Rect = rect, Speed = 105f });
+            if (image != null)
+            {
+                if (itemSprites.Length > 0)
+                {
+                    image.sprite = itemSprites[Random.Range(0, itemSprites.Length)];
+                }
+                image.preserveAspect = image.sprite != null;
+                image.color = image.sprite != null ? Color.white : new Color(0.65f, 1f, 0.35f);
+            }
+            items.Add(new FallingItem { Instance = instance, Rect = rect, Graphic = image, Speed = 105f });
             audioService?.PlayTargetObjectSpawn();
         }
 

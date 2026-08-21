@@ -1,0 +1,149 @@
+using System.Collections.Generic;
+using System.Linq;
+using Multitask.Audio;
+using Multitask.Core;
+using Multitask.Data;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Multitask.UI
+{
+    public sealed class GameUiPresenter
+    {
+        private readonly M3UiView view;
+        private readonly GameSettingsService settingsService;
+        private readonly Dictionary<Graphic, Color> baseGraphicColors = new();
+
+        public GameUiPresenter(M3UiView view, GameSettingsService settingsService)
+        {
+            this.view = view;
+            this.settingsService = settingsService;
+        }
+
+        public void BindUi(M3GameController host, GameAudioService audioService)
+        {
+            view.IntroContinueButton.onClick.AddListener(host.CompleteIntro);
+            view.StartButton.onClick.AddListener(host.OpenDifficultySelect);
+            view.CatalogButton.onClick.AddListener(host.OpenCatalog);
+            view.SettingsButton?.onClick.AddListener(host.OpenSettings);
+            view.DifficultyBackButton.onClick.AddListener(host.BackFromDifficulty);
+            for (int index = 0; index < view.DifficultyButtons.Length; index++)
+            {
+                int capturedIndex = index;
+                view.DifficultyButtons[index].onClick.AddListener(() => host.SelectDifficulty(capturedIndex));
+            }
+            view.UnlockSubmitButton.onClick.AddListener(host.SubmitFinalUnlock);
+            view.UnlockCancelButton.onClick.AddListener(host.CancelFinalUnlock);
+            view.RetryButton.onClick.AddListener(host.Retry);
+            view.NewCombinationButton?.onClick.AddListener(host.NewCombination);
+            view.ResultMenuButton.onClick.AddListener(host.ReturnToMainMenu);
+            view.CatalogBackButton.onClick.AddListener(host.CloseCatalog);
+            view.CatalogPreviousButton?.onClick.AddListener(host.PreviousCatalogPage);
+            view.CatalogNextButton?.onClick.AddListener(host.NextCatalogPage);
+            view.SettingsBackButton?.onClick.AddListener(host.CloseSettings);
+            view.VolumeDownButton?.onClick.AddListener(host.DecreaseVolume);
+            view.VolumeUpButton?.onClick.AddListener(host.IncreaseVolume);
+            view.EffectsToggleButton?.onClick.AddListener(host.ToggleEffects);
+            view.ContrastToggleButton?.onClick.AddListener(host.ToggleHighContrast);
+            view.FullscreenToggleButton?.onClick.AddListener(host.ToggleFullscreen);
+            view.ResolutionButton?.onClick.AddListener(host.CycleResolution);
+
+            foreach (Button button in view.Root.GetComponentsInChildren<Button>(true))
+            {
+                button.onClick.AddListener(audioService.PlayButtonClick);
+            }
+        }
+
+        public void ShowOnly(GameObject activeScreen)
+        {
+            GameObject[] screens =
+            {
+                view.IntroScreen,
+                view.MainMenuScreen,
+                view.DifficultyScreen,
+                view.SessionScreen,
+                view.ResultScreen,
+                view.CatalogScreen,
+                view.SettingsScreen
+            };
+            foreach (GameObject screen in screens)
+            {
+                if (screen != null) screen.SetActive(screen == activeScreen);
+            }
+        }
+
+        public void SetDifficultyLabels(IReadOnlyList<DifficultyDefinition> difficulties, bool finalUnlocked)
+        {
+            for (int index = 0; index < view.DifficultyButtons.Length; index++)
+            {
+                TMP_Text label = view.DifficultyButtons[index].GetComponentInChildren<TMP_Text>();
+                if (index >= difficulties.Count || difficulties[index] == null)
+                {
+                    label.text = "준비 중";
+                    view.DifficultyButtons[index].interactable = false;
+                    continue;
+                }
+
+                DifficultyDefinition difficulty = difficulties[index];
+                label.text = difficulty.Hidden && !finalUnlocked
+                    ? "FINAL | 잠김"
+                    : $"{difficulty.DisplayName}\nHP {difficulty.StartingHealth:0} | {difficulty.FullRunSeconds:0}초";
+            }
+        }
+
+        public void RefreshSettingsUi()
+        {
+            if (view.SettingsSummary == null || settingsService == null) return;
+            view.SettingsSummary.text =
+                $"효과음 {Mathf.RoundToInt(settingsService.EffectsVolume * 100f)}% | {(settingsService.EffectsEnabled ? "켜짐" : "꺼짐")}\n" +
+                $"고대비 보조 {(settingsService.HighContrast ? "켜짐" : "꺼짐")}\n" +
+                $"화면 {(settingsService.Fullscreen ? "전체 화면" : "창 모드")} | {settingsService.ResolutionLabel}";
+        }
+
+        public void RefreshCombinationUi(IEnumerable<MinigameDefinition> activeDefinitions, bool randomizedSession)
+        {
+            if (view.CombinationText != null)
+            {
+                view.CombinationText.text = RuntimeFontProvider.FormatForDisplay(
+                    string.Join("  |  ", activeDefinitions.Select(definition => definition.DisplayName)));
+            }
+            if (view.NewCombinationButton != null)
+            {
+                view.NewCombinationButton.gameObject.SetActive(randomizedSession);
+            }
+        }
+
+        public void CaptureAndApplyVisualSettings()
+        {
+            if (view?.Root == null || settingsService == null) return;
+            Graphic[] graphics = view.Root.GetComponentsInChildren<Graphic>(true);
+            foreach (Graphic graphic in graphics)
+            {
+                if (graphic == null) continue;
+                if (!baseGraphicColors.ContainsKey(graphic)) baseGraphicColors[graphic] = graphic.color;
+                Color original = baseGraphicColors[graphic];
+                if (!settingsService.HighContrast)
+                {
+                    graphic.color = original;
+                    continue;
+                }
+
+                if (graphic is TMP_Text)
+                {
+                    graphic.color = Color.Lerp(original, Color.white, 0.25f);
+                    continue;
+                }
+
+                if (original.grayscale < 0.25f)
+                {
+                    graphic.color = new Color(0f, 0f, 0f, original.a);
+                    continue;
+                }
+                float maximum = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
+                float scale = maximum <= 0.001f ? 1f : 1f / maximum;
+                graphic.color = new Color(original.r * scale, original.g * scale, original.b * scale, original.a);
+            }
+        }
+    }
+}

@@ -1,8 +1,9 @@
 {
   "name": "Multitask.Runtime",
   "rootNamespace": "Multitask",
-  "references": [
+    "references": [
     "Nobi.UiRoundedCorners",
+    "Unity.TextMeshPro",
     "Unity.InputSystem",
     "Unity.ugui"
   ],

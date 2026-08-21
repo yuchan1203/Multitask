@@ -2,5 +2,6 @@
   <Project Path="VFolders.csproj" />
   <Project Path="Multitask.Runtime.csproj" />
   <Project Path="Multitask.EditModeTests.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Multitask.PlayModeTests.csproj" />
 </Solution>

@@ -19,6 +19,9 @@
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 /output/
+/ValidationArtifacts/
+/[Aa]ssets/[Tt]emp/
+/[Aa]ssets/[Tt]emp.meta
 *.log
 
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be committed to version control.

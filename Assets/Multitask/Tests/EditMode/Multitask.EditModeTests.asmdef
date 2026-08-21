@@ -3,7 +3,9 @@
   "rootNamespace": "Multitask.Tests.EditMode",
     "references": [
         "Multitask.Runtime",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "Unity.TextMeshPro"
     ],
   "includePlatforms": [
     "Editor"

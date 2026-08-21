@@ -9,16 +9,19 @@ namespace Multitask.Gameplay
 {
     public sealed class FlightMinigameModule : MinigameModuleBase
     {
-        private sealed class ObstaclePair
+        private sealed class Obstacle
         {
-            public GameObject LowerInstance;
-            public RectTransform LowerRect;
-            public GameObject UpperInstance;
-            public RectTransform UpperRect;
+            public GameObject Instance;
+            public RectTransform Rect;
+            public Image Graphic;
+            public Sprite ActiveSprite;
             public float Speed;
+            public float TelegraphRemaining;
+            public Vector2 ActiveSize;
+            public Vector2 ActiveStartPosition;
         }
 
-        private readonly List<ObstaclePair> obstacles = new();
+        private readonly List<Obstacle> obstacles = new();
         private readonly FlightMotionModel motion = new();
         private RectTransform playArea;
         private RectTransform player;
@@ -26,14 +29,17 @@ namespace Multitask.Gameplay
         private GameObject obstacleTemplate;
         private GameAudioService audioService;
         private Key flapKey = Key.RightShift;
+        private Sprite normalPlayerSprite;
+        private Sprite hitPlayerSprite;
+        private Sprite warningSprite;
         private float spawnTimer;
         private float damageFlash;
 
         public float PlayerHeight => motion.Position;
-        public int ActiveObstaclePairCount => obstacles.Count;
+        public int ActiveObstacleCount => obstacles.Count;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
-            Key actionKey, GameAudioService audio)
+            Key actionKey, GameAudioService audio, Sprite damagedPlayerSprite = null, Sprite obstacleWarningSprite = null)
         {
             playArea = area;
             player = playerRect;
@@ -41,6 +47,9 @@ namespace Multitask.Gameplay
             obstacleTemplate = obstaclePrefab;
             flapKey = actionKey;
             audioService = audio;
+            normalPlayerSprite = playerImage?.sprite;
+            hitPlayerSprite = damagedPlayerSprite;
+            warningSprite = obstacleWarningSprite;
             RefreshPlayerPosition();
         }
 
@@ -73,33 +82,47 @@ namespace Multitask.Gameplay
             spawnTimer -= deltaTime;
             if (spawnTimer <= 0f)
             {
-                SpawnObstaclePair();
+                SpawnObstacle();
                 spawnTimer = Random.Range(2f, 4f);
             }
 
             for (int index = obstacles.Count - 1; index >= 0; index--)
             {
-                ObstaclePair pair = obstacles[index];
-                Vector2 movement = Vector2.left * (pair.Speed * deltaTime);
-                pair.LowerRect.anchoredPosition += movement;
-                pair.UpperRect.anchoredPosition += movement;
-                if (UiCollision.Overlaps(player, pair.LowerRect, 0.78f) || UiCollision.Overlaps(player, pair.UpperRect, 0.78f))
+                Obstacle obstacle = obstacles[index];
+                if (obstacle.TelegraphRemaining > 0f)
+                {
+                    obstacle.TelegraphRemaining = Mathf.Max(0f, obstacle.TelegraphRemaining - deltaTime);
+                    if (obstacle.Graphic != null)
+                    {
+                        float phase = Mathf.PingPong(obstacle.TelegraphRemaining * 8f, 1f);
+                        obstacle.Graphic.color = Color.Lerp(Color.white, new Color(1f, 0.25f, 0.3f), phase);
+                    }
+                    if (obstacle.TelegraphRemaining <= 0f)
+                    {
+                        ActivateObstacle(obstacle);
+                    }
+                    continue;
+                }
+                obstacle.Rect.anchoredPosition += Vector2.left * (obstacle.Speed * deltaTime);
+                if (UiCollision.Overlaps(player, obstacle.Rect, 0.78f))
                 {
                     ApplyHit(4, 7);
-                    ReturnObstaclePair(index);
+                    ReturnObstacle(index);
                     continue;
                 }
 
-                if (pair.LowerRect.anchoredPosition.x < bounds.xMin - 100f)
+                if (obstacle.Rect.anchoredPosition.x < bounds.xMin - 100f)
                 {
-                    ReturnObstaclePair(index);
+                    ReturnObstacle(index);
                 }
             }
 
             damageFlash = Mathf.Max(0f, damageFlash - deltaTime);
             if (playerImage != null)
             {
-                playerImage.color = damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : Color.white;
+                playerImage.sprite = damageFlash > 0f && hitPlayerSprite != null ? hitPlayerSprite : normalPlayerSprite;
+                playerImage.color = playerImage.sprite != null ? Color.white : damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : Color.white;
+                playerImage.preserveAspect = playerImage.sprite != null;
             }
         }
 
@@ -119,7 +142,7 @@ namespace Multitask.Gameplay
             ResetView();
         }
 
-        private void SpawnObstaclePair()
+        private void SpawnObstacle()
         {
             if (obstacleTemplate == null || Context.Pool == null)
             {
@@ -127,31 +150,42 @@ namespace Multitask.Gameplay
             }
 
             Rect bounds = playArea.rect;
-            float gapSize = Mathf.Clamp(bounds.height * 0.42f, 125f, 180f);
-            float gapCenter = Random.Range(bounds.yMin + gapSize * 0.7f, bounds.yMax - gapSize * 0.7f);
-            float lowerHeight = Mathf.Max(30f, gapCenter - gapSize * 0.5f - bounds.yMin);
-            float upperHeight = Mathf.Max(30f, bounds.yMax - (gapCenter + gapSize * 0.5f));
+            float obstacleHeight = Mathf.Clamp(bounds.height * 0.58f, 130f, 180f);
+            float halfHeight = obstacleHeight * 0.5f;
+            float spawnY = Random.Range(bounds.yMin + halfHeight, bounds.yMax - halfHeight);
             float spawnX = bounds.xMax + 45f;
 
-            GameObject lower = Context.Pool.Rent(obstacleTemplate, playArea);
-            RectTransform lowerRect = lower.GetComponent<RectTransform>();
-            lowerRect.sizeDelta = new Vector2(48f, lowerHeight);
-            lowerRect.localScale = Vector3.one;
-            lowerRect.anchoredPosition = new Vector2(spawnX, bounds.yMin + lowerHeight * 0.5f);
-
-            GameObject upper = Context.Pool.Rent(obstacleTemplate, playArea);
-            RectTransform upperRect = upper.GetComponent<RectTransform>();
-            upperRect.sizeDelta = new Vector2(48f, upperHeight);
-            upperRect.localScale = new Vector3(1f, -1f, 1f);
-            upperRect.anchoredPosition = new Vector2(spawnX, bounds.yMax - upperHeight * 0.5f);
-
-            obstacles.Add(new ObstaclePair
+            GameObject instance = Context.Pool.Rent(obstacleTemplate, playArea);
+            RectTransform obstacleRect = instance.GetComponent<RectTransform>();
+            Vector2 activeSize = new(48f, obstacleHeight);
+            obstacleRect.sizeDelta = warningSprite != null ? new Vector2(42f, 42f) : activeSize;
+            obstacleRect.localScale = Vector3.one;
+            Vector2 activePosition = new(spawnX, spawnY);
+            obstacleRect.anchoredPosition = warningSprite != null
+                ? new Vector2(bounds.xMax - 24f, spawnY)
+                : activePosition;
+            Image graphic = instance.GetComponent<Image>();
+            Sprite activeSprite = graphic?.sprite;
+            if (graphic != null)
             {
-                LowerInstance = lower,
-                LowerRect = lowerRect,
-                UpperInstance = upper,
-                UpperRect = upperRect,
-                Speed = 120f
+                if (warningSprite != null)
+                {
+                    graphic.sprite = warningSprite;
+                }
+                graphic.color = graphic.sprite != null ? Color.white : graphic.color;
+                graphic.preserveAspect = graphic.sprite != null;
+            }
+
+            obstacles.Add(new Obstacle
+            {
+                Instance = instance,
+                Rect = obstacleRect,
+                Graphic = graphic,
+                ActiveSprite = activeSprite,
+                Speed = 120f,
+                TelegraphRemaining = warningSprite != null ? 0.72f : 0f,
+                ActiveSize = activeSize,
+                ActiveStartPosition = activePosition
             });
             audioService?.PlayAvoidObjectSpawn();
         }
@@ -172,23 +206,26 @@ namespace Multitask.Gameplay
             }
         }
 
-        private void ReturnObstaclePair(int index)
+        private void ReturnObstacle(int index)
         {
-            ObstaclePair pair = obstacles[index];
+            Obstacle obstacle = obstacles[index];
             obstacles.RemoveAt(index);
-            pair.LowerRect.sizeDelta = new Vector2(48f, 170f);
-            pair.UpperRect.sizeDelta = new Vector2(48f, 170f);
-            pair.LowerRect.localScale = Vector3.one;
-            pair.UpperRect.localScale = Vector3.one;
-            Context.Pool.Return(pair.LowerInstance);
-            Context.Pool.Return(pair.UpperInstance);
+            obstacle.Rect.sizeDelta = new Vector2(48f, 170f);
+            obstacle.Rect.localScale = Vector3.one;
+            if (obstacle.Graphic != null)
+            {
+                obstacle.Graphic.sprite = obstacle.ActiveSprite;
+                obstacle.Graphic.color = Color.white;
+                obstacle.Graphic.preserveAspect = obstacle.ActiveSprite != null;
+            }
+            Context.Pool.Return(obstacle.Instance);
         }
 
         private void ReturnAllObstacles()
         {
             for (int index = obstacles.Count - 1; index >= 0; index--)
             {
-                ReturnObstaclePair(index);
+                ReturnObstacle(index);
             }
         }
 
@@ -198,6 +235,25 @@ namespace Multitask.Gameplay
             motion.Reset();
             damageFlash = 0f;
             RefreshPlayerPosition();
+            if (playerImage != null)
+            {
+                playerImage.sprite = normalPlayerSprite;
+                playerImage.color = Color.white;
+                playerImage.preserveAspect = normalPlayerSprite != null;
+            }
+        }
+
+        private static void ActivateObstacle(Obstacle obstacle)
+        {
+            obstacle.Rect.anchoredPosition = obstacle.ActiveStartPosition;
+            obstacle.Rect.sizeDelta = obstacle.ActiveSize;
+            if (obstacle.Graphic == null)
+            {
+                return;
+            }
+            obstacle.Graphic.sprite = obstacle.ActiveSprite;
+            obstacle.Graphic.color = Color.white;
+            obstacle.Graphic.preserveAspect = obstacle.ActiveSprite != null;
         }
     }
 }

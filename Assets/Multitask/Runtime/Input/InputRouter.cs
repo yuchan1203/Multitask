@@ -58,9 +58,28 @@ namespace Multitask.Input
             return action == null ? Vector2.zero : action.ReadValue<Vector2>();
         }
 
-        public bool AnyKeyWasPressedThisFrame()
+        public bool AllowedGameplayKeyWasPressedThisFrame()
         {
-            return Keyboard.current?.anyKey.wasPressedThisFrame ?? false;
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return false;
+            }
+
+            Key[] allowedKeys =
+            {
+                Key.W, Key.A, Key.S, Key.D,
+                Key.UpArrow, Key.LeftArrow, Key.DownArrow, Key.RightArrow,
+                Key.RightShift
+            };
+            foreach (Key key in allowedKeys)
+            {
+                if (keyboard[key].wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public bool WasKeyPressedThisFrame(Key key)

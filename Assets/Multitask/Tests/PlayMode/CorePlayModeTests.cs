@@ -10,6 +10,7 @@ using Multitask.Session;
 using Multitask.UI;
 using Nobi.UiRoundedCorners;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -95,20 +96,56 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(26));
             Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
+            Assert.That(controller.CurrentSeed, Is.EqualTo(1));
             Assert.That(controller.View.StartButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.UnlockPanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.InstructionOverlay.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
+            Assert.That(controller.View.InstructionKeyText, Is.Not.Null);
+            Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
             Assert.That(controller.View.FinalCodePanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
-            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
+            Assert.That(controller.Phase2Sprites.AssignedStateSpriteCount, Is.EqualTo(39));
+            Assert.That(controller.Phase2Sprites.CatchItems, Has.Length.EqualTo(7));
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));
+            TMP_Text[] runtimeTexts = controller.View.Root.GetComponentsInChildren<TMP_Text>(true);
+            Assert.That(runtimeTexts, Is.Not.Empty);
+            Assert.That(runtimeTexts.All(text => text.font == RuntimeFontProvider.Font), Is.True);
+            foreach (TMP_Text text in runtimeTexts.Where(text => !string.IsNullOrEmpty(text.text)))
+            {
+                Assert.That(RuntimeFontProvider.SupportsText(text.text, out uint missingUnicode), Is.True,
+                    $"{text.name} is missing U+{missingUnicode:X4} in the bundled font: {text.text}");
+            }
+
+            TMP_Text[] introLogos = controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true)
+                .Where(text => text.name == "LogoMulti" || text.name == "LogoTask")
+                .ToArray();
+            Assert.That(introLogos, Has.Length.EqualTo(2));
+            Assert.That(introLogos.All(text => !text.text.Contains("\n")), Is.True);
+
+            string[] sessionHudText = controller.View.SessionScreen.GetComponentsInChildren<TMP_Text>(true)
+                .Select(text => text.text)
+                .Where(text => !string.IsNullOrEmpty(text))
+                .ToArray();
+            Assert.That(sessionHudText.Any(text => text.IndexOf("SEED", System.StringComparison.OrdinalIgnoreCase) >= 0), Is.False);
+            Assert.That(sessionHudText.Any(text => text.Contains("1203")), Is.False);
 
             controller.CompleteIntro();
             controller.OpenCatalog();
             string firstCatalogPage = controller.View.CatalogDetailText.text;
-            controller.NextCatalogPage();
-            Assert.That(controller.View.CatalogDetailText.text, Is.Not.EqualTo(firstCatalogPage));
+            for (int page = 0; page < 11; page++)
+            {
+                Assert.That(RuntimeFontProvider.SupportsText(controller.View.CatalogDetailText.text, out uint missingUnicode), Is.True,
+                    $"Catalog page {page + 1} is missing U+{missingUnicode:X4}: {controller.View.CatalogDetailText.text}");
+                controller.NextCatalogPage();
+            }
+            Assert.That(controller.View.CatalogDetailText.text, Is.EqualTo(firstCatalogPage));
             controller.CloseCatalog();
             controller.OpenDifficultySelect();
             controller.SelectDifficulty(0);
+            Assert.That(controller.View.InstructionKeyText.text, Is.Not.Empty);
+            Assert.That(controller.View.InstructionKeyText.text.ToUpperInvariant(), Does.Not.Contain("SPACE"));
+            Assert.That(controller.View.InstructionKeyText.text, Does.Not.Contain("0"));
+            Assert.That(RuntimeFontProvider.SupportsText(controller.View.InstructionText.text, out uint instructionMissingUnicode), Is.True,
+                $"Instruction is missing U+{instructionMissingUnicode:X4}: {controller.View.InstructionText.text}");
 
             yield return CompleteRun(controller, 10.1f, 15.1f, 20.1f, 10.1f);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
@@ -117,6 +154,52 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.CurrentSeed, Is.EqualTo(previousSeed + 1));
             Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
+
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest]
+        public IEnumerator Music_UsesSymbolThemeForIntroAndResumesEachStageFromPausedPosition()
+        {
+            const string scenePath = "Assets/Multitask/Scenes/Main.unity";
+            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+            yield return null;
+            Scene scene = SceneManager.GetSceneByPath(scenePath);
+            M3GameController controller = FindController(scene);
+            GameAudioService audio = controller.GetComponent<GameAudioService>();
+
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));
+            Assert.That(audio.MusicForDifficulty(controller.Bootstrap.Difficulties.First(value => value.Hidden)), Is.EqualTo(audio.HiddenMusic));
+
+            controller.CompleteIntro();
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
+            controller.OpenDifficultySelect();
+            controller.SelectDifficulty(0);
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.VeryEasyMusic));
+
+            yield return new WaitForSecondsRealtime(audio.MusicFadeOutSeconds + 0.1f);
+            Assert.That(audio.IsMusicPaused, Is.True);
+            Assert.That(audio.CurrentMusicVolume, Is.Zero.Within(0.01f));
+            float firstPausedTime = audio.MusicPlaybackTime;
+
+            controller.StartCurrentStage();
+            Assert.That(audio.IsMusicPaused, Is.False);
+            yield return new WaitForSecondsRealtime(audio.MusicFadeInSeconds + 0.1f);
+            Assert.That(audio.IsMusicPlaying, Is.True);
+            Assert.That(audio.CurrentMusicVolume, Is.EqualTo(audio.TargetMusicVolume).Within(0.01f));
+            Assert.That(audio.MusicPlaybackTime, Is.GreaterThanOrEqualTo(firstPausedTime));
+
+            controller.Bootstrap.TickSession(10.1f);
+            yield return null;
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.StageIntroduction));
+            yield return new WaitForSecondsRealtime(audio.MusicFadeOutSeconds + 0.1f);
+            Assert.That(audio.IsMusicPaused, Is.True);
+            float secondPausedTime = audio.MusicPlaybackTime;
+
+            controller.StartCurrentStage();
+            yield return new WaitForSecondsRealtime(audio.MusicFadeInSeconds + 0.1f);
+            Assert.That(audio.IsMusicPlaying, Is.True);
+            Assert.That(audio.MusicPlaybackTime, Is.GreaterThanOrEqualTo(secondPausedTime));
 
             yield return SceneManager.UnloadSceneAsync(scene);
         }

@@ -1,5 +1,6 @@
 using Multitask.Audio;
 using Multitask.Minigames;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -19,7 +20,7 @@ namespace Multitask.Gameplay
         private RectTransform target;
         private RectTransform arrow;
         private Image targetImage;
-        private Text status;
+        private TMP_Text status;
         private GameAudioService audioService;
         private Key actionKey;
         private float cooldown;
@@ -29,13 +30,14 @@ namespace Multitask.Gameplay
         private bool actionWasHeld;
         private bool arrowFlying;
         private float targetRespawnRemaining;
+        private Sprite[] bowSprites = System.Array.Empty<Sprite>();
 
         public int ChargeLevel => chargeLevel;
         public int HitCount => hits;
         public bool ArrowFlying => arrowFlying;
 
         public void ConfigureView(Image bowGraphic, RectTransform area, RectTransform targetRect, RectTransform arrowRect,
-            Image targetGraphic, Text statusText, Key key, GameAudioService audio)
+            Image targetGraphic, TMP_Text statusText, Key key, GameAudioService audio, Sprite[] chargeSprites = null)
         {
             bow = bowGraphic;
             playArea = area;
@@ -45,6 +47,7 @@ namespace Multitask.Gameplay
             status = statusText;
             actionKey = key;
             audioService = audio;
+            bowSprites = chargeSprites == null ? System.Array.Empty<Sprite>() : (Sprite[])chargeSprites.Clone();
         }
 
         private void Update()
@@ -228,7 +231,14 @@ namespace Multitask.Gameplay
         {
             if (bow != null)
             {
-                bow.rectTransform.localScale = Vector3.one * (1f + chargeLevel * 0.08f);
+                int spriteIndex = Mathf.Clamp(chargeLevel, 0, Mathf.Max(0, bowSprites.Length - 1));
+                if (bowSprites.Length > 0 && bowSprites[spriteIndex] != null)
+                {
+                    bow.sprite = bowSprites[spriteIndex];
+                    bow.color = Color.white;
+                    bow.preserveAspect = true;
+                }
+                bow.rectTransform.localScale = Vector3.one;
             }
             if (status != null)
             {

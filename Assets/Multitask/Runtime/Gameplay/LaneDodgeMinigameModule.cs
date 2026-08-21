@@ -21,6 +21,7 @@ namespace Multitask.Gameplay
         private RectTransform playArea;
         private RectTransform player;
         private Image playerImage;
+        private Image boardImage;
         private GameObject hazardTemplate;
         private GameAudioService audioService;
         private Key leftKey = Key.A;
@@ -29,21 +30,31 @@ namespace Multitask.Gameplay
         private float spawnTimer;
         private float inputCooldown;
         private float damageFlash;
+        private Sprite[] boardSprites = System.Array.Empty<Sprite>();
+        private Sprite[] hitBoardSprites = System.Array.Empty<Sprite>();
 
         public int CurrentLane => lane.CurrentLane;
         public int ActiveHazardCount => hazards.Count;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
-            Key moveNegative, Key movePositive, bool vertical, GameAudioService audio)
+            Key moveNegative, Key movePositive, bool vertical, GameAudioService audio,
+            Image boardGraphic = null, Sprite[] normalBoards = null, Sprite[] damagedBoards = null)
         {
             playArea = area;
             player = playerRect;
             playerImage = graphic;
+            boardImage = boardGraphic;
             hazardTemplate = obstaclePrefab;
             leftKey = moveNegative;
             rightKey = movePositive;
             verticalControl = vertical;
             audioService = audio;
+            boardSprites = normalBoards == null ? System.Array.Empty<Sprite>() : (Sprite[])normalBoards.Clone();
+            hitBoardSprites = damagedBoards == null ? System.Array.Empty<Sprite>() : (Sprite[])damagedBoards.Clone();
+            if (boardImage != null)
+            {
+                boardImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, verticalControl ? 90f : 0f);
+            }
             RefreshPlayerPosition();
         }
 
@@ -106,8 +117,11 @@ namespace Multitask.Gameplay
             damageFlash = Mathf.Max(0f, damageFlash - deltaTime);
             if (playerImage != null)
             {
-                playerImage.color = damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : new Color(0.35f, 0.9f, 1f);
+                playerImage.color = boardSprites.Length > 0
+                    ? Color.clear
+                    : damageFlash > 0f ? new Color(1f, 0.28f, 0.36f) : new Color(0.35f, 0.9f, 1f);
             }
+            RefreshBoardSprite();
         }
 
         public void SpawnHazardForTest(int laneIndex)
@@ -172,6 +186,7 @@ namespace Multitask.Gameplay
             player.anchoredPosition = verticalControl
                 ? new Vector2(playArea.rect.xMin + player.rect.width * 0.75f, LaneY(lane.CurrentLane))
                 : new Vector2(LaneX(lane.CurrentLane), playArea.rect.yMin + player.rect.height * 0.75f);
+            RefreshBoardSprite();
         }
 
         private void ReturnHazard(int index)
@@ -196,6 +211,26 @@ namespace Multitask.Gameplay
             damageFlash = 0f;
             inputCooldown = 0f;
             RefreshPlayerPosition();
+        }
+
+        private void RefreshBoardSprite()
+        {
+            if (boardImage == null)
+            {
+                return;
+            }
+
+            Sprite[] source = damageFlash > 0f && hitBoardSprites.Length == LaneGridModel.LaneCount
+                ? hitBoardSprites
+                : boardSprites;
+            if (source.Length != LaneGridModel.LaneCount)
+            {
+                return;
+            }
+
+            boardImage.sprite = source[Mathf.Clamp(lane.CurrentLane, 0, source.Length - 1)];
+            boardImage.color = Color.white;
+            boardImage.preserveAspect = boardImage.sprite != null;
         }
     }
 }

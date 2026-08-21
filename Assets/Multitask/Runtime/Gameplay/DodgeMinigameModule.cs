@@ -16,6 +16,9 @@ namespace Multitask.Gameplay
             public Vector2 Velocity;
             public Image Graphic;
             public float TelegraphRemaining;
+            public Sprite ActiveSprite;
+            public Vector2 ActiveSize;
+            public Vector2 ActiveStartPosition;
         }
 
         private readonly List<HazardState> hazards = new();
@@ -28,6 +31,7 @@ namespace Multitask.Gameplay
         private GameAudioService audioService;
         private Sprite projectileSprite;
         private Sprite heavyProjectileSprite;
+        private Sprite warningSprite;
         private bool verticalMovement;
         private float spawnTimer;
         private float damageFlash;
@@ -47,7 +51,8 @@ namespace Multitask.Gameplay
             Sprite projectile,
             Sprite heavyProjectile,
             Key moveNegative = Key.LeftArrow,
-            Key movePositive = Key.RightArrow)
+            Key movePositive = Key.RightArrow,
+            Sprite telegraphSprite = null)
         {
             playArea = area;
             player = playerRect;
@@ -57,6 +62,7 @@ namespace Multitask.Gameplay
             audioService = audio;
             projectileSprite = projectile;
             heavyProjectileSprite = heavyProjectile;
+            warningSprite = telegraphSprite;
             negativeKey = moveNegative;
             positiveKey = movePositive;
         }
@@ -95,9 +101,12 @@ namespace Multitask.Gameplay
                     hazard.TelegraphRemaining = Mathf.Max(0f, hazard.TelegraphRemaining - deltaTime);
                     if (hazard.Graphic != null)
                     {
-                        Color color = hazard.Graphic.color;
-                        color.a = Mathf.Lerp(1f, 0.28f, hazard.TelegraphRemaining / (50f / 30f));
-                        hazard.Graphic.color = color;
+                        float phase = Mathf.PingPong(hazard.TelegraphRemaining * 8f, 1f);
+                        hazard.Graphic.color = Color.Lerp(Color.white, new Color(1f, 0.25f, 0.3f), phase);
+                    }
+                    if (hazard.TelegraphRemaining <= 0f)
+                    {
+                        ActivateHazard(hazard);
                     }
                     continue;
                 }
@@ -123,7 +132,9 @@ namespace Multitask.Gameplay
             damageFlash = Mathf.Max(0f, damageFlash - deltaTime);
             if (playerImage != null)
             {
-                playerImage.color = damageFlash > 0f ? new Color(1f, 0.3f, 0.4f) : new Color(0.35f, 0.9f, 1f);
+                playerImage.color = damageFlash > 0f
+                    ? new Color(1f, 0.3f, 0.4f)
+                    : playerImage.sprite != null ? Color.white : new Color(0.35f, 0.9f, 1f);
             }
         }
 
@@ -196,17 +207,28 @@ namespace Multitask.Gameplay
 
             GameObject instance = Context.Pool.Rent(hazardTemplate, playArea);
             RectTransform rect = instance.GetComponent<RectTransform>();
-            rect.anchoredPosition = anchoredPosition;
+            Vector2 warningPosition = anchoredPosition;
+            if (telegraphSeconds > 0f && warningSprite != null)
+            {
+                Rect bounds = playArea.rect;
+                if (velocity.x > 0f) warningPosition.x = bounds.xMin + 24f;
+                else if (velocity.x < 0f) warningPosition.x = bounds.xMax - 24f;
+                else if (velocity.y > 0f) warningPosition.y = bounds.yMin + 24f;
+                else if (velocity.y < 0f) warningPosition.y = bounds.yMax - 24f;
+            }
+            rect.anchoredPosition = warningPosition;
             rect.localScale = heavy ? Vector3.one * 1.25f : Vector3.one;
             Image graphic = instance.GetComponent<Image>();
             if (graphic != null)
             {
-                graphic.sprite = heavy ? heavyProjectileSprite : projectileSprite;
+                Sprite activeSprite = heavy ? heavyProjectileSprite : projectileSprite;
+                graphic.sprite = telegraphSeconds > 0f && warningSprite != null ? warningSprite : activeSprite;
                 graphic.preserveAspect = graphic.sprite != null;
-                graphic.color = heavy ? new Color(1f, 0.7f, 0.25f) : new Color(1f, 0.28f, 0.6f);
-                graphic.color = new Color(graphic.color.r, graphic.color.g, graphic.color.b,
-                    telegraphSeconds > 0f ? 0.28f : 1f);
+                graphic.color = graphic.sprite != null ? Color.white : heavy ? new Color(1f, 0.7f, 0.25f) : new Color(1f, 0.28f, 0.6f);
             }
+
+            Vector2 activeSize = heavy ? new Vector2(42f, 42f) : new Vector2(30f, 42f);
+            rect.sizeDelta = telegraphSeconds > 0f && warningSprite != null ? new Vector2(38f, 38f) : activeSize;
 
             hazards.Add(new HazardState
             {
@@ -214,7 +236,10 @@ namespace Multitask.Gameplay
                 Rect = rect,
                 Velocity = velocity,
                 Graphic = graphic,
-                TelegraphRemaining = telegraphSeconds
+                TelegraphRemaining = telegraphSeconds,
+                ActiveSprite = heavy ? heavyProjectileSprite : projectileSprite,
+                ActiveSize = activeSize,
+                ActiveStartPosition = anchoredPosition
             });
             audioService?.PlayAvoidObjectSpawn();
         }
@@ -243,6 +268,23 @@ namespace Multitask.Gameplay
             {
                 player.anchoredPosition = Vector2.zero;
             }
+            if (playerImage != null)
+            {
+                playerImage.color = playerImage.sprite != null ? Color.white : new Color(0.35f, 0.9f, 1f);
+            }
+        }
+
+        private static void ActivateHazard(HazardState hazard)
+        {
+            hazard.Rect.anchoredPosition = hazard.ActiveStartPosition;
+            hazard.Rect.sizeDelta = hazard.ActiveSize;
+            if (hazard.Graphic == null)
+            {
+                return;
+            }
+            hazard.Graphic.sprite = hazard.ActiveSprite;
+            hazard.Graphic.preserveAspect = hazard.ActiveSprite != null;
+            hazard.Graphic.color = hazard.ActiveSprite != null ? Color.white : new Color(1f, 0.28f, 0.6f);
         }
 
         private static bool IsOverlapping(RectTransform first, RectTransform second, float forgiveness)

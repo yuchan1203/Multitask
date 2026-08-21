@@ -1,5 +1,6 @@
 using Multitask.Audio;
 using Multitask.Minigames;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -12,7 +13,7 @@ namespace Multitask.Gameplay
         private RectTransform playArea;
         private RectTransform bar;
         private RectTransform ball;
-        private Text status;
+        private TMP_Text status;
         private GameAudioService audioService;
         private Key leftKey;
         private Key rightKey;
@@ -20,7 +21,7 @@ namespace Multitask.Gameplay
 
         public float Angle => motion.Angle;
 
-        public void ConfigureView(RectTransform area, RectTransform barRect, RectTransform ballRect, Text statusText,
+        public void ConfigureView(RectTransform area, RectTransform barRect, RectTransform ballRect, TMP_Text statusText,
             Key left, Key right, GameAudioService audio)
         {
             playArea = area;
@@ -74,7 +75,7 @@ namespace Multitask.Gameplay
             }
             if (status != null)
             {
-                status.text = $"균형 · {Mathf.RoundToInt(motion.Angle)}°";
+                status.text = $"균형 | {Mathf.RoundToInt(motion.Angle)}도";
             }
         }
     }
