@@ -166,7 +166,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e2779ec4ee93deb42b2cf3ab0bde84ec, type: 2}
   - {fileID: 11400000, guid: f1dcd85165cfdee44a53bf24d642d30b, type: 2}
   - {fileID: 11400000, guid: d3ebf65076e6c004dae4f7b705629f99, type: 2}
-  - {fileID: 11400000, guid: 05e9911b894beb1488693925cbf2a506, type: 2}
+  - {fileID: 11400000, guid: cf6623a040ce4492b9df45543d7cb9ef, type: 2}
   dodgePlayerSprite: {fileID: 3286163911610860551, guid: 3e86c08461a39d44ba2b2615920b5fdd, type: 3}
   dodgeProjectileSprite: {fileID: 3286163911610860551, guid: e27a4cb0b1c0b0c46bb594f7542e1667, type: 3}
   dodgeHeavySprite: {fileID: 3286163911610860551, guid: e4c66bf76f0ed9044a9b5532a599ff1d, type: 3}
@@ -208,8 +208,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3f73405b90ab40a2abf499650f3ed9eb, type: 2}
   - {fileID: 11400000, guid: bd2afe9a291e75c4d9918f032c7c6b0a, type: 2}
   - {fileID: 11400000, guid: b0af8f492c604454caedc41d420ccb47, type: 2}
+  - {fileID: 11400000, guid: 40e85eb65abe4c74be6d8a28beb2e73c, type: 2}
+  - {fileID: 11400000, guid: cf6623a040ce4492b9df45543d7cb9ef, type: 2}
+  - {fileID: 11400000, guid: df4948f0f62c4e7aace43c29cc3c349a, type: 2}
+  - {fileID: 11400000, guid: 567ee38501af45c9bef23a090dc73a31, type: 2}
   phase2SpriteLibrary: {fileID: 11400000, guid: 208cd65903491ed4cba56bafd654f9cb, type: 2}
   randomizedSession: 1
+  useFixedSeedForTesting: 0
   initialSeed: 1
 --- !u!114 &264454401
 MonoBehaviour:
@@ -231,6 +236,7 @@ MonoBehaviour:
   veryHardMusic: {fileID: 8300000, guid: 849c5405e00445f3b1793dd61149a063, type: 3}
   hiddenMusic: {fileID: 8300000, guid: 76599675111e4494a2cad8288cd70be4, type: 3}
   avoidObjectSpawnClip: {fileID: 8300000, guid: c08dc92b5bcb4acba3dc4c4ef3ef2efb, type: 3}
+  jumpRockRollClip: {fileID: 8300000, guid: f7e4a1c23b5d4e89a6c2d0f8e1b73456, type: 3}
   avoidObjectHitClip: {fileID: 8300000, guid: 03ad2080f0d24c1780c4c974e7a4b199, type: 3}
   targetObjectSpawnClip: {fileID: 8300000, guid: 2a97d964ec1542adaeaef89ee83e9707, type: 3}
   targetObjectHitClip: {fileID: 8300000, guid: 2fcfb12c68ca4fdda6628294f3b67389, type: 3}

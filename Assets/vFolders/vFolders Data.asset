@@ -19,6 +19,20 @@ MonoBehaviour:
     - 913079e588578064c840c072fa1e61ef
     - a67b91a38594e384aba5b44b920fc35c
     - 0d9fe2ab99c01ff4f88e6fb260c6df9d
+    - 7494f6961bfce5d498b6135d3d754133
+    - b93358b85df7655408b3740539566e3c
+    - 3f745ae1bf9a9484ab52b5f0ebe67bf6
+    - 9504882a8c96bbc408fa6baa727bf9dd
+    - 2410ea8b57ccd0447bbeb25076ecf734
+    - 1d6a7ff953f6ba64299300b205c6584a
+    - 791563decd0eee14baefeff70cc9a0f4
+    - 109ccfb08b9fd4bf5a9d8deee2ace2ed
+    - e9f693669af91aa45ad615fc681ed29f
+    - 81bb4a48ae304c8da91a90e99056bdc4
+    - 5ccd4d95eb432f249a24168cfadef847
+    - 474142ed288d11c48ba6dc14063fbcb8
+    - c280238eece36004dbd4967094e79ab6
+    - 0220aab0833d04faeb927d84ca6cc40c
     values:
     - iconNameOrGuid: 
       colorIndex: 4
@@ -40,4 +54,61 @@ MonoBehaviour:
       colorIndex: 8
       isIconRecursive: 0
       isColorRecursive: 0
-  bookmarks: []
+    - iconNameOrGuid: 
+      colorIndex: 3
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 3
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: cs Script Icon
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 1
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 1
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 1
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 1
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+  bookmarks:
+  - guid: 9504882a8c96bbc408fa6baa727bf9dd
