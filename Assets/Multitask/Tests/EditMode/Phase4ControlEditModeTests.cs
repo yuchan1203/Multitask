@@ -200,14 +200,14 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void WritesPhase4ControlEvidenceSummary()
+        public void WritesControlConsistencySummaryToValidationArtifacts()
         {
             MinigameDefinition[] variants = LoadVariants();
-            string evidenceDir = Path.Combine("Docs", "Phase4", "Evidence", "4_4");
+            string evidenceDir = Path.Combine("ValidationArtifacts", "EditMode");
             Directory.CreateDirectory(evidenceDir);
             string path = Path.Combine(evidenceDir, "control-consistency.md");
             using var writer = new StreamWriter(path, false);
-            writer.WriteLine("# Phase 4.4 control consistency");
+            writer.WriteLine("# Control consistency (generated, not Phase 4 historical evidence)");
             writer.WriteLine();
             writer.WriteLine($"- Generated: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             writer.WriteLine($"- Variants: {variants.Length}");
@@ -219,6 +219,7 @@ namespace Multitask.Tests.EditMode
                 writer.WriteLine($"| {definition.LegacyId} | {definition.Id} | {definition.ControlScheme} | {definition.StartKey} | {SessionHudPresenter.KeycapLabelFor(definition.ControlScheme)} |");
             }
 
+            Assert.That(path, Does.Not.Contain(Path.Combine("Docs", "Phase4")));
             Assert.That(File.Exists(path), Is.True);
         }
 

@@ -4,5 +4,5 @@
 
 - 현재 구현 지시로 사용하지 않는다.
 - 원본 내용과 Git 이력을 보존하기 위해 삭제하지 않는다.
-- 현재 기준은 `Docs/GAME_DESIGN_SPEC.md`, `Docs/IMPLEMENTATION_STATUS.md`, `Docs/README.md`에서 확인한다.
+- 현재 기준은 `Docs/GAME_DESIGN_SPEC.md`에서 확인한다. `Docs/IMPLEMENTATION_STATUS.md`는 2026-08-10 스냅샷이다.
 - 과거 문서가 현재 기준과 충돌하면 현재 기준을 우선한다.

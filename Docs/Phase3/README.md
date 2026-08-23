@@ -1,5 +1,8 @@
 # Phase 3 문서 안내
 
+> **레거시 종료 기록입니다.** Phase 3(SVG·Seed·Web 폰트·Gate D/E)가 끝난 뒤의 스냅샷이며 **현재 제품 규칙이 아닙니다.**  
+> **현재 규칙:** [`../GAME_DESIGN_SPEC.md`](../GAME_DESIGN_SPEC.md)
+
 - 기준일: 2026-08-13(기술), Gate E: 2026-08-21
 - 상태: **Phase 3 종료**(Gate D 자동 통과 + Gate E 사용자 승인)
 - 실행 기준 씬: `Assets/Multitask/Scenes/Main.unity`

@@ -1,5 +1,8 @@
 # M3GameController 분할 · 레거시 Authoring API 정리 계획
 
+> **레거시 구현 기록입니다.** 2026-08-21에 완료된 분할 계획이며 **현재 제품 규칙이 아닙니다.**  
+> **현재 규칙:** [`GAME_DESIGN_SPEC.md`](GAME_DESIGN_SPEC.md) · 현재 코드 위치는 [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md)
+
 - 기준 시각: 2026-08-21 KST
 - 상태: 구현 완료 (2026-08-21)
 - 원칙: 동작 동일(behavior-preserving), `Main.unity` facade 유지

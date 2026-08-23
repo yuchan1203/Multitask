@@ -1,5 +1,9 @@
 # Phase 4 문서 안내
 
+> **레거시 종료 기록입니다.** Phase 4(11가족 랜덤 슬롯/키·조작·Scratch 골자)가 끝난 뒤의 스냅샷이며 **현재 제품 규칙이 아닙니다.**  
+> 당시에는 변형이 26개였고 Space는 빠져 있었습니다. 지금은 Space 대역이 분리되어 **30변형**입니다.  
+> **현재 규칙:** [`../GAME_DESIGN_SPEC.md`](../GAME_DESIGN_SPEC.md)
+
 - 기준일: 2026-08-21
 - 상태: **Phase 4 종료** (`PHASE4_COMPLETION_REPORT.md`)
 - 선행: Phase 3 Gate E 클로즈 완료 (`Docs/Phase3/GATE_E_CLOSE.md`)

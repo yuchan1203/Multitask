@@ -1,0 +1,23 @@
+name: Lightweight validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Combination coverage (30 variants)
+        shell: pwsh
+        run: |
+          ./Tools/Validation/Invoke-Phase4CombinationEvidence.ps1 `
+            -EvidenceDir ValidationArtifacts/ci
+
+      - name: Forbid Digit0 in runtime
+        shell: pwsh
+        run: ./Tools/Validation/Assert-NoDigit0.ps1
