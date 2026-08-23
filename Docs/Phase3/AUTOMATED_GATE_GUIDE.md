@@ -48,7 +48,7 @@
 
 ## 자동 판정 범위
 
-- `RIGHT SHIFT` 입력 라우팅 및 금지 키(`Space`, 숫자 `0`, 왼쪽 Shift) 차단
+- `RIGHT SHIFT` / `SPACE` 입력 라우팅 및 금지 키(숫자 `0`, 왼쪽 Shift) 차단
 - Web 브라우저의 실제 `ShiftRight` 키 이벤트로 인트로 진행
 - 내장 BMJUA TMP 폰트, 정적 아틀라스, 셰이더, 한글 글리프
 - 모든 런타임 TMP 텍스트의 폰트 연결 및 누락 글리프

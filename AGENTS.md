@@ -15,9 +15,10 @@
 
 ## 입력 불변조건
 
-- 이식판에서 허용되는 게임 조작키는 `W`, `A`, `S`, `D`, 방향키, 오른쪽 Shift뿐이다.
-- 원본 숫자 `0` 동작은 이식판에서 오른쪽 Shift로 치환한다.
-- Space는 게임 조작, 시작키, 기본값, 안내문, 조합 후보에 사용하지 않는다.
+- 이식판에서 허용되는 게임 조작키는 `W`, `A`, `S`, `D`, 방향키, 오른쪽 Shift, Space이다.
+- 원본 숫자 `0` → 오른쪽 Shift 변형, 원본 Space → Space 변형(legacy 41~44). 두 키는 **별도 대역**이며 한 변형에 겸용하지 않는다.
+- 단계 시작은 배정 스킴의 **모든 키** 중 하나로 한다(예: WASD 2축은 W/A/S/D 아무거나).
+- 숫자 `0`은 게임 조작에 사용하지 않는다.
 - 입력·변형·랜덤 조합을 바꾸기 전에 `Docs/GAME_DESIGN_SPEC.md`를 확인한다.
 
 ## 작업 종료 로그
@@ -39,4 +40,4 @@
 - Unity 코드는 외부 `dotnet build`가 아니라 프로젝트에 고정된 Unity 버전의 배치 모드와 Test Runner로 검증한다.
 - 씬과 ScriptableObject를 수정할 때 `.meta`, GUID, YAML 참조를 함께 확인한다.
 - `Docs/SourceAudit/Generated`는 직접 고치지 않고 `Tools/ScratchAudit/audit-scratch.mjs`로 재생성한다.
-- 커밋 전 `git status --short`, 테스트 결과, Space 금지 정적 검색을 확인한다.
+- 커밋 전 `git status --short`, 테스트 결과, Digit0 금지 정적 검색을 확인한다.
