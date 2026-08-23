@@ -85,11 +85,8 @@ namespace Multitask.Validation
 
             yield return new WaitForEndOfFrame();
             ValidateTexts(controller, errors);
-            CaptureNow(outputDirectory, "01-intro.png");
+            CaptureNow(outputDirectory, "01-main-menu.png");
 
-            controller.CompleteIntro();
-            yield return new WaitForEndOfFrame();
-            CaptureNow(outputDirectory, "02-main-menu.png");
             controller.OpenCatalog();
             for (int page = 0; page < 11; page++)
             {
@@ -99,11 +96,11 @@ namespace Multitask.Validation
             controller.CloseCatalog();
             controller.OpenDifficultySelect();
             yield return new WaitForEndOfFrame();
-            CaptureNow(outputDirectory, "03-difficulty.png");
+            CaptureNow(outputDirectory, "02-difficulty.png");
             controller.SelectDifficulty(0);
             yield return new WaitForEndOfFrame();
             ValidateTexts(controller, errors);
-            CaptureNow(outputDirectory, "04-session-introduction.png");
+            CaptureNow(outputDirectory, "03-session-introduction.png");
 
             TMP_Text[] sessionTexts = controller.View.SessionScreen.GetComponentsInChildren<TMP_Text>(true);
             if (sessionTexts.Any(text => text.text.IndexOf("SEED", StringComparison.OrdinalIgnoreCase) >= 0))
@@ -146,7 +143,7 @@ namespace Multitask.Validation
             }
 
             yield return new WaitForEndOfFrame();
-            CaptureNow(outputDirectory, "05-result.png");
+            CaptureNow(outputDirectory, "04-result.png");
 
             ValidationReport report = CreateReport(errors, warnings);
             report.textCount = controller.View.Root.GetComponentsInChildren<TMP_Text>(true).Length;
