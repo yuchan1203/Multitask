@@ -4,11 +4,13 @@
 
 ```text
 Assets/Multitask/
-├─ Audio/                 BGM·SFX 23개
+├─ Audio/
+│  ├─ BGM/               배경음 6개
+│  └─ SFX/               효과음 (spawn/miss/shoot/reward 등)
 ├─ Data/
 │  ├─ Difficulties/      난이도 6개
 │  ├─ Minigames/         미니게임 가족 11개
-│  ├─ Variants/          Space 제외 legacy ID 기반 조합 후보 26개
+│  ├─ Variants/          legacy ID 기반 조합 후보 30개 (Space 41~44 + Right Shift 33~36 분리)
 │  └─ SpriteLibrary.asset
 ├─ Runtime/               실제 실행 코드
 ├─ Scenes/
@@ -34,7 +36,7 @@ Assets/Multitask/
 - 효과음·BGM 교체: `Audio/BGM`, `Audio/SFX`
 - 게임 Sprite 교체: `Sprites`, `Data/SpriteLibrary.asset`
 
-이식판의 허용 게임 입력은 WASD, 방향키, 오른쪽 Shift다. 원본 숫자 `0`은 오른쪽 Shift로 치환하며 Space는 사용하지 않는다. 상세 규칙은 `Docs/GAME_DESIGN_SPEC.md`를 따른다.
+이식판의 허용 게임 입력은 WASD, 방향키, 오른쪽 Shift, Space다. Space와 오른쪽 Shift는 별도 변형이다. 상세 규칙은 `Docs/GAME_DESIGN_SPEC.md`를 따른다.
 
 ## 제3자 에셋
 

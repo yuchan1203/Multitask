@@ -12,10 +12,12 @@
 - `USER_TEST_GUIDE.md`: 현재 메인 씬 실행 및 점검 절차
 - `SourceAudit/Generated/`: Scratch 원본에서 자동 생성한 상세 목록
 - `Worklogs/`: 에이전트가 작업 종료 때마다 추가하는 날짜·시간별 작업 내역서
+- `Evidence/<Feature>_<YYYY-MM-DD>/`: Unity MCP·수동 검증 스크린샷과 `VERIFICATION.md` (Git 저장소 루트의 `Docs/` 아래만 사용; `Assets/` 아래에 두지 않음)
+- `Phase4/Evidence/`: Phase 4 게이트 로그·XML 등 자동 검증 산출물
 - `Archive/Legacy/`: 현재 기준으로 사용하지 않는 과거 계획·마일스톤 문서
 
 `SourceAudit/Generated`는 `Tools/ScratchAudit/audit-scratch.mjs`가 덮어쓰는 영역이다. 직접 작성한 판단이나 구현 메모를 넣지 않는다.
 
 Unity에서 실행할 씬은 `Assets/Multitask/Scenes/Main.unity` 하나다. 과거 M2~M6 기획 단계용 씬과 생성기는 제거되었다.
 
-이식판의 게임 조작키는 WASD, 방향키, 오른쪽 Shift뿐이다. 원본 숫자 `0`은 오른쪽 Shift로 치환하고 Space는 사용하지 않는다.
+이식판의 게임 조작키는 WASD, 방향키, 오른쪽 Shift, Space이다. Space와 오른쪽 Shift는 별도 변형·별도 대역이다.
