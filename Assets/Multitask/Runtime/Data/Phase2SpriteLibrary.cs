@@ -29,6 +29,9 @@ namespace Multitask.Data
         [SerializeField] private Sprite flightPlayerHit;
         [SerializeField] private Sprite flightWarning;
         [SerializeField] private Sprite jumpPlayerHit;
+        [SerializeField] private Sprite laneBackground;
+        [SerializeField] private Sprite lanePlayer;
+        [SerializeField] private Sprite lanePlayerHit;
         [SerializeField] private Sprite[] laneBoards = System.Array.Empty<Sprite>();
         [SerializeField] private Sprite[] laneHitBoards = System.Array.Empty<Sprite>();
         [SerializeField] private Sprite gridBackground;
@@ -56,6 +59,9 @@ namespace Multitask.Data
         public Sprite FlightPlayerHit => flightPlayerHit;
         public Sprite FlightWarning => flightWarning;
         public Sprite JumpPlayerHit => jumpPlayerHit;
+        public Sprite LaneBackground => laneBackground;
+        public Sprite LanePlayer => lanePlayer;
+        public Sprite LanePlayerHit => lanePlayerHit;
         public Sprite[] LaneBoards => laneBoards;
         public Sprite[] LaneHitBoards => laneHitBoards;
         public Sprite GridBackground => gridBackground;
@@ -78,7 +84,8 @@ namespace Multitask.Data
         public int AssignedStateSpriteCount => CountAssigned(catchItems) + CountAssigned(archeryBows) +
             CountAssigned(enterPlayers) + CountAssigned(enterTargets) + CountAssigned(laneBoards) +
             CountAssigned(laneHitBoards) + CountAssigned(catchMiss, shootPlayerHit, shootWarning,
-                flightPlayerHit, flightWarning, jumpPlayerHit, gridBackground, dodgeWarning);
+                flightPlayerHit, flightWarning, jumpPlayerHit, laneBackground, lanePlayer, lanePlayerHit,
+                gridBackground, dodgeWarning);
 
         public void Configure(Sprite shootPlayerSprite, Sprite shootProjectileSprite, Sprite shootTargetSprite,
             Sprite catchPlayerSprite, Sprite catchItemSprite, Sprite bowSprite, Sprite arrowSprite, Sprite archeryTargetSprite,
@@ -109,6 +116,9 @@ namespace Multitask.Data
             Sprite flightHitSprite,
             Sprite flightWarningSprite,
             Sprite jumpHitSprite,
+            Sprite laneBackgroundSprite,
+            Sprite lanePlayerSprite,
+            Sprite lanePlayerHitSprite,
             Sprite[] laneBoardSprites,
             Sprite[] laneHitBoardSprites,
             Sprite gridBackgroundSprite,
@@ -124,6 +134,9 @@ namespace Multitask.Data
             flightPlayerHit = flightHitSprite;
             flightWarning = flightWarningSprite;
             jumpPlayerHit = jumpHitSprite;
+            laneBackground = laneBackgroundSprite;
+            lanePlayer = lanePlayerSprite;
+            lanePlayerHit = lanePlayerHitSprite;
             laneBoards = Copy(laneBoardSprites);
             laneHitBoards = Copy(laneHitBoardSprites);
             gridBackground = gridBackgroundSprite;
