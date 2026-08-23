@@ -8,15 +8,20 @@ namespace Multitask.Tests.EditMode
     public sealed class InputRouterEditModeTests : InputTestFixture
     {
         [Test]
-        public void AllowedGameplayKey_RecognizesRightShiftInputSystemEvent()
+        public void AllowedGameplayKey_RecognizesRightShiftAndSpaceSeparately()
         {
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             var root = new GameObject("InputRouterTest");
             InputRouter router = root.AddComponent<InputRouter>();
 
             Press(keyboard.rightShiftKey);
-
             Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.True);
+            Release(keyboard.rightShiftKey);
+
+            Press(keyboard.spaceKey);
+            Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.True);
+            Assert.That(router.IsKeyHeld(Key.RightShift), Is.False);
+
             Object.DestroyImmediate(root);
         }
 
@@ -27,14 +32,25 @@ namespace Multitask.Tests.EditMode
             var root = new GameObject("InputRouterTest");
             InputRouter router = root.AddComponent<InputRouter>();
 
-            Press(keyboard.spaceKey);
-            Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.False);
-            Release(keyboard.spaceKey);
             Press(keyboard.digit0Key);
             Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.False);
             Release(keyboard.digit0Key);
             Press(keyboard.leftShiftKey);
             Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.False);
+
+            Object.DestroyImmediate(root);
+        }
+
+        [Test]
+        public void IsAnyKeyHeld_AcceptsAnyKeyInSchemeSet()
+        {
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            var root = new GameObject("InputRouterTest");
+            InputRouter router = root.AddComponent<InputRouter>();
+
+            Press(keyboard.sKey);
+            Assert.That(router.IsAnyKeyHeld(new[] { Key.W, Key.S }), Is.True);
+            Assert.That(router.IsAnyKeyHeld(new[] { Key.A, Key.D }), Is.False);
 
             Object.DestroyImmediate(root);
         }

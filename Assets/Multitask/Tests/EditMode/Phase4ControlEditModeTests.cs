@@ -36,16 +36,14 @@ namespace Multitask.Tests.EditMode
         public void AllVariants_StartKeyAndKeycapMatchControlScheme()
         {
             MinigameDefinition[] variants = LoadVariants();
-            Assert.That(variants, Has.Length.EqualTo(26));
+            Assert.That(variants, Has.Length.EqualTo(30));
 
             foreach (MinigameDefinition definition in variants)
             {
                 Key startKey = definition.StartKey;
                 string keycap = SessionHudPresenter.KeycapLabelFor(definition.ControlScheme);
                 Assert.That(startKey, Is.Not.EqualTo(Key.None), definition.name);
-                Assert.That(startKey, Is.Not.EqualTo(Key.Space), definition.name);
                 Assert.That(startKey, Is.Not.EqualTo(Key.Digit0), definition.name);
-                Assert.That(keycap.ToUpperInvariant(), Does.Not.Contain("SPACE"), definition.name);
                 Assert.That(keycap, Does.Not.Contain("0"), definition.name);
 
                 switch (definition.ControlScheme)
@@ -77,6 +75,11 @@ namespace Multitask.Tests.EditMode
                     case MinigameControlScheme.RightShiftAction:
                         Assert.That(startKey, Is.EqualTo(Key.RightShift));
                         Assert.That(keycap, Does.Contain("SHIFT"));
+                        Assert.That(keycap.ToUpperInvariant(), Does.Not.Contain("SPACE"));
+                        break;
+                    case MinigameControlScheme.SpaceAction:
+                        Assert.That(startKey, Is.EqualTo(Key.Space));
+                        Assert.That(keycap.ToUpperInvariant(), Does.Contain("SPACE"));
                         break;
                     default:
                         Assert.Fail($"Unexpected scheme on {definition.name}");
@@ -169,7 +172,7 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void InputRouter_AllowsWasdArrowsAndRightShift_RejectsSpaceWhileOthersHeld()
+        public void InputRouter_AllowsWasdArrowsRightShiftAndSpaceAsDistinctKeys()
         {
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             var root = Track(new GameObject("RolloverRouter"));
@@ -181,13 +184,12 @@ namespace Multitask.Tests.EditMode
             Assert.That(router.IsKeyHeld(Key.W), Is.True);
             Assert.That(router.IsKeyHeld(Key.LeftArrow), Is.True);
             Assert.That(router.IsKeyHeld(Key.RightShift), Is.True);
+            Assert.That(router.IsKeyHeld(Key.Space), Is.False);
 
             Press(keyboard.spaceKey);
-            Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.False,
-                "Space must not count as an allowed gameplay start/progress key.");
-            Assert.That(router.IsKeyHeld(Key.W), Is.True);
-            Assert.That(router.IsKeyHeld(Key.LeftArrow), Is.True);
+            Assert.That(router.IsKeyHeld(Key.Space), Is.True);
             Assert.That(router.IsKeyHeld(Key.RightShift), Is.True);
+            Assert.That(router.IsAnyKeyHeld(new[] { Key.W, Key.S }), Is.True);
         }
 
         [Test]
@@ -231,9 +233,14 @@ namespace Multitask.Tests.EditMode
             module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
             module.StartGame();
             Assert.That(module.UsesVerticalPlayAxis, Is.EqualTo(vertical));
-            module.TickGame(0.11f, 0f);
+            if (vertical)
+            {
+                Assert.That(module.PlayerPosition.x, Is.GreaterThan(0f), "WS mode player should sit on the right.");
+            }
+
+            module.TickGame(0.41f, 0f);
             Assert.That(module.ActiveShotCount, Is.GreaterThan(0));
-            // Horizontal control: shots travel up. Vertical control: shots travel right.
+            // Horizontal control: shots travel up. Vertical control: shots travel left.
             RectTransform firstShot = null;
             for (int i = 0; i < area.childCount; i++)
             {

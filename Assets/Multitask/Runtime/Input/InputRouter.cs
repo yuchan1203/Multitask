@@ -70,7 +70,7 @@ namespace Multitask.Input
             {
                 Key.W, Key.A, Key.S, Key.D,
                 Key.UpArrow, Key.LeftArrow, Key.DownArrow, Key.RightArrow,
-                Key.RightShift
+                Key.RightShift, Key.Space
             };
             foreach (Key key in allowedKeys)
             {
@@ -98,6 +98,23 @@ namespace Multitask.Input
         {
             Keyboard keyboard = Keyboard.current;
             return keyboard != null && keyboard[key].isPressed;
+        }
+
+        public bool IsAnyKeyHeld(Key[] keys)
+        {
+            if (keys == null || keys.Length == 0)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < keys.Length; index++)
+            {
+                if (IsKeyHeld(keys[index]))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

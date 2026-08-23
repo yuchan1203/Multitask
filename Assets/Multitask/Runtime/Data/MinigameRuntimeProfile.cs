@@ -1,4 +1,5 @@
 using System;
+using UnityEngine.InputSystem;
 
 namespace Multitask.Data
 {
@@ -27,7 +28,8 @@ namespace Multitask.Data
         WasdHorizontal = 4,
         WasdVertical = 5,
         WasdTwoAxis = 6,
-        RightShiftAction = 10
+        RightShiftAction = 10,
+        SpaceAction = 11
     }
 
     [Flags]
@@ -38,7 +40,8 @@ namespace Multitask.Data
         ArrowVertical = 1 << 1,
         WasdHorizontal = 1 << 2,
         WasdVertical = 1 << 3,
-        RightShift = 1 << 4
+        RightShift = 1 << 4,
+        Space = 1 << 5
     }
 
     public static class MinigameControlUtility
@@ -54,6 +57,7 @@ namespace Multitask.Data
                 MinigameControlScheme.WasdVertical => InputChannel.WasdVertical,
                 MinigameControlScheme.WasdTwoAxis => InputChannel.WasdHorizontal | InputChannel.WasdVertical,
                 MinigameControlScheme.RightShiftAction => InputChannel.RightShift,
+                MinigameControlScheme.SpaceAction => InputChannel.Space,
                 _ => InputChannel.None
             };
         }
@@ -78,22 +82,31 @@ namespace Multitask.Data
                 MinigameControlScheme.WasdVertical => "W / S",
                 MinigameControlScheme.WasdTwoAxis => "W A S D",
                 MinigameControlScheme.RightShiftAction => "RIGHT SHIFT",
+                MinigameControlScheme.SpaceAction => "SPACE",
                 _ => "-"
             };
         }
 
-        public static UnityEngine.InputSystem.Key StartKey(MinigameControlScheme scheme)
+        /// <summary>Canonical display / primary key. Stage start accepts every <see cref="GameplayKeys"/> entry.</summary>
+        public static Key StartKey(MinigameControlScheme scheme)
+        {
+            Key[] keys = GameplayKeys(scheme);
+            return keys.Length > 0 ? keys[0] : Key.None;
+        }
+
+        public static Key[] GameplayKeys(MinigameControlScheme scheme)
         {
             return scheme switch
             {
-                MinigameControlScheme.ArrowHorizontal => UnityEngine.InputSystem.Key.LeftArrow,
-                MinigameControlScheme.ArrowVertical => UnityEngine.InputSystem.Key.UpArrow,
-                MinigameControlScheme.ArrowTwoAxis => UnityEngine.InputSystem.Key.LeftArrow,
-                MinigameControlScheme.WasdHorizontal => UnityEngine.InputSystem.Key.A,
-                MinigameControlScheme.WasdVertical => UnityEngine.InputSystem.Key.W,
-                MinigameControlScheme.WasdTwoAxis => UnityEngine.InputSystem.Key.A,
-                MinigameControlScheme.RightShiftAction => UnityEngine.InputSystem.Key.RightShift,
-                _ => UnityEngine.InputSystem.Key.None
+                MinigameControlScheme.ArrowHorizontal => new[] { Key.LeftArrow, Key.RightArrow },
+                MinigameControlScheme.ArrowVertical => new[] { Key.UpArrow, Key.DownArrow },
+                MinigameControlScheme.ArrowTwoAxis => new[] { Key.LeftArrow, Key.RightArrow, Key.UpArrow, Key.DownArrow },
+                MinigameControlScheme.WasdHorizontal => new[] { Key.A, Key.D },
+                MinigameControlScheme.WasdVertical => new[] { Key.W, Key.S },
+                MinigameControlScheme.WasdTwoAxis => new[] { Key.W, Key.A, Key.S, Key.D },
+                MinigameControlScheme.RightShiftAction => new[] { Key.RightShift },
+                MinigameControlScheme.SpaceAction => new[] { Key.Space },
+                _ => Array.Empty<Key>()
             };
         }
     }
