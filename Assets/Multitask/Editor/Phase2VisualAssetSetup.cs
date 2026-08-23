@@ -16,7 +16,7 @@ namespace Multitask.EditorTools
         private const string SpriteRootDirectory = "Assets/Multitask/Sprites";
         private const string SpriteLibraryPath = "Assets/Multitask/Data/SpriteLibrary.asset";
         private const int TexturedSpriteSvgType = 1;
-        private const int ExpectedRuntimeSvgCount = 58;
+        private const int ExpectedRuntimeSvgCount = 63;
 
         private readonly struct SpriteImportSnapshot
         {
@@ -63,10 +63,6 @@ namespace Multitask.EditorTools
             new("158b3e32b370ac4e755d7603c63da886", "archery-bow-2", 59.7f, 74f),
             new("1730b9a5fac1ee88123bfbb11c4a2ceb", "archery-bow-3", 59.7f, 74f),
             new("1cc3b967306853299edf4bf4dd801cd4", "archery-bow-4", 60.7030792f, 74.0030823f),
-            new("195a2b7505a9814bddd290c2d2dbb2c4", "enter-player-fail", 7.1875f, 7.1875f),
-            new("cd34513f8bc3cca301601d39e7c40967", "enter-player-blink", 7.1875f, 7.1875f),
-            new("a7ba27238a9df7c2568aefab9db96b50", "enter-player-happy-1", 7.1875f, 8.2426967f),
-            new("71f50bd8fcef554340364564270873ec", "enter-player-happy-2", 7.1875f, 8.1426967f),
             new("e0af2d643fb4f0b22b6163189e9bb008", "enter-target-4", 21.10253f, 21.11271f),
             new("4548f8b208ea73ff26b943b0cc2984d3", "enter-target-3", 21.10253f, 21.11271f),
             new("bfeb508f8b13f9d7d6c9b1c32c9d32ab", "enter-target-2", 21.10253f, 21.11271f),
@@ -119,15 +115,18 @@ namespace Multitask.EditorTools
                 Sprites("Assets/Multitask/Sprites/catch-item.svg", "catch-food-2", "catch-food-3", "catch-food-4", "catch-food-5", "catch-food-6", "catch-food-7"),
                 Sprite("catch-miss"),
                 Sprites("Assets/Multitask/Sprites/archery-bow.svg", "archery-bow-2", "archery-bow-3", "archery-bow-4"),
-                Sprites("Assets/Multitask/Sprites/enter-player.svg", "enter-player-fail", "enter-player-blink", "enter-player-happy-1", "enter-player-happy-2"),
+                Sprites("Assets/Multitask/Sprites/enter-player.svg", "Assets/Multitask/Sprites/enter-player-fail.svg", "Assets/Multitask/Sprites/enter-player-success.svg"),
                 Sprites("Assets/Multitask/Sprites/enter-target.svg", "enter-target-4", "enter-target-3", "enter-target-2", "enter-target-1"),
                 Sprite("shoot-player-hit"),
                 Sprite("shoot-warning"),
                 Sprite("flight-player-hit"),
                 Sprite("flight-warning"),
                 Sprite("jump-player-hit"),
-                Sprites("Assets/Multitask/Sprites/lane-board.svg", "lane-board-2", "lane-board-3", "lane-board-4", "lane-board-5"),
-                Sprites("lane-board-hit-1", "lane-board-hit-2", "lane-board-hit-3", "lane-board-hit-4", "lane-board-hit-5"),
+                Sprite("Assets/Multitask/Sprites/lane-background.svg"),
+                Sprite("Assets/Multitask/Sprites/lane-player.svg"),
+                Sprite("Assets/Multitask/Sprites/lane-player-hit.svg"),
+                System.Array.Empty<Sprite>(),
+                System.Array.Empty<Sprite>(),
                 Sprite("grid-background"),
                 Sprite("dodge-warning"));
 
@@ -135,7 +134,7 @@ namespace Multitask.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            if (library.CatchItems.Length != 7 || library.AssignedStateSpriteCount != 39)
+            if (library.CatchItems.Length != 7 || library.AssignedStateSpriteCount != 30)
             {
                 throw new InvalidOperationException(
                     $"Preserved sprite wiring is incomplete. foods={library.CatchItems.Length}, states={library.AssignedStateSpriteCount}");

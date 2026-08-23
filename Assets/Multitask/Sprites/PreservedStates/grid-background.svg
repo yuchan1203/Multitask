@@ -1,1 +1,14 @@
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="31" height="31" viewBox="0,0,31,31"><g transform="translate(-224.5,-164.5)"><g data-paper-data="{&quot;isPaintingLayer&quot;:true}" fill="none" fill-rule="nonzero" stroke="none" stroke-width="0.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" style="mix-blend-mode: normal"><image x="449" y="329" transform="scale(0.5,0.5)" width="62" height="62" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAAA+CAYAAABzwahEAAAAAXNSR0IArs4c6QAAANxJREFUaEPtmUsKg0AUBJ/k/kcOCdkIQohWVhZTrlvo6ZpPj24z85oFn235gT8vgn/MJ6sZu34nbh8I9d/AaWJ2fcTtBKn/iNPE7PqI2wlS/1XW1e4prXG6Ruz6iNsJUv8Rp4nZ9RG3E6T+I04Ts+vr6nX1kwT6ri7/AdGubt+lqf+I08Ts+ojbCVL/EaeJ2fV19bp6Xf17Al1SuqT8Xht3nSGd4/ZzmfqPOE3Mro+4nSD1X1evq9fV6+qHBO5aQf/e3OiLdn3nuJ0g9R9xmphdH3E7Qeq/rr5aV38DdPAyH8Z9ZXoAAAAASUVORK5CYII="/></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" width="280" height="280">
+  <rect x="4" y="4" width="272" height="272" rx="10" fill="#10172a" stroke="#58e1ff" stroke-width="3"/>
+  <g stroke="#2a3550" stroke-width="1.5">
+    <line x1="60" y1="28" x2="60" y2="252"/>
+    <line x1="116" y1="28" x2="116" y2="252"/>
+    <line x1="172" y1="28" x2="172" y2="252"/>
+    <line x1="228" y1="28" x2="228" y2="252"/>
+    <line x1="28" y1="60" x2="252" y2="60"/>
+    <line x1="28" y1="116" x2="252" y2="116"/>
+    <line x1="28" y1="172" x2="252" y2="172"/>
+    <line x1="28" y1="228" x2="252" y2="228"/>
+  </g>
+  <circle cx="140" cy="140" r="4" fill="#3ecf6a" opacity="0.55"/>
+</svg>

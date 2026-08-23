@@ -3,11 +3,17 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
   m_Name: fly-right-shift
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
   id: fly-right-shift
-  displayName: "날기 · RIGHT SHIFT"
+  displayName: "\uB0A0\uAE30 \xB7 RIGHT SHIFT"
   legacyTargetNames: []
   prefab: {fileID: 0}
   startAction: {fileID: 0}
@@ -17,4 +23,5 @@ MonoBehaviour:
   legacyId: 33
   preferredSlot: -1
   selectionWeight: 1
-  controlHint: "RIGHT SHIFT로 상승하세요"
+  controlHint: "\uC624\uB978\uCABD SHIFT\uB85C \uB0A0\uC544 \uC7A5\uC560\uBB3C\uC744
+    \uD53C\uD558\uC138\uC694"

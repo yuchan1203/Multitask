@@ -25,4 +25,5 @@ MonoBehaviour:
   legacyId: 36
   preferredSlot: -1
   selectionWeight: 1
-  controlHint: "RIGHT SHIFT\uB97C \uBC18\uBCF5\uD574 \uAC8C\uC774\uC9C0\uB97C \uC720\uC9C0\uD558\uC138\uC694"
+  controlHint: "\uC624\uB978\uCABD SHIFT\uB97C \uB20C\uB7EC \uAC8C\uC774\uC9C0\uB97C
+    \uC720\uC9C0\uD558\uC138\uC694"

@@ -3,11 +3,17 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
   m_Name: shoot-ws
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
   id: shoot-ws
-  displayName: "쏘기 · W S"
+  displayName: "\uC3D8\uAE30 \xB7 W S"
   legacyTargetNames: []
   prefab: {fileID: 0}
   startAction: {fileID: 0}
@@ -17,4 +23,4 @@ MonoBehaviour:
   legacyId: 26
   preferredSlot: -1
   selectionWeight: 1
-  controlHint: "W / S로 이동하며 자동 발사하세요"
+  controlHint: "W / S\uB85C \uC774\uB3D9\uD558\uBA70 \uC6B4\uC11D\uC744 \uD30C\uAD34\uD558\uC138\uC694"

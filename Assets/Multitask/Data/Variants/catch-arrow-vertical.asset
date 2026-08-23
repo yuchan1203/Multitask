@@ -3,11 +3,17 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
   m_Name: catch-arrow-vertical
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
   id: catch-arrow-vertical
-  displayName: "받기 · ↑ ↓"
+  displayName: "\uBC1B\uAE30 \xB7 \u2191 \u2193"
   legacyTargetNames: []
   prefab: {fileID: 0}
   startAction: {fileID: 0}
@@ -17,4 +23,4 @@ MonoBehaviour:
   legacyId: 19
   preferredSlot: -1
   selectionWeight: 1
-  controlHint: "↑ / ↓로 모든 수집물을 받으세요"
+  controlHint: "\u2191 / \u2193\uB85C \uBAA8\uB4E0 \uC74C\uC2DD\uC744 \uBC1B\uC73C\uC138\uC694"

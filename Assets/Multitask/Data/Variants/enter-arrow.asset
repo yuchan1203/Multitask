@@ -3,11 +3,17 @@
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
   m_Name: enter-arrow
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
   id: enter-arrow
-  displayName: "들어가기 · 방향키"
+  displayName: "\uB4E4\uC5B4\uAC00\uAE30 \xB7 \uBC29\uD5A5\uD0A4"
   legacyTargetNames: []
   prefab: {fileID: 0}
   startAction: {fileID: 0}
@@ -17,4 +23,5 @@ MonoBehaviour:
   legacyId: 49
   preferredSlot: -1
   selectionWeight: 1
-  controlHint: "방향키로 목표 안에 들어가세요"
+  controlHint: "\uBC29\uD5A5\uD0A4\uB85C \uC0AC\uAC01\uD615 \uBAA9\uD45C \uC548\uC5D0
+    \uB4E4\uC5B4\uAC00\uC138\uC694"

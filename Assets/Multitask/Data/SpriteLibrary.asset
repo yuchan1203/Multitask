@@ -40,10 +40,8 @@ MonoBehaviour:
   - {fileID: 3286163911610860551, guid: b42a7b2921d70b446a8a4a5bc00e033b, type: 3}
   enterPlayers:
   - {fileID: 3286163911610860551, guid: 6425461e184e831418a4f9d0dd707c04, type: 3}
-  - {fileID: 3286163911610860551, guid: a97327c5201575f42937fa08dcb32679, type: 3}
-  - {fileID: 3286163911610860551, guid: ba650c2d841de474699ba9b9dd8cb75b, type: 3}
-  - {fileID: 3286163911610860551, guid: 86351cadb335bc74ab2de69324ff5b06, type: 3}
-  - {fileID: 3286163911610860551, guid: 0af09290a477585489a27b63757e5703, type: 3}
+  - {fileID: 3286163911610860551, guid: e5f9a2b34c6d7e8f90123456789abcde, type: 3}
+  - {fileID: 3286163911610860551, guid: d4e8f1a23b5c6d7e8f9012345678abcd, type: 3}
   enterTargets:
   - {fileID: 3286163911610860551, guid: 1f9925b4be0a9a74da647431cd01ba8e, type: 3}
   - {fileID: 3286163911610860551, guid: a0cbfc33192189946b1a83c9cf82b415, type: 3}
@@ -55,17 +53,10 @@ MonoBehaviour:
   flightPlayerHit: {fileID: 3286163911610860551, guid: 16057109e585c1b4a82b0a862b4eba02, type: 3}
   flightWarning: {fileID: 3286163911610860551, guid: 725b938fad58e6b48b7bb702dee1e074, type: 3}
   jumpPlayerHit: {fileID: 3286163911610860551, guid: 70883df6b7c33154a922533c08de616f, type: 3}
-  laneBoards:
-  - {fileID: 3286163911610860551, guid: 108f081e513750c48a758f5e4d066f42, type: 3}
-  - {fileID: 3286163911610860551, guid: 85b53244cb427e742a843f4a2c2a9999, type: 3}
-  - {fileID: 3286163911610860551, guid: 37c985f90f0962d48b1fd27baf544b37, type: 3}
-  - {fileID: 3286163911610860551, guid: 9ecfaa3a50c25bd4e87fe7d7fa941a1c, type: 3}
-  - {fileID: 3286163911610860551, guid: a7081393020aa7240877f6b4a9dc687a, type: 3}
-  laneHitBoards:
-  - {fileID: 3286163911610860551, guid: 17aacc8a6a6d9904b99221dcad5461c6, type: 3}
-  - {fileID: 3286163911610860551, guid: 5da32da787740e345b0d4d826a88a4a9, type: 3}
-  - {fileID: 3286163911610860551, guid: 8d2c2e65000be8e49af3c41ae8b50631, type: 3}
-  - {fileID: 3286163911610860551, guid: 031088b5341771b4b90bf0ed50d50feb, type: 3}
-  - {fileID: 3286163911610860551, guid: 64ee0cbe4c9311541a26d6a90b1e769a, type: 3}
+  laneBackground: {fileID: 3286163911610860551, guid: f4a8c2e91b3d4657a0e1f2b3c4d5e6f7, type: 3}
+  lanePlayer: {fileID: 3286163911610860551, guid: 8c3d2a1b7e6f5049382716ab01234567, type: 3}
+  lanePlayerHit: {fileID: 3286163911610860551, guid: 5e7f9a2b4c6d8013fedcba9876543210, type: 3}
+  laneBoards: []
+  laneHitBoards: []
   gridBackground: {fileID: 3286163911610860551, guid: c5fd99122878e774e877d390d8f2ed38, type: 3}
   dodgeWarning: {fileID: 3286163911610860551, guid: 915a5e03b9abdb04e9694371f8d37b2b, type: 3}

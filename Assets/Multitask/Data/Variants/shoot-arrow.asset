@@ -26,5 +26,5 @@ MonoBehaviour:
   legacyId: 2
   preferredSlot: -1
   selectionWeight: 1
-  controlHint: "\u2190 / \u2192\uB85C \uC774\uB3D9\uD558\uBA70 \uC790\uB3D9 \uBC1C\uC0AC\uB85C
-    \uC6B4\uC11D\uC744 \uACA9\uCD94\uD558\uC138\uC694"
+  controlHint: "\u2190 / \u2192\uB85C \uC774\uB3D9\uD558\uBA70 \uC6B4\uC11D\uC744
+    \uD30C\uAD34\uD558\uC138\uC694"

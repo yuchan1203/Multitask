@@ -1,1 +1,15 @@
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="23.75" height="23.75" viewBox="0,0,23.75,23.75"><g transform="translate(-228.125,-168.125)"><g data-paper-data="{&quot;isPaintingLayer&quot;:true}" fill="#00a7ff" fill-rule="nonzero" stroke="none" stroke-width="0" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" style="mix-blend-mode: normal"><path d="M228.125,191.875v-23.75h23.75v23.75z"/></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <circle cx="16" cy="16" r="14" fill="#3ecf6a" stroke="#1f7a3f" stroke-width="1.6"/>
+  <circle cx="16" cy="16" r="14" fill="url(#gridPlayerShine)" opacity="0.28"/>
+  <circle cx="11.5" cy="13.5" r="2.3" fill="#14351f"/>
+  <circle cx="20.5" cy="13.5" r="2.3" fill="#14351f"/>
+  <circle cx="12.2" cy="12.8" r="0.7" fill="#ffffff" opacity="0.85"/>
+  <circle cx="21.2" cy="12.8" r="0.7" fill="#ffffff" opacity="0.85"/>
+  <path d="M11 20 Q16 23.5 21 20" fill="none" stroke="#14351f" stroke-width="1.5" stroke-linecap="round"/>
+  <defs>
+    <radialGradient id="gridPlayerShine" cx="0.35" cy="0.28" r="0.75">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>
