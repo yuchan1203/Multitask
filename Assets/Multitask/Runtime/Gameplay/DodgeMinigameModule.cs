@@ -2,13 +2,21 @@ using System.Collections.Generic;
 using Multitask.Audio;
 using Multitask.Minigames;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Multitask.Gameplay
 {
     public sealed class DodgeMinigameModule : MinigameModuleBase
     {
+        private const float ProjectileSpeed = 180f;
+        private const float HeavyProjectileSpeed = 135f;
+        private const float TelegraphSeconds = 50f / 30f;
+        /// <summary>Projectile costume points down; +90° Z aims it right for side-axis play (WS/↑↓).</summary>
+        private const float SideTravelZDegrees = 90f;
+        private const float HeavySpawnChance = 0.25f;
+        private const float SpawnAxisInset = 24f;
+
         private sealed class HazardState
         {
             public GameObject Instance;
@@ -19,6 +27,7 @@ namespace Multitask.Gameplay
             public Sprite ActiveSprite;
             public Vector2 ActiveSize;
             public Vector2 ActiveStartPosition;
+            public bool IsHeavy;
         }
 
         private readonly List<HazardState> hazards = new();
@@ -66,11 +75,12 @@ namespace Multitask.Gameplay
             warningSprite = telegraphSprite;
             negativeKey = moveNegative;
             positiveKey = movePositive;
+            ApplyOrientation();
         }
 
         private void Update()
         {
-            if (!IsRunning)
+            if (!IsRunning || Context?.Input == null)
             {
                 return;
             }
@@ -111,10 +121,11 @@ namespace Multitask.Gameplay
                     }
                     continue;
                 }
+
                 hazard.Rect.anchoredPosition += hazard.Velocity * deltaTime;
-                if (IsOverlapping(player, hazard.Rect, 0.82f))
+                if (UiCollision.Overlaps(player, hazard.Rect, 0.82f))
                 {
-                    Context.ApplyDamage(Random.Range(4, 7));
+                    Context.ApplyDamage(hazard.IsHeavy ? Random.Range(9, 12) : Random.Range(4, 7));
                     audioService?.PlayAvoidObjectHit();
                     damageFlash = 0.18f;
                     ReturnHazard(index);
@@ -139,9 +150,9 @@ namespace Multitask.Gameplay
             }
         }
 
-        public void SpawnHazardForTest(Vector2 anchoredPosition, Vector2 velocity)
+        public void SpawnHazardForTest(Vector2 anchoredPosition, Vector2 velocity, bool heavy = false)
         {
-            SpawnHazardAt(anchoredPosition, velocity, false);
+            SpawnHazardAt(anchoredPosition, velocity, heavy, 0f);
         }
 
         protected override void OnGameStarted()
@@ -164,38 +175,42 @@ namespace Multitask.Gameplay
         private void MovePlayer(float deltaTime, Vector2 input)
         {
             Rect bounds = playArea.rect;
-            Vector2 size = player.rect.size;
+            float moveHalf = MoveAxisHalfExtent();
             Vector2 position = player.anchoredPosition;
             if (verticalMovement)
             {
-                position.y = movement.Step(position.y, input.y, deltaTime, bounds.yMin + size.y * 0.5f, bounds.yMax - size.y * 0.5f);
+                position.y = movement.Step(position.y, input.y, deltaTime, bounds.yMin + moveHalf, bounds.yMax - moveHalf);
+                position.x = bounds.xMax - DepthHalfExtent();
             }
             else
             {
-                position.x = movement.Step(position.x, input.x, deltaTime, bounds.xMin + size.x * 0.5f, bounds.xMax - size.x * 0.5f);
+                position.x = movement.Step(position.x, input.x, deltaTime, bounds.xMin + moveHalf, bounds.xMax - moveHalf);
+                position.y = bounds.yMin + DepthHalfExtent();
             }
+
             player.anchoredPosition = position;
         }
 
         private void SpawnHazard()
         {
             Rect bounds = playArea.rect;
-            bool heavy = Random.Range(0, 3) == 0;
+            bool heavy = Random.value < HeavySpawnChance;
+            float speed = heavy ? HeavyProjectileSpeed : ProjectileSpeed;
             if (verticalMovement)
             {
                 SpawnHazardAt(
-                    new Vector2(bounds.xMin - 35f, Random.Range(bounds.yMin + 35f, bounds.yMax - 35f)),
-                    new Vector2(90f, 0f),
+                    new Vector2(bounds.xMin - 48f, Random.Range(bounds.yMin + SpawnAxisInset, bounds.yMax - SpawnAxisInset)),
+                    new Vector2(speed, 0f),
                     heavy,
-                    50f / 30f);
+                    TelegraphSeconds);
             }
             else
             {
                 SpawnHazardAt(
-                    new Vector2(Random.Range(bounds.xMin + 35f, bounds.xMax - 35f), bounds.yMax + 35f),
-                    new Vector2(0f, -90f),
+                    new Vector2(Random.Range(bounds.xMin + SpawnAxisInset, bounds.xMax - SpawnAxisInset), bounds.yMax + 48f),
+                    new Vector2(0f, -speed),
                     heavy,
-                    50f / 30f);
+                    TelegraphSeconds);
             }
         }
 
@@ -217,8 +232,10 @@ namespace Multitask.Gameplay
                 else if (velocity.y > 0f) warningPosition.y = bounds.yMin + 24f;
                 else if (velocity.y < 0f) warningPosition.y = bounds.yMax - 24f;
             }
+
             rect.anchoredPosition = warningPosition;
             rect.localScale = heavy ? Vector3.one * 1.25f : Vector3.one;
+            rect.localEulerAngles = new Vector3(0f, 0f, verticalMovement ? SideTravelZDegrees : 0f);
             Image graphic = instance.GetComponent<Image>();
             if (graphic != null)
             {
@@ -240,7 +257,8 @@ namespace Multitask.Gameplay
                 TelegraphRemaining = telegraphSeconds,
                 ActiveSprite = heavy ? heavyProjectileSprite : projectileSprite,
                 ActiveSize = activeSize,
-                ActiveStartPosition = anchoredPosition
+                ActiveStartPosition = anchoredPosition,
+                IsHeavy = heavy
             });
             audioService?.PlayAvoidObjectSpawn();
         }
@@ -248,6 +266,12 @@ namespace Multitask.Gameplay
         private void ReturnHazard(int index)
         {
             HazardState hazard = hazards[index];
+            if (hazard.Rect != null)
+            {
+                hazard.Rect.localEulerAngles = Vector3.zero;
+                hazard.Rect.localScale = Vector3.one;
+            }
+
             hazards.RemoveAt(index);
             Context.Pool.Return(hazard.Instance);
         }
@@ -265,14 +289,39 @@ namespace Multitask.Gameplay
             ReturnAllHazards();
             movement.Reset();
             damageFlash = 0f;
-            if (player != null)
+            ApplyOrientation();
+            if (player != null && playArea != null)
             {
-                player.anchoredPosition = Vector2.zero;
+                Rect bounds = playArea.rect;
+                player.anchoredPosition = verticalMovement
+                    ? new Vector2(bounds.xMax - DepthHalfExtent(), 0f)
+                    : new Vector2(0f, bounds.yMin + DepthHalfExtent());
             }
+
             if (playerImage != null)
             {
                 playerImage.color = playerImage.sprite != null ? Color.white : new Color(0.35f, 0.9f, 1f);
             }
+        }
+
+        private void ApplyOrientation()
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            player.localEulerAngles = new Vector3(0f, 0f, verticalMovement ? SideTravelZDegrees : 0f);
+        }
+
+        private float MoveAxisHalfExtent()
+        {
+            return Mathf.Max(player.rect.width, player.rect.height) * 0.5f;
+        }
+
+        private float DepthHalfExtent()
+        {
+            return Mathf.Min(player.rect.width, player.rect.height) * 0.5f + 4f;
         }
 
         private static void ActivateHazard(HazardState hazard)
@@ -283,16 +332,10 @@ namespace Multitask.Gameplay
             {
                 return;
             }
+
             hazard.Graphic.sprite = hazard.ActiveSprite;
             hazard.Graphic.preserveAspect = hazard.ActiveSprite != null;
             hazard.Graphic.color = hazard.ActiveSprite != null ? Color.white : new Color(1f, 0.28f, 0.6f);
-        }
-
-        private static bool IsOverlapping(RectTransform first, RectTransform second, float forgiveness)
-        {
-            Vector2 delta = first.anchoredPosition - second.anchoredPosition;
-            Vector2 threshold = (first.rect.size + second.rect.size) * 0.5f * forgiveness;
-            return Mathf.Abs(delta.x) < threshold.x && Mathf.Abs(delta.y) < threshold.y;
         }
     }
 }

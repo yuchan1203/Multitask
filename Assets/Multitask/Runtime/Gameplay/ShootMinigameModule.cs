@@ -10,6 +10,25 @@ namespace Multitask.Gameplay
 {
     public sealed class ShootMinigameModule : MinigameModuleBase
     {
+        private const float PlayerInputGain = 2f;
+        private const float BeamFireInterval = 0.4f;
+        private const float BeamSpawnOffset = 36f;
+        private const float BeamSpeed = 360f;
+        private const float MeteorSpeed = 60f;
+        private const float MeteorTelegraphSeconds = 0.72f;
+        private const float MeteorSpawnOffset = 12f;
+        private const float PlayerEdgeInset = 0.5f;
+        private const float PlayerMoveHalfExtent = 0.5f;
+        private const float EdgeSafetyPadding = 4f;
+        private const float MeteorTelegraphLead = 69f;
+        /// <summary>Beam/player costume points up; +90° Z aims left, -90° aims right.</summary>
+        private const float BeamUpZDegrees = 0f;
+        private const float BeamLeftZDegrees = 90f;
+        private const float BeamRightZDegrees = -90f;
+        /// <summary>WS meteors travel left→right; sprite faces travel at +90° Z (180° from -90°).</summary>
+        private const float MeteorVerticalZDegrees = BeamLeftZDegrees;
+        private const float PlayerVerticalZDegrees = 90f;
+
         private sealed class MovingObject
         {
             public GameObject Instance;
@@ -19,6 +38,7 @@ namespace Multitask.Gameplay
             public Sprite ActiveSprite;
             public Vector2 ActiveSize;
             public Vector2 ActiveStartPosition;
+            public float ActiveRotationZ;
             public float TelegraphRemaining;
         }
 
@@ -47,6 +67,7 @@ namespace Multitask.Gameplay
         public int ActiveShotCount => shots.Count;
         public int ActiveTargetCount => targets.Count;
         public bool UsesVerticalPlayAxis => verticalControl;
+        public Vector2 PlayerPosition => player == null ? Vector2.zero : player.anchoredPosition;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, GameObject projectilePrefab,
             GameObject enemyPrefab, TMP_Text statusText, Key negative, Key positive, bool vertical, GameAudioService audio,
@@ -65,6 +86,7 @@ namespace Multitask.Gameplay
             normalPlayerSprite = playerImage?.sprite;
             hitPlayerSprite = damagedPlayerSprite;
             warningSprite = targetWarningSprite;
+            ApplyPlayerOrientation();
         }
 
         private void Update()
@@ -79,37 +101,44 @@ namespace Multitask.Gameplay
             if (!IsRunning || playArea == null || player == null) return;
             Rect bounds = playArea.rect;
             Vector2 position = player.anchoredPosition;
-            float lower = verticalControl ? bounds.yMin + player.rect.height * 0.5f : bounds.xMin + player.rect.width * 0.5f;
-            float upper = verticalControl ? bounds.yMax - player.rect.height * 0.5f : bounds.xMax - player.rect.width * 0.5f;
-            float value = movement.Step(verticalControl ? position.y : position.x, horizontalInput, deltaTime, lower, upper);
+            float lower = verticalControl
+                ? bounds.yMin + player.rect.height * PlayerMoveHalfExtent + EdgeSafetyPadding
+                : bounds.xMin + player.rect.width * PlayerMoveHalfExtent + EdgeSafetyPadding;
+            float upper = verticalControl
+                ? bounds.yMax - player.rect.height * PlayerMoveHalfExtent - EdgeSafetyPadding
+                : bounds.xMax - player.rect.width * PlayerMoveHalfExtent - EdgeSafetyPadding;
+            float value = movement.Step(verticalControl ? position.y : position.x, horizontalInput, deltaTime, lower, upper, PlayerInputGain);
             if (verticalControl)
             {
-                position.x = bounds.xMin + player.rect.width * 0.65f;
+                position.x = bounds.xMax - player.rect.width * PlayerEdgeInset - EdgeSafetyPadding;
                 position.y = value;
             }
             else
             {
                 position.x = value;
-                position.y = bounds.yMin + player.rect.height * 0.65f;
+                position.y = bounds.yMin + player.rect.height * PlayerEdgeInset + EdgeSafetyPadding;
             }
             player.anchoredPosition = position;
+            ApplyPlayerOrientation();
 
             shotTimer -= deltaTime;
             targetTimer -= deltaTime;
             if (shotTimer <= 0f)
             {
-                Vector2 direction = verticalControl ? Vector2.right : Vector2.up;
-                Spawn(shotTemplate, shots, player.anchoredPosition + direction * 36f, direction * 360f);
-                shotTimer = 0.1f;
+                Vector2 direction = verticalControl ? Vector2.left : Vector2.up;
+                float beamRotation = verticalControl ? BeamLeftZDegrees : BeamUpZDegrees;
+                Spawn(shotTemplate, shots, player.anchoredPosition + direction * BeamSpawnOffset, direction * BeamSpeed, beamRotation);
+                shotTimer = BeamFireInterval;
                 audioService?.PlayPlayerAction();
             }
             if (targetTimer <= 0f)
             {
                 Vector2 spawn = verticalControl
-                    ? new Vector2(bounds.xMax + 45f, Random.Range(bounds.yMin + 45f, bounds.yMax - 45f))
-                    : new Vector2(Random.Range(bounds.xMin + 45f, bounds.xMax - 45f), bounds.yMax + 45f);
-                Vector2 velocity = verticalControl ? Vector2.left * 60f : Vector2.down * 60f;
-                Spawn(targetTemplate, targets, spawn, velocity, warningSprite, 0.72f);
+                    ? new Vector2(bounds.xMin - MeteorSpawnOffset, Random.Range(bounds.yMin + MeteorSpawnOffset, bounds.yMax - MeteorSpawnOffset))
+                    : new Vector2(Random.Range(bounds.xMin + MeteorSpawnOffset, bounds.xMax - MeteorSpawnOffset), bounds.yMax + MeteorSpawnOffset);
+                Vector2 velocity = verticalControl ? Vector2.right * MeteorSpeed : Vector2.down * MeteorSpeed;
+                float meteorRotation = verticalControl ? MeteorVerticalZDegrees : BeamUpZDegrees;
+                Spawn(targetTemplate, targets, spawn, velocity, meteorRotation, warningSprite, MeteorTelegraphSeconds);
                 targetTimer = Random.Range(2f, 4f);
                 audioService?.PlayTargetObjectSpawn();
             }
@@ -141,7 +170,7 @@ namespace Multitask.Gameplay
                     continue;
                 }
                 bool escaped = verticalControl
-                    ? target.Rect.anchoredPosition.x < bounds.xMin - 30f
+                    ? target.Rect.anchoredPosition.x > bounds.xMax + 30f
                     : target.Rect.anchoredPosition.y < bounds.yMin - 30f;
                 if (escaped)
                 {
@@ -160,23 +189,32 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            shotTimer = 0.1f;
+            shotTimer = BeamFireInterval;
             targetTimer = 2f;
         }
 
         protected override void OnGameStopped() => ReturnAll();
         protected override void OnGameReset() => ResetView();
 
-        private void Spawn(GameObject template, List<MovingObject> list, Vector2 position, Vector2 velocity,
+        private void Spawn(GameObject template, List<MovingObject> list, Vector2 position, Vector2 velocity, float rotationZ,
             Sprite telegraphSprite = null, float telegraphSeconds = 0f)
         {
             if (template == null || Context.Pool == null) return;
             GameObject instance = Context.Pool.Rent(template, playArea);
             RectTransform rect = instance.GetComponent<RectTransform>();
             rect.localScale = Vector3.one;
-            rect.anchoredPosition = telegraphSprite != null && telegraphSeconds > 0f
-                ? position + velocity.normalized * 69f
-                : position;
+            Vector2 telegraphPosition = position;
+            if (telegraphSprite != null && telegraphSeconds > 0f)
+            {
+                Rect bounds = playArea.rect;
+                if (velocity.x > 0f) telegraphPosition.x = bounds.xMin + 24f;
+                else if (velocity.x < 0f) telegraphPosition.x = bounds.xMax - 24f;
+                else if (velocity.y > 0f) telegraphPosition.y = bounds.yMin + 24f;
+                else if (velocity.y < 0f) telegraphPosition.y = bounds.yMax - 24f;
+            }
+
+            rect.anchoredPosition = telegraphSprite != null && telegraphSeconds > 0f ? telegraphPosition : position;
+            rect.localEulerAngles = new Vector3(0f, 0f, rotationZ);
             Image graphic = instance.GetComponent<Image>();
             Sprite activeSprite = graphic?.sprite;
             Vector2 activeSize = rect.sizeDelta;
@@ -199,6 +237,7 @@ namespace Multitask.Gameplay
                 ActiveSprite = activeSprite,
                 ActiveSize = activeSize,
                 ActiveStartPosition = position,
+                ActiveRotationZ = rotationZ,
                 TelegraphRemaining = telegraphSeconds
             });
         }
@@ -218,6 +257,7 @@ namespace Multitask.Gameplay
                     if (item.TelegraphRemaining <= 0f && item.Graphic != null)
                     {
                         item.Rect.anchoredPosition = item.ActiveStartPosition;
+                        item.Rect.localEulerAngles = new Vector3(0f, 0f, item.ActiveRotationZ);
                         item.Graphic.sprite = item.ActiveSprite;
                         item.Graphic.color = Color.white;
                         item.Graphic.preserveAspect = item.ActiveSprite != null;
@@ -244,6 +284,7 @@ namespace Multitask.Gameplay
             MovingObject item = list[index];
             GameObject instance = item.Instance;
             item.Rect.sizeDelta = item.ActiveSize;
+            item.Rect.localEulerAngles = Vector3.zero;
             if (item.Graphic != null)
             {
                 item.Graphic.sprite = item.ActiveSprite;
@@ -266,9 +307,36 @@ namespace Multitask.Gameplay
             movement.Reset();
             destroyedTargets = 0;
             damageFlash = 0f;
-            if (player != null) player.anchoredPosition = Vector2.zero;
+            RefreshPlayerHome();
             RefreshPlayerSprite();
             RefreshStatus();
+        }
+
+        private void RefreshPlayerHome()
+        {
+            if (player == null || playArea == null)
+            {
+                return;
+            }
+
+            Rect bounds = playArea.rect;
+            player.anchoredPosition = verticalControl
+                ? new Vector2(bounds.xMax - player.rect.width * PlayerEdgeInset - EdgeSafetyPadding, 0f)
+                : new Vector2(0f, bounds.yMin + player.rect.height * PlayerEdgeInset + EdgeSafetyPadding);
+            ApplyPlayerOrientation();
+        }
+
+        private void ApplyPlayerOrientation()
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            player.localScale = Vector3.one;
+            player.localRotation = verticalControl
+                ? Quaternion.Euler(0f, 0f, PlayerVerticalZDegrees)
+                : Quaternion.identity;
         }
 
         private void RefreshPlayerSprite()

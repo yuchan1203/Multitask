@@ -10,6 +10,13 @@ namespace Multitask.Gameplay
 {
     public sealed class CatchMinigameModule : MinigameModuleBase
     {
+        private const float SpawnInterval = 3f;
+        private const float ItemSpeed = 157.5f;
+        private const float CatcherInputMultiplier = 2f;
+        private const float MissHoldSeconds = 0.85f;
+        /// <summary>Bowl costume opens upward; +90° Z opens left for side-catch variants.</summary>
+        private const float SideFacingZDegrees = 90f;
+
         private sealed class FallingItem
         {
             public GameObject Instance;
@@ -17,6 +24,7 @@ namespace Multitask.Gameplay
             public Image Graphic;
             public float Speed;
             public float MissFeedbackRemaining;
+            public bool MissResolved;
         }
 
         private readonly List<FallingItem> items = new();
@@ -37,6 +45,7 @@ namespace Multitask.Gameplay
         public int CaughtCount => caught;
         public bool UsesVerticalPlayAxis => verticalControl;
         public int ActiveItemCount => items.Count;
+        public Vector2 CatcherPosition => catcher != null ? catcher.anchoredPosition : Vector2.zero;
 
         public bool TryGetFirstItemPosition(out Vector2 position)
         {
@@ -64,6 +73,7 @@ namespace Multitask.Gameplay
             audioService = audio;
             itemSprites = collectibleSprites == null ? System.Array.Empty<Sprite>() : (Sprite[])collectibleSprites.Clone();
             missSprite = missedSprite;
+            ApplyOrientation();
         }
 
         private void Update()
@@ -77,27 +87,13 @@ namespace Multitask.Gameplay
         {
             if (!IsRunning || playArea == null || catcher == null) return;
             Rect bounds = playArea.rect;
-            Vector2 position = catcher.anchoredPosition;
-            float lower = verticalControl ? bounds.yMin + catcher.rect.height * 0.5f : bounds.xMin + catcher.rect.width * 0.5f;
-            float upper = verticalControl ? bounds.yMax - catcher.rect.height * 0.5f : bounds.xMax - catcher.rect.width * 0.5f;
-            float value = movement.Step(verticalControl ? position.y : position.x, horizontalInput, deltaTime, lower, upper);
-            if (verticalControl)
-            {
-                position.x = bounds.xMin + catcher.rect.width * 0.6f;
-                position.y = value;
-            }
-            else
-            {
-                position.x = value;
-                position.y = bounds.yMin + catcher.rect.height * 0.6f;
-            }
-            catcher.anchoredPosition = position;
+            UpdateCatcher(deltaTime, horizontalInput, bounds);
 
             spawnTimer -= deltaTime;
             if (spawnTimer <= 0f)
             {
                 SpawnItem();
-                spawnTimer = 3f;
+                spawnTimer = SpawnInterval;
             }
 
             for (int index = items.Count - 1; index >= 0; index--)
@@ -112,35 +108,87 @@ namespace Multitask.Gameplay
                     }
                     continue;
                 }
+
                 item.Rect.anchoredPosition += (verticalControl ? Vector2.right : Vector2.down) * (item.Speed * deltaTime);
-                if (UiCollision.Overlaps(catcher, item.Rect, 0.84f))
+
+                if (!item.MissResolved && UiCollision.Overlaps(catcher, item.Rect, 0.84f))
                 {
                     caught++;
                     audioService?.PlayTargetObjectHit();
                     ReturnItem(index);
                     continue;
                 }
-                bool missed = verticalControl
-                    ? item.Rect.anchoredPosition.x > bounds.xMax + 45f
-                    : item.Rect.anchoredPosition.y < bounds.yMin - 45f;
-                if (missed)
+
+                if (!item.MissResolved && HasHitFloor(item.Rect, bounds))
                 {
-                    Context.ApplyDamage(Random.Range(4, 7));
-                    audioService?.PlayTargetObjectPlayerHit();
-                    if (missSprite != null && item.Graphic != null)
-                    {
-                        item.Graphic.sprite = missSprite;
-                        item.Graphic.color = Color.white;
-                        item.Graphic.preserveAspect = true;
-                        item.MissFeedbackRemaining = 0.32f;
-                    }
-                    else
-                    {
-                        ReturnItem(index);
-                    }
+                    ResolveMiss(item, bounds);
                 }
             }
+
             RefreshStatus();
+        }
+
+        private void UpdateCatcher(float deltaTime, float horizontalInput, Rect bounds)
+        {
+            Vector2 position = catcher.anchoredPosition;
+            float moveHalf = MoveAxisHalfExtent();
+            float lower = verticalControl ? bounds.yMin + moveHalf : bounds.xMin + moveHalf;
+            float upper = verticalControl ? bounds.yMax - moveHalf : bounds.xMax - moveHalf;
+            float value = movement.Step(verticalControl ? position.y : position.x, horizontalInput, deltaTime, lower, upper, CatcherInputMultiplier);
+            if (verticalControl)
+            {
+                // Basket sits on the right edge; food travels left → right into the open bowl.
+                position.x = bounds.xMax - DepthHalfExtent();
+                position.y = value;
+            }
+            else
+            {
+                position.x = value;
+                position.y = bounds.yMin + DepthHalfExtent();
+            }
+
+            catcher.anchoredPosition = position;
+        }
+
+        private void ResolveMiss(FallingItem item, Rect bounds)
+        {
+            item.MissResolved = true;
+            Context.ApplyDamage(Random.Range(4, 7));
+            audioService?.PlayTargetObjectPlayerHit();
+
+            Vector2 pos = item.Rect.anchoredPosition;
+            if (verticalControl)
+            {
+                pos.x = bounds.xMax - item.Rect.rect.width * 0.5f;
+            }
+            else
+            {
+                pos.y = bounds.yMin + item.Rect.rect.height * 0.5f;
+            }
+
+            item.Rect.anchoredPosition = pos;
+
+            if (missSprite != null && item.Graphic != null)
+            {
+                item.Graphic.sprite = missSprite;
+                item.Graphic.color = Color.white;
+                item.Graphic.preserveAspect = true;
+                item.MissFeedbackRemaining = MissHoldSeconds;
+            }
+            else
+            {
+                item.MissFeedbackRemaining = 0.05f;
+            }
+        }
+
+        private bool HasHitFloor(RectTransform itemRect, Rect bounds)
+        {
+            if (verticalControl)
+            {
+                return itemRect.anchoredPosition.x >= bounds.xMax - itemRect.rect.width * 0.45f;
+            }
+
+            return itemRect.anchoredPosition.y <= bounds.yMin + itemRect.rect.height * 0.45f;
         }
 
         protected override void OnGameStarted()
@@ -148,6 +196,7 @@ namespace Multitask.Gameplay
             ResetView();
             spawnTimer = 0.4f;
         }
+
         protected override void OnGameStopped() => ReturnAll();
         protected override void OnGameReset() => ResetView();
 
@@ -157,9 +206,11 @@ namespace Multitask.Gameplay
             GameObject instance = Context.Pool.Rent(itemTemplate, playArea);
             RectTransform rect = instance.GetComponent<RectTransform>();
             rect.localScale = Vector3.one * Random.Range(0.85f, 1.15f);
+            rect.localEulerAngles = new Vector3(0f, 0f, verticalControl ? SideFacingZDegrees : 0f);
+            // Spawn just outside the masked play area so food enters through the curtain.
             rect.anchoredPosition = verticalControl
-                ? new Vector2(playArea.rect.xMin - 40f, Random.Range(playArea.rect.yMin + 40f, playArea.rect.yMax - 40f))
-                : new Vector2(Random.Range(playArea.rect.xMin + 40f, playArea.rect.xMax - 40f), playArea.rect.yMax + 40f);
+                ? new Vector2(playArea.rect.xMin - 48f, Random.Range(playArea.rect.yMin + 24f, playArea.rect.yMax - 24f))
+                : new Vector2(Random.Range(playArea.rect.xMin + 24f, playArea.rect.xMax - 24f), playArea.rect.yMax + 48f);
             Image image = instance.GetComponent<Image>();
             if (image != null)
             {
@@ -170,13 +221,29 @@ namespace Multitask.Gameplay
                 image.preserveAspect = image.sprite != null;
                 image.color = image.sprite != null ? Color.white : new Color(0.65f, 1f, 0.35f);
             }
-            items.Add(new FallingItem { Instance = instance, Rect = rect, Graphic = image, Speed = 105f });
+
+            items.Add(new FallingItem
+            {
+                Instance = instance,
+                Rect = rect,
+                Graphic = image,
+                Speed = ItemSpeed,
+                MissFeedbackRemaining = 0f,
+                MissResolved = false
+            });
             audioService?.PlayTargetObjectSpawn();
         }
 
         private void ReturnItem(int index)
         {
-            GameObject instance = items[index].Instance;
+            FallingItem item = items[index];
+            if (item.Rect != null)
+            {
+                item.Rect.localEulerAngles = Vector3.zero;
+                item.Rect.localScale = Vector3.one;
+            }
+
+            GameObject instance = item.Instance;
             items.RemoveAt(index);
             Context.Pool.Return(instance);
         }
@@ -191,8 +258,37 @@ namespace Multitask.Gameplay
             ReturnAll();
             movement.Reset();
             caught = 0;
-            if (catcher != null) catcher.anchoredPosition = Vector2.zero;
+            ApplyOrientation();
+            if (catcher != null && playArea != null)
+            {
+                Rect bounds = playArea.rect;
+                catcher.anchoredPosition = verticalControl
+                    ? new Vector2(bounds.xMax - DepthHalfExtent(), 0f)
+                    : new Vector2(0f, bounds.yMin + DepthHalfExtent());
+            }
+
             RefreshStatus();
+        }
+
+        private void ApplyOrientation()
+        {
+            if (catcher == null) return;
+            catcher.localEulerAngles = new Vector3(0f, 0f, verticalControl ? SideFacingZDegrees : 0f);
+        }
+
+        private float MoveAxisHalfExtent()
+        {
+            // After +90° Z, local width becomes the vertical silhouette for side catch.
+            return verticalControl
+                ? Mathf.Max(catcher.rect.width, catcher.rect.height) * 0.5f
+                : catcher.rect.width * 0.5f;
+        }
+
+        private float DepthHalfExtent()
+        {
+            return verticalControl
+                ? Mathf.Min(catcher.rect.width, catcher.rect.height) * 0.5f + 4f
+                : catcher.rect.height * 0.5f + 4f;
         }
 
         private void RefreshStatus()

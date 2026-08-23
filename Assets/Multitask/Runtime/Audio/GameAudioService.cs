@@ -24,6 +24,7 @@ namespace Multitask.Audio
 
         [Header("Gameplay Effects")]
         [SerializeField] private AudioClip avoidObjectSpawnClip;
+        [SerializeField] private AudioClip jumpRockRollClip;
         [SerializeField] private AudioClip avoidObjectHitClip;
         [SerializeField] private AudioClip targetObjectSpawnClip;
         [SerializeField] private AudioClip targetObjectHitClip;
@@ -59,6 +60,7 @@ namespace Multitask.Audio
         public AudioClip VeryHardMusic => veryHardMusic;
         public AudioClip HiddenMusic => hiddenMusic;
         public AudioClip AvoidObjectSpawnClip => avoidObjectSpawnClip;
+        public AudioClip JumpRockRollClip => jumpRockRollClip;
         public AudioClip AvoidObjectHitClip => avoidObjectHitClip;
         public AudioClip TargetObjectSpawnClip => targetObjectSpawnClip;
         public AudioClip TargetObjectHitClip => targetObjectHitClip;
@@ -81,7 +83,7 @@ namespace Multitask.Audio
         public int AssignedMusicCount => CountAssigned(
             mainMusic, veryEasyMusic, easyMusic, normalMusic, hardMusic, veryHardMusic, hiddenMusic);
         public int AssignedEffectCount => CountAssigned(
-            avoidObjectSpawnClip, avoidObjectHitClip, targetObjectSpawnClip, targetObjectHitClip,
+            avoidObjectSpawnClip, jumpRockRollClip, avoidObjectHitClip, targetObjectSpawnClip, targetObjectHitClip,
             targetObjectPlayerHitClip, missionSuccessClip, stageClearClip, stageFailClip,
             catalogPageClip, screenTransitionClip, buttonClickClip, playerActionClip);
 
@@ -158,6 +160,7 @@ namespace Multitask.Audio
         }
 
         public void PlayAvoidObjectSpawn() => PlayEffect(avoidObjectSpawnClip, 0.34f);
+        public void PlayJumpRockRoll() => PlayEffect(jumpRockRollClip, 0.42f);
         public void PlayAvoidObjectHit() => PlayEffect(avoidObjectHitClip, 0.48f);
         public void PlayTargetObjectSpawn() => PlayEffect(targetObjectSpawnClip, 0.42f);
         public void PlayTargetObjectHit() => PlayEffect(targetObjectHitClip, 0.75f);

@@ -201,7 +201,7 @@ namespace Multitask.Gameplay
         {
             if (playArea != null && player != null)
             {
-                player.anchoredPosition = new Vector2(playArea.rect.xMin + Mathf.Max(72f, player.rect.width), motion.Position);
+                player.anchoredPosition = new Vector2(playArea.rect.xMin + Mathf.Max(player.rect.width * 0.5f + 4f, 16f), motion.Position);
                 player.localRotation = Quaternion.Euler(0f, 0f, Mathf.Clamp(motion.Velocity * 0.045f, -18f, 18f));
             }
         }

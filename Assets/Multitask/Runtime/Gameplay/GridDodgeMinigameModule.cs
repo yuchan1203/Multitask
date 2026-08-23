@@ -9,6 +9,15 @@ namespace Multitask.Gameplay
 {
     public sealed class GridDodgeMinigameModule : MinigameModuleBase
     {
+        /// <summary>Grid cell centers from grid-background.svg viewBox width 280.</summary>
+        private static readonly float[] CellCenterFractions = { 28f / 280f, 84f / 280f, 140f / 280f, 196f / 280f, 252f / 280f };
+        private const float DefaultGridSpan = 224f;
+        private const float HazardSpeed = 60f;
+        // Hazard SVG points up; Unity Z is CCW. These face the travel direction.
+        private const float ArrowUpZDegrees = 0f;
+        private const float ArrowDownZDegrees = 180f;
+        private const float ArrowRightZDegrees = 270f;
+        private const float ArrowLeftZDegrees = 90f;
         private sealed class HazardState
         {
             public GameObject Instance;
@@ -21,6 +30,7 @@ namespace Multitask.Gameplay
         private RectTransform playArea;
         private RectTransform player;
         private Image playerImage;
+        private Image backgroundImage;
         private GameObject hazardTemplate;
         private GameAudioService audioService;
         private Key leftKey = Key.LeftArrow;
@@ -35,11 +45,12 @@ namespace Multitask.Gameplay
         public int ActiveHazardCount => hazards.Count;
 
         public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
-            Key left, Key right, Key down, Key up, GameAudioService audio)
+            Key left, Key right, Key down, Key up, GameAudioService audio, Image backgroundGraphic = null)
         {
             playArea = area;
             player = playerRect;
             playerImage = graphic;
+            backgroundImage = backgroundGraphic;
             hazardTemplate = obstaclePrefab;
             leftKey = left;
             rightKey = right;
@@ -51,7 +62,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (!IsRunning)
+            if (!IsRunning || Context?.Input == null)
             {
                 return;
             }
@@ -143,38 +154,64 @@ namespace Multitask.Gameplay
             Rect bounds = playArea.rect;
             int side = Random.Range(0, 4);
             int cell = Random.Range(GridMovementModel.MinimumCell, GridMovementModel.MaximumCell + 1);
-            float speed = 30f;
+            float speed = HazardSpeed;
             Vector2 position;
             Vector2 velocity;
+            float rotationZ;
             if (side < 2)
             {
                 position = new Vector2(side == 0 ? bounds.xMin - 40f : bounds.xMax + 40f, CellY(cell));
                 velocity = new Vector2(side == 0 ? speed : -speed, 0f);
+                rotationZ = side == 0 ? ArrowRightZDegrees : ArrowLeftZDegrees;
             }
             else
             {
                 position = new Vector2(CellX(cell), side == 2 ? bounds.yMin - 40f : bounds.yMax + 40f);
                 velocity = new Vector2(0f, side == 2 ? speed : -speed);
+                rotationZ = side == 2 ? ArrowUpZDegrees : ArrowDownZDegrees;
             }
 
             GameObject instance = Context.Pool.Rent(hazardTemplate, playArea);
             RectTransform rect = instance.GetComponent<RectTransform>();
             rect.localScale = Vector3.one;
             rect.anchoredPosition = position;
+            rect.localEulerAngles = new Vector3(0f, 0f, rotationZ);
+            Image hazardGraphic = instance.GetComponent<Image>();
+            if (hazardGraphic != null)
+            {
+                hazardGraphic.preserveAspect = hazardGraphic.sprite != null;
+                hazardGraphic.color = hazardGraphic.sprite != null ? Color.white : hazardGraphic.color;
+            }
+
             hazards.Add(new HazardState { Instance = instance, Rect = rect, Velocity = velocity });
             audioService?.PlayAvoidObjectSpawn();
         }
 
         private float CellX(int cell)
         {
-            return Mathf.Lerp(playArea.rect.xMin + 42f, playArea.rect.xMax - 42f,
-                (cell - GridMovementModel.MinimumCell) / (float)(GridMovementModel.MaximumCell - GridMovementModel.MinimumCell));
+            return CellAxis(cell);
         }
 
         private float CellY(int cell)
         {
-            return Mathf.Lerp(playArea.rect.yMin + 42f, playArea.rect.yMax - 42f,
-                (cell - GridMovementModel.MinimumCell) / (float)(GridMovementModel.MaximumCell - GridMovementModel.MinimumCell));
+            return CellAxis(cell);
+        }
+
+        private float CellAxis(int cell)
+        {
+            int clamped = Mathf.Clamp(cell - GridMovementModel.MinimumCell, 0, CellCenterFractions.Length - 1);
+            float fraction = CellCenterFractions[clamped];
+            return (fraction - 0.5f) * GridSpan();
+        }
+
+        private float GridSpan()
+        {
+            if (backgroundImage != null)
+            {
+                return backgroundImage.rectTransform.rect.width;
+            }
+
+            return DefaultGridSpan;
         }
 
         private void RefreshPlayerPosition()
@@ -187,7 +224,13 @@ namespace Multitask.Gameplay
 
         private void ReturnHazard(int index)
         {
-            GameObject instance = hazards[index].Instance;
+            HazardState hazard = hazards[index];
+            if (hazard.Rect != null)
+            {
+                hazard.Rect.localEulerAngles = Vector3.zero;
+            }
+
+            GameObject instance = hazard.Instance;
             hazards.RemoveAt(index);
             Context.Pool.Return(instance);
         }

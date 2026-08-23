@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Multitask.Audio;
 using Multitask.Minigames;
+using Multitask.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,7 +24,7 @@ namespace Multitask.Gameplay
 
         private RectTransform playArea;
         private RectTransform button;
-        private Image gaugeFill;
+        private MaskedFillBar gaugeBar;
         private TMP_Text status;
         private GameObject confettiTemplate;
         private GameAudioService audioService;
@@ -35,7 +36,7 @@ namespace Multitask.Gameplay
         public void ConfigureView(
             RectTransform area,
             RectTransform buttonRect,
-            Image fill,
+            MaskedFillBar fillBar,
             TMP_Text statusText,
             GameObject particlePrefab,
             Key inputKey,
@@ -43,7 +44,7 @@ namespace Multitask.Gameplay
         {
             playArea = area;
             button = buttonRect;
-            gaugeFill = fill;
+            gaugeBar = fillBar;
             status = statusText;
             confettiTemplate = particlePrefab;
             actionKey = inputKey;
@@ -175,10 +176,10 @@ namespace Multitask.Gameplay
 
         private void RefreshView(bool depleted = false)
         {
-            if (gaugeFill != null)
+            if (gaugeBar != null)
             {
-                gaugeFill.fillAmount = gauge.Normalized;
-                gaugeFill.color = Color.HSVToRGB(Mathf.Lerp(0f, 0.58f, gauge.Normalized), 0.72f, 1f);
+                gaugeBar.SetNormalized(gauge.Normalized);
+                gaugeBar.Color = Color.HSVToRGB(Mathf.Lerp(0f, 0.58f, gauge.Normalized), 0.72f, 1f);
             }
             if (status != null)
             {

@@ -11,9 +11,14 @@ namespace Multitask.Gameplay
     {
         private const float ChargeInterval = 0.2f;
         private const int MaximumCharge = 4;
-        private const float ArrowSpeed = 420f;
-        private const float TargetFallSpeed = 30f;
-        private const float TargetRespawnSeconds = 10f;
+        private const float ArrowSpeed = 630f;
+        private const float TargetFallSpeed = 36f;
+        private const float TargetRespawnSeconds = 10f / 1.5f;
+        private const float TargetInsetFromLeft = 16f;
+        private const float TargetColumnTMid = 0.45f;
+        private const float TargetColumnTNear = 0.85f;
+        /// <summary>Scratch bow/arrow costumes point up; +90° Z aims them left.</summary>
+        private const float LeftFacingZDegrees = 90f;
 
         private Image bow;
         private RectTransform playArea;
@@ -29,12 +34,25 @@ namespace Multitask.Gameplay
         private int hits;
         private bool actionWasHeld;
         private bool arrowFlying;
+        private bool targetDescending = true;
         private float targetRespawnRemaining;
         private Sprite[] bowSprites = System.Array.Empty<Sprite>();
 
         public int ChargeLevel => chargeLevel;
         public int HitCount => hits;
         public bool ArrowFlying => arrowFlying;
+        public bool ArrowRestingOnBow => arrow != null && arrow.gameObject.activeSelf && !arrowFlying;
+        public Vector2 BowPosition => bow != null ? bow.rectTransform.anchoredPosition : Vector2.zero;
+        public Vector2 TargetPosition => target != null ? target.anchoredPosition : Vector2.zero;
+
+        public void SetTargetDescendingForTest(bool descending)
+        {
+            targetDescending = descending;
+            if (target != null)
+            {
+                target.localScale = new Vector3(1f, descending ? 1f : -1f, 1f);
+            }
+        }
 
         public void ConfigureView(Image bowGraphic, RectTransform area, RectTransform targetRect, RectTransform arrowRect,
             Image targetGraphic, TMP_Text statusText, Key key, GameAudioService audio, Sprite[] chargeSprites = null)
@@ -48,6 +66,7 @@ namespace Multitask.Gameplay
             actionKey = key;
             audioService = audio;
             bowSprites = chargeSprites == null ? System.Array.Empty<Sprite>() : (Sprite[])chargeSprites.Clone();
+            ApplyStaticLayout();
         }
 
         private void Update()
@@ -95,6 +114,11 @@ namespace Multitask.Gameplay
             }
 
             actionWasHeld = held;
+            if (!arrowFlying)
+            {
+                PlaceArrowOnBow();
+            }
+
             RefreshView();
         }
 
@@ -109,6 +133,49 @@ namespace Multitask.Gameplay
             if (target != null) target.gameObject.SetActive(false);
         }
         protected override void OnGameReset() => ResetView();
+
+        private void ApplyStaticLayout()
+        {
+            if (playArea == null || bow == null)
+            {
+                return;
+            }
+
+            Rect area = playArea.rect;
+            bow.rectTransform.anchoredPosition = new Vector2(area.xMax - BowHalfExtent(), 0f);
+            FaceLeft(bow.rectTransform);
+            if (arrow != null)
+            {
+                FaceLeft(arrow);
+                arrow.SetAsLastSibling();
+            }
+            if (target != null)
+            {
+                target.SetAsFirstSibling();
+            }
+        }
+
+        private static void FaceLeft(RectTransform rect)
+        {
+            if (rect == null)
+            {
+                return;
+            }
+
+            rect.localRotation = Quaternion.Euler(0f, 0f, LeftFacingZDegrees);
+            rect.localScale = Vector3.one;
+        }
+
+        private float BowHalfExtent()
+        {
+            if (bow == null)
+            {
+                return 68f;
+            }
+
+            Rect bowRect = bow.rectTransform.rect;
+            return Mathf.Max(bowRect.width, bowRect.height) * 0.5f + 4f;
+        }
 
         private void UpdateTarget(float deltaTime)
         {
@@ -127,10 +194,17 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            target.anchoredPosition += Vector2.down * (TargetFallSpeed * deltaTime);
-            if (target.anchoredPosition.y < playArea.rect.yMin - target.rect.height)
+            Vector2 targetVelocity = targetDescending ? Vector2.down : Vector2.up;
+            target.anchoredPosition += targetVelocity * (TargetFallSpeed * deltaTime);
+            if (targetDescending && target.anchoredPosition.y < playArea.rect.yMin - target.rect.height)
             {
-                Context.ApplyDamage(Random.Range(9, 12));
+                Context.ApplyDamage(Random.Range(14, 17));
+                audioService?.PlayTargetObjectPlayerHit();
+                HideTarget();
+            }
+            else if (!targetDescending && target.anchoredPosition.y > playArea.rect.yMax + target.rect.height)
+            {
+                Context.ApplyDamage(Random.Range(14, 17));
                 audioService?.PlayTargetObjectPlayerHit();
                 HideTarget();
             }
@@ -143,22 +217,50 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            arrow.anchoredPosition += Vector2.right * (ArrowSpeed * deltaTime);
-            if (target != null && target.gameObject.activeSelf && UiCollision.Overlaps(arrow, target, 0.72f))
+            float travel = ArrowSpeed * deltaTime;
+            const int substeps = 4;
+            float step = travel / substeps;
+            for (int index = 0; index < substeps; index++)
             {
-                hits++;
-                audioService?.PlayTargetObjectHit();
-                HideTarget();
-                HideArrow();
-                return;
+                arrow.anchoredPosition += Vector2.left * step;
+                if (target != null && target.gameObject.activeSelf && ArrowTipHitsTarget())
+                {
+                    hits++;
+                    audioService?.PlayTargetObjectHit();
+                    HideTarget();
+                    RestArrowOnBow();
+                    return;
+                }
             }
 
-            if (arrow.anchoredPosition.x > playArea.rect.xMax + arrow.rect.width)
+            if (arrow.anchoredPosition.x < playArea.rect.xMin - ArrowTravelExtent(arrow))
             {
                 Context.ApplyDamage(Random.Range(4, 7));
                 audioService?.PlayTargetObjectPlayerHit();
-                HideArrow();
+                RestArrowOnBow();
             }
+        }
+
+        private bool ArrowTipHitsTarget()
+        {
+            if (arrow == null || target == null)
+            {
+                return false;
+            }
+
+            float halfLength = ArrowTravelExtent(arrow) * 0.5f;
+            Vector2 tip = arrow.anchoredPosition + Vector2.left * halfLength;
+            Vector2 delta = tip - target.anchoredPosition;
+            Vector2 targetHalf = Vector2.Scale(
+                target.rect.size,
+                new Vector2(Mathf.Abs(target.localScale.x), Mathf.Abs(target.localScale.y))) * 0.5f * 0.85f;
+            return Mathf.Abs(delta.x) < targetHalf.x && Mathf.Abs(delta.y) < targetHalf.y;
+        }
+
+        private static float ArrowTravelExtent(RectTransform arrowRect)
+        {
+            // Costumes are vertical; after 90° the long axis is the visual flight length.
+            return Mathf.Max(arrowRect.rect.width, arrowRect.rect.height);
         }
 
         private void FireArrow()
@@ -168,8 +270,7 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            arrow.anchoredPosition = bow.rectTransform.anchoredPosition + new Vector2(bow.rectTransform.rect.width * 0.45f, 0f);
-            arrow.localRotation = Quaternion.identity;
+            PlaceArrowOnBow();
             arrow.gameObject.SetActive(true);
             arrowFlying = true;
             cooldown = 1f;
@@ -185,8 +286,22 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            target.anchoredPosition = new Vector2(playArea.rect.xMax - target.rect.width, playArea.rect.yMax + target.rect.height * 0.5f);
-            target.localScale = Vector3.one;
+            Rect area = playArea.rect;
+            float left = area.xMin + TargetInsetFromLeft;
+            float right = area.xMax - BowHalfExtent() - 80f;
+            float t = Random.Range(0, 3) switch
+            {
+                1 => TargetColumnTMid,
+                2 => TargetColumnTNear,
+                _ => 0.08f
+            };
+            float x = Mathf.Lerp(left, Mathf.Max(left, right), t);
+            targetDescending = Random.value < 0.5f;
+            float y = targetDescending
+                ? area.yMax + target.rect.height * 0.45f
+                : area.yMin - target.rect.height * 0.45f;
+            target.anchoredPosition = new Vector2(x, y);
+            target.localScale = new Vector3(1f, targetDescending ? 1f : -1f, 1f);
             target.gameObject.SetActive(true);
             targetRespawnRemaining = 0f;
             audioService?.PlayTargetObjectSpawn();
@@ -201,13 +316,26 @@ namespace Multitask.Gameplay
             targetRespawnRemaining = TargetRespawnSeconds;
         }
 
-        private void HideArrow()
+        private void RestArrowOnBow()
         {
             arrowFlying = false;
+            PlaceArrowOnBow();
             if (arrow != null)
             {
-                arrow.gameObject.SetActive(false);
+                arrow.gameObject.SetActive(true);
             }
+        }
+
+        private void PlaceArrowOnBow()
+        {
+            if (arrow == null || bow == null)
+            {
+                return;
+            }
+
+            FaceLeft(arrow);
+            float bowReach = Mathf.Max(bow.rectTransform.rect.width, bow.rectTransform.rect.height) * 0.2f;
+            arrow.anchoredPosition = bow.rectTransform.anchoredPosition + new Vector2(-bowReach, 0f);
         }
 
         private void ResetView()
@@ -218,7 +346,8 @@ namespace Multitask.Gameplay
             hits = 0;
             actionWasHeld = false;
             targetRespawnRemaining = 0f;
-            HideArrow();
+            ApplyStaticLayout();
+            RestArrowOnBow();
             if (target != null)
             {
                 target.gameObject.SetActive(false);
@@ -238,15 +367,13 @@ namespace Multitask.Gameplay
                     bow.color = Color.white;
                     bow.preserveAspect = true;
                 }
-                bow.rectTransform.localScale = Vector3.one;
-            }
-            if (status != null)
-            {
-                status.text = arrowFlying ? "화살 비행" : chargeLevel > 0 ? $"활 충전 {chargeLevel}/4" : $"명중 {hits}";
+                FaceLeft(bow.rectTransform);
             }
             if (targetImage != null)
             {
-                targetImage.color = Color.white;
+                targetImage.sprite = null;
+                targetImage.color = new Color(0.28f, 0.92f, 0.42f, 1f);
+                targetImage.preserveAspect = false;
             }
         }
     }

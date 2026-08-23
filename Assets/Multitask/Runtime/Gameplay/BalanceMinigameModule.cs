@@ -36,7 +36,8 @@ namespace Multitask.Gameplay
         private void Update()
         {
             if (!IsRunning || playArea == null) return;
-            float input = (Context.Input.IsKeyHeld(rightKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(leftKey) ? 1f : 0f);
+            // Left key → positive Z (CCW) → left side down; right key → negative Z → right side down.
+            float input = (Context.Input.IsKeyHeld(leftKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(rightKey) ? 1f : 0f);
             TickGame(Time.deltaTime, input);
         }
 
@@ -52,6 +53,7 @@ namespace Multitask.Gameplay
                 audioService?.PlayAvoidObjectHit();
                 hitCooldown = 0.65f;
                 motion.Reset();
+                motion.AssignRandomIdleDriftIfFlat();
                 RefreshView();
             }
         }
@@ -62,20 +64,31 @@ namespace Multitask.Gameplay
         private void ResetView()
         {
             motion.Reset();
+            motion.AssignRandomIdleDriftIfFlat();
             hitCooldown = 0f;
             RefreshView();
         }
 
         private void RefreshView()
         {
-            if (bar != null) bar.localRotation = Quaternion.Euler(0f, 0f, motion.Angle);
+            if (bar != null)
+            {
+                bar.localRotation = Quaternion.Euler(0f, 0f, motion.Angle);
+            }
             if (ball != null)
             {
+                // Play-area space — matches BalanceMotionModel surface math.
                 ball.anchoredPosition = motion.BallPosition;
+                if (bar != null)
+                {
+                    ball.SetAsLastSibling();
+                }
             }
             if (status != null)
             {
-                status.text = $"균형 | {Mathf.RoundToInt(motion.Angle)}도";
+                status.text = motion.IsOnBar
+                    ? $"균형 | {Mathf.RoundToInt(motion.Angle)}도"
+                    : "공 낙하!";
             }
         }
     }

@@ -9,11 +9,17 @@ namespace Multitask.Gameplay
 {
     public sealed class JumpMinigameModule : MinigameModuleBase
     {
+        private const float ObstacleSpeed = 144f;
+        private const float PlayerHomeScaleX = -1f;
+        private const float PlayerAirLeanZ = -8f;
+
+        public const float DefaultObstacleSpeed = ObstacleSpeed;
         private sealed class ObstacleState
         {
             public GameObject Instance;
             public RectTransform Rect;
             public float Speed;
+            public float RollAngle;
         }
 
         private readonly List<ObstacleState> obstacles = new();
@@ -33,6 +39,26 @@ namespace Multitask.Gameplay
         public bool IsGrounded => motion.IsGrounded;
         public int ActiveObstacleCount => obstacles.Count;
 
+        public void SpawnObstacleForTest()
+        {
+            if (Context == null)
+            {
+                throw new System.InvalidOperationException("Jump module must be initialized before spawning test obstacles.");
+            }
+
+            if (Context.Pool == null)
+            {
+                throw new System.InvalidOperationException("Jump module requires a PoolService in its MinigameContext.");
+            }
+
+            if (obstacleTemplate == null)
+            {
+                throw new System.InvalidOperationException("Jump obstacle template is not configured.");
+            }
+
+            SpawnObstacle();
+        }
+
         public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
             Key actionKey, GameAudioService audio, Sprite damagedPlayerSprite = null)
         {
@@ -49,7 +75,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (IsRunning)
+            if (IsRunning && Context?.Input != null)
             {
                 TickGame(Time.deltaTime, Context.Input.WasKeyPressedThisFrame(jumpKey));
             }
@@ -80,7 +106,9 @@ namespace Multitask.Gameplay
             for (int index = obstacles.Count - 1; index >= 0; index--)
             {
                 ObstacleState obstacle = obstacles[index];
-                obstacle.Rect.anchoredPosition += Vector2.left * (obstacle.Speed * deltaTime);
+                float deltaX = obstacle.Speed * deltaTime;
+                obstacle.Rect.anchoredPosition += Vector2.right * deltaX;
+                ApplyRollingRotation(obstacle, deltaX);
                 if (UiCollision.Overlaps(player, obstacle.Rect, 0.78f))
                 {
                     Context.ApplyDamage(Random.Range(4, 7));
@@ -90,7 +118,7 @@ namespace Multitask.Gameplay
                     continue;
                 }
 
-                if (obstacle.Rect.anchoredPosition.x < playArea.rect.xMin - 80f)
+                if (obstacle.Rect.anchoredPosition.x > playArea.rect.xMax + 80f)
                 {
                     ReturnObstacle(index);
                 }
@@ -108,7 +136,8 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 4f;
+            spawnTimer = Random.Range(4f, 6f);
+            SpawnObstacle();
         }
 
         protected override void OnGameStopped()
@@ -131,29 +160,59 @@ namespace Multitask.Gameplay
             GameObject instance = Context.Pool.Rent(obstacleTemplate, playArea);
             RectTransform rect = instance.GetComponent<RectTransform>();
             rect.localScale = Vector3.one * Random.Range(0.85f, 1.2f);
-            rect.anchoredPosition = new Vector2(playArea.rect.xMax + 50f, GroundY(rect));
-            obstacles.Add(new ObstacleState { Instance = instance, Rect = rect, Speed = 120f });
-            audioService?.PlayAvoidObjectSpawn();
+            rect.localRotation = Quaternion.identity;
+            rect.anchoredPosition = new Vector2(playArea.rect.xMin - 50f, GroundY(rect));
+            obstacles.Add(new ObstacleState { Instance = instance, Rect = rect, Speed = ObstacleSpeed, RollAngle = 0f });
+            audioService?.PlayJumpRockRoll();
+        }
+
+        private static void ApplyRollingRotation(ObstacleState obstacle, float deltaX)
+        {
+            if (obstacle?.Rect == null || deltaX <= 0f)
+            {
+                return;
+            }
+
+            float radius = Mathf.Max(8f, obstacle.Rect.rect.height * Mathf.Abs(obstacle.Rect.localScale.y) * 0.5f);
+            obstacle.RollAngle -= (deltaX / radius) * Mathf.Rad2Deg;
+            obstacle.Rect.localRotation = Quaternion.Euler(0f, 0f, obstacle.RollAngle);
         }
 
         private float GroundY(RectTransform rect)
         {
-            return playArea.rect.yMin + rect.rect.height * Mathf.Abs(rect.localScale.y) * 0.5f + 12f;
+            return playArea.rect.yMin + rect.rect.height * Mathf.Abs(rect.localScale.y) * 0.5f + 4f;
         }
 
         private void RefreshPlayerPosition()
         {
             if (playArea != null && player != null)
             {
-                float baseY = playArea.rect.yMin + player.rect.height * 0.5f + 12f;
-                player.anchoredPosition = new Vector2(playArea.rect.xMin + Mathf.Max(86f, player.rect.width), baseY + motion.Height);
-                player.localRotation = Quaternion.Euler(0f, 0f, motion.IsGrounded ? 0f : -8f);
+                float baseY = playArea.rect.yMin + player.rect.height * 0.5f + 4f;
+                player.anchoredPosition = new Vector2(0f, baseY + motion.Height);
+                ApplyPlayerFacing();
             }
+        }
+
+        private void ApplyPlayerFacing()
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            player.localScale = new Vector3(PlayerHomeScaleX, 1f, 1f);
+            player.localRotation = Quaternion.Euler(0f, 0f, motion.IsGrounded ? 0f : PlayerAirLeanZ);
         }
 
         private void ReturnObstacle(int index)
         {
-            GameObject instance = obstacles[index].Instance;
+            ObstacleState obstacle = obstacles[index];
+            if (obstacle.Rect != null)
+            {
+                obstacle.Rect.localRotation = Quaternion.identity;
+            }
+
+            GameObject instance = obstacle.Instance;
             obstacles.RemoveAt(index);
             Context.Pool.Return(instance);
         }

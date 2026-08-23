@@ -98,14 +98,34 @@ namespace Multitask.Gameplay
 
     public sealed class JumpMotionModel
     {
-        private const float FrameDuration = 1f / 30f;
+        private const float FrameDuration = 1.2f / 28f;
         private static readonly float[] FrameDisplacements =
         {
-            18f, 18f, 9f, 9f, 9f, 9f, 1f, 1f, 1f, 1f, 1f, 1f,
-            -1f, -1f, -1f, -1f, -1f, -1f, -9f, -9f, -9f, -9f, -18f, -18f
+            33f, 33f, 16.5f, 16.5f, 16.5f, 16.5f,
+            3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f,
+            -3f, -3f, -3f, -3f, -3f, -3f, -3f, -3f,
+            -16.5f, -16.5f, -16.5f, -16.5f, -33f, -33f
         };
         private float accumulator;
         private int frameIndex = FrameDisplacements.Length;
+
+        public float PeakHeight
+        {
+            get
+            {
+                float peak = 0f;
+                float height = 0f;
+                for (int index = 0; index < FrameDisplacements.Length; index++)
+                {
+                    height += FrameDisplacements[index];
+                    peak = Mathf.Max(peak, height);
+                }
+
+                return peak;
+            }
+        }
+
+        public float AirtimeSeconds => FrameDisplacements.Length * FrameDuration;
 
         public float Height { get; private set; }
         public bool IsGrounded => frameIndex >= FrameDisplacements.Length;

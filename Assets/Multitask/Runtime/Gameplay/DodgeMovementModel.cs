@@ -9,7 +9,7 @@ namespace Multitask.Gameplay
 
         public float Velocity { get; private set; }
 
-        public float Step(float position, float input, float deltaTime, float minimum, float maximum)
+        public float Step(float position, float input, float deltaTime, float minimum, float maximum, float inputGain = 1f)
         {
             if (deltaTime <= 0f)
             {
@@ -17,7 +17,7 @@ namespace Multitask.Gameplay
             }
 
             accumulator += deltaTime;
-            float normalizedInput = Mathf.Clamp(input, -1f, 1f);
+            float normalizedInput = Mathf.Clamp(input, -1f, 1f) * Mathf.Max(0f, inputGain);
             while (accumulator >= FrameDuration)
             {
                 accumulator -= FrameDuration;
