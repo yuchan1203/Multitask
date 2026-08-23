@@ -29,13 +29,18 @@ namespace Multitask.UI
         public Button UnlockSubmitButton { get; internal set; }
         public Button UnlockCancelButton { get; internal set; }
         public Image HealthFill { get; internal set; }
+        public MaskedFillBar HealthBar { get; internal set; }
         public TMP_Text HealthText { get; internal set; }
         public TMP_Text TimerText { get; internal set; }
         public TMP_Text PhaseText { get; internal set; }
         public TMP_Text InstructionText { get; internal set; }
         public TMP_Text InstructionKeyText { get; internal set; }
         public GameObject InstructionOverlay { get; internal set; }
+        public GameObject[] SlotCovers { get; internal set; }
         public RectTransform[] SlotAreas { get; internal set; }
+        public Image[] SlotPanels { get; internal set; }
+        public SlotPanelFlash[] SlotFlashes { get; internal set; }
+        public Color[] SlotBaseColors { get; internal set; }
         public TMP_Text[] SlotTitles { get; internal set; }
         public TMP_Text ResultTitle { get; internal set; }
         public TMP_Text ResultSummary { get; internal set; }
@@ -61,9 +66,10 @@ namespace Multitask.UI
 
     internal static class M3UiFactory
     {
-        internal static readonly Color Background = Hex(0x0B1020FF);
+        internal static readonly Color Background = Hex(0x000000FF);
         internal static readonly Color Panel = Hex(0x151D34FF);
         internal static readonly Color PanelLight = Hex(0x202B49FF);
+        internal static readonly Color ButtonSecondary = Hex(0x3A4D78FF);
         internal static readonly Color Cyan = Hex(0x58E1FFFF);
         internal static readonly Color Magenta = Hex(0xFF4FA3FF);
         internal static readonly Color Lime = Hex(0xA7F432FF);
@@ -73,6 +79,27 @@ namespace Multitask.UI
         private const float ButtonCornerRadius = 18f;
         private const float CardCornerRadius = 26f;
         private const float CompactCornerRadius = 14f;
+
+        private static Sprite uiWhiteSprite;
+
+        public static Sprite GetUiWhiteSprite()
+        {
+            if (uiWhiteSprite == null)
+            {
+                Texture2D texture = Texture2D.whiteTexture;
+                uiWhiteSprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100f);
+            }
+
+            return uiWhiteSprite;
+        }
+
+        public static RectTransform CreateStretchRect(string name, Transform parent)
+        {
+            RectTransform rect = CreateRect(name, parent, Vector2.zero, Vector2.one);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return rect;
+        }
 
         public static M3UiView Create(Transform owner, string milestoneLabel = "ORIGINAL PRESERVATION PORT", int implementedFamilyCount = 11, bool phase2Mode = true)
         {
@@ -88,7 +115,7 @@ namespace Multitask.UI
                 new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.61f), Cyan);
             CreateText("Subtitle", view.IntroScreen.transform, $"CLASSIC REMAKE  |  {milestoneLabel}", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), Muted);
-            view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | RIGHT SHIFT로 시작", 26,
+            view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | RIGHT SHIFT | SPACE로 시작", 26,
                 new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
 
             view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas);
@@ -99,9 +126,9 @@ namespace Multitask.UI
             view.StartButton = CreateButton("StartButton", view.MainMenuScreen.transform, "게임 시작", 38,
                 new Vector2(0.35f, 0.42f), new Vector2(0.65f, 0.54f), Cyan);
             view.CatalogButton = CreateButton("CatalogButton", view.MainMenuScreen.transform, "게임 도감", 30,
-                new Vector2(0.39f, phase2Mode ? 0.29f : 0.27f), new Vector2(0.61f, phase2Mode ? 0.39f : 0.37f), PanelLight);
+                new Vector2(0.39f, phase2Mode ? 0.29f : 0.27f), new Vector2(0.61f, phase2Mode ? 0.39f : 0.37f), ButtonSecondary);
             view.SettingsButton = CreateButton("SettingsButton", view.MainMenuScreen.transform, "설정", 26,
-                new Vector2(0.41f, 0.17f), new Vector2(0.59f, 0.25f), PanelLight);
+                new Vector2(0.41f, 0.17f), new Vector2(0.59f, 0.25f), ButtonSecondary);
             view.SettingsButton.gameObject.SetActive(phase2Mode);
             CreateText("MenuHint", view.MainMenuScreen.transform, "난이도를 고른 뒤 게임별 표시 조작키를 사용하세요", 24, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.18f, 0.055f), new Vector2(0.82f, 0.135f), Muted);
@@ -110,7 +137,7 @@ namespace Multitask.UI
             CreateText("DifficultyTitle", view.DifficultyScreen.transform, "난이도 선택", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.25f, 0.83f), new Vector2(0.75f, 0.95f), Color.white);
             view.DifficultyBackButton = CreateButton("DifficultyBack", view.DifficultyScreen.transform, "뒤로", 24,
-                new Vector2(0.03f, 0.88f), new Vector2(0.15f, 0.95f), PanelLight);
+                new Vector2(0.03f, 0.88f), new Vector2(0.15f, 0.95f), ButtonSecondary);
             view.DifficultyButtons = new Button[6];
             for (int index = 0; index < view.DifficultyButtons.Length; index++)
             {
@@ -143,38 +170,61 @@ namespace Multitask.UI
             view.UnlockSubmitButton = CreateButton("UnlockSubmit", view.UnlockPanel.transform, "확인", 22,
                 new Vector2(0.2f, 0.09f), new Vector2(0.47f, 0.25f), Cyan);
             view.UnlockCancelButton = CreateButton("UnlockCancel", view.UnlockPanel.transform, "취소", 22,
-                new Vector2(0.53f, 0.09f), new Vector2(0.8f, 0.25f), PanelLight);
+                new Vector2(0.53f, 0.09f), new Vector2(0.8f, 0.25f), ButtonSecondary);
 
             view.SessionScreen = CreateScreen("SessionScreen", canvas);
-            GameObject header = CreatePanel("HudHeader", view.SessionScreen.transform, new Vector2(0f, 0.88f), Vector2.one, Hex(0x10172AFF));
-            view.PhaseText = CreateText("Phase", header.transform, "게임 1/4 준비", 27, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Vector2(0.025f, 0.15f), new Vector2(0.24f, 0.85f), Cyan);
-            GameObject healthBackground = CreatePanel("HealthBackground", header.transform, new Vector2(0.25f, 0.27f), new Vector2(0.59f, 0.73f), PanelLight, CompactCornerRadius);
-            view.HealthFill = CreateImage("HealthFill", healthBackground.transform, new Vector2(0.015f, 0.1f), new Vector2(0.985f, 0.9f), Lime);
-            view.HealthFill.type = Image.Type.Filled;
-            view.HealthFill.fillMethod = Image.FillMethod.Horizontal;
-            view.HealthText = CreateText("HealthText", healthBackground.transform, "HP 100 / 100", 20, FontStyle.Bold, TextAnchor.MiddleCenter,
+            GameObject header = CreatePanel("HudHeader", view.SessionScreen.transform,
+                new Vector2(0f, SessionScreenLayout.HeaderMinY), Vector2.one, Hex(0x000000FF));
+            view.PhaseText = CreateText("Phase", header.transform, "게임 1/4 준비", 24, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Vector2(0.025f, 0.1f), new Vector2(0.24f, 0.9f), Cyan);
+            GameObject healthBackground = CreatePanel("HealthBackground", header.transform, new Vector2(0.34f, 0.15f), new Vector2(0.66f, 0.85f), PanelLight, CompactCornerRadius);
+            view.HealthBar = MaskedFillBar.CreateHorizontal(
+                healthBackground.transform,
+                new Vector2(0.015f, 0.1f),
+                new Vector2(0.985f, 0.9f),
+                Lime,
+                CompactCornerRadius);
+            view.HealthFill = view.HealthBar.Fill;
+            view.HealthText = CreateText("HealthText", healthBackground.transform, "HP 100 / 100", 18, FontStyle.Bold, TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, Color.white);
-            view.TimerText = CreateText("Timer", header.transform, "10.0 s", 32, FontStyle.Bold, TextAnchor.MiddleRight,
-                new Vector2(0.74f, 0.1f), new Vector2(0.97f, 0.9f), Orange);
-            GameObject grid = CreatePanel("GameGrid", view.SessionScreen.transform, new Vector2(0.018f, 0.025f), new Vector2(0.982f, 0.865f), Background);
+            view.HealthText.transform.SetAsLastSibling();
+            view.TimerText = CreateText("Timer", header.transform, "10.0 s", 28, FontStyle.Bold, TextAnchor.MiddleRight,
+                new Vector2(0.74f, 0.08f), new Vector2(0.97f, 0.92f), Orange);
+            GameObject grid = CreatePanel("GameGrid", view.SessionScreen.transform, SessionScreenLayout.GridMin, SessionScreenLayout.GridMax, Background);
             view.SlotAreas = new RectTransform[4];
+            view.SlotPanels = new Image[4];
+            view.SlotFlashes = new SlotPanelFlash[4];
+            view.SlotBaseColors = new Color[4];
             view.SlotTitles = new TMP_Text[4];
-            Vector2[] slotMin = { new(0f, 0.515f), new(0.507f, 0.515f), new(0f, 0f), new(0.507f, 0f) };
-            Vector2[] slotMax = { new(0.493f, 1f), new(1f, 1f), new(0.493f, 0.485f), new(1f, 0.485f) };
+            view.SlotCovers = new GameObject[4];
             Color[] slotColors = { Hex(0x17243CFF), Hex(0x2A1834FF), Hex(0x193128FF), Hex(0x382A18FF) };
             for (int index = 0; index < 4; index++)
             {
-                GameObject slot = CreatePanel($"Slot{index + 1}", grid.transform, slotMin[index], slotMax[index], slotColors[index], CardCornerRadius);
+                SessionScreenLayout.GetSlotBounds(index, out Vector2 slotMin, out Vector2 slotMax);
+                GameObject slot = CreatePanel($"Slot{index + 1}", grid.transform, slotMin, slotMax, slotColors[index], 0f);
+                view.SlotPanels[index] = slot.GetComponent<Image>();
+                view.SlotBaseColors[index] = slotColors[index];
+                view.SlotAreas[index] = CreateRect("PlayArea", slot.transform, new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.84f));
+                Image playAreaFill = view.SlotAreas[index].gameObject.AddComponent<Image>();
+                playAreaFill.sprite = GetUiWhiteSprite();
+                playAreaFill.color = slotColors[index];
+                playAreaFill.raycastTarget = false;
                 view.SlotTitles[index] = CreateText("Title", slot.transform, $"SLOT {index + 1}", 23, FontStyle.Bold, TextAnchor.MiddleLeft,
                     new Vector2(0.035f, 0.87f), new Vector2(0.965f, 0.98f), Color.white);
-                view.SlotAreas[index] = CreateRect("PlayArea", slot.transform, new Vector2(0.035f, 0.055f), new Vector2(0.965f, 0.855f));
+                view.SlotTitles[index].raycastTarget = false;
+                view.SlotTitles[index].transform.SetAsLastSibling();
+                view.SlotCovers[index] = CreatePanel($"SlotCover{index + 1}", slot.transform,
+                    new Vector2(-0.014f, -0.014f), new Vector2(1.014f, 1.014f), Hex(0x000000FF), 0f);
+                view.SlotCovers[index].transform.SetAsLastSibling();
+                SlotPanelFlash flash = slot.AddComponent<SlotPanelFlash>();
+                flash.Configure(index, view.SlotPanels[index], view.SlotTitles[index], view.SlotBaseColors[index]);
+                view.SlotFlashes[index] = flash;
             }
             view.InstructionOverlay = CreatePanel("InstructionOverlay", view.SessionScreen.transform, new Vector2(0.25f, 0.37f), new Vector2(0.75f, 0.64f), Hex(0x080C17F0), CardCornerRadius);
             view.InstructionText = CreateText("Instruction", view.InstructionOverlay.transform, "게임 준비", 29, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.31f), new Vector2(0.94f, 0.94f), Color.white);
             GameObject instructionKeycap = CreatePanel("InstructionKeycap", view.InstructionOverlay.transform,
-                new Vector2(0.34f, 0.07f), new Vector2(0.66f, 0.30f), PanelLight, CompactCornerRadius);
+                new Vector2(0.34f, 0.07f), new Vector2(0.66f, 0.30f), ButtonSecondary, CompactCornerRadius);
             view.InstructionKeyText = CreateText("Key", instructionKeycap.transform, "R SHIFT", 26, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f), Cyan);
 
@@ -198,22 +248,22 @@ namespace Multitask.UI
                 new Vector2(0.415f, 0.27f), new Vector2(0.585f, 0.38f), Magenta);
             view.NewCombinationButton.gameObject.SetActive(phase2Mode);
             view.ResultMenuButton = CreateButton("ResultMenu", view.ResultScreen.transform, "메인 메뉴", 30,
-                new Vector2(phase2Mode ? 0.61f : 0.51f, 0.27f), new Vector2(phase2Mode ? 0.78f : 0.69f, 0.38f), PanelLight);
+                new Vector2(phase2Mode ? 0.61f : 0.51f, 0.27f), new Vector2(phase2Mode ? 0.78f : 0.69f, 0.38f), ButtonSecondary);
 
             view.CatalogScreen = CreateScreen("CatalogScreen", canvas);
             CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), Color.white);
             view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "메인 메뉴", 22,
-                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), PanelLight);
+                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), ButtonSecondary);
             string catalogBody = implementedFamilyCount >= 11
                 ? "01 / 11  피하기\n\n조작  방향키 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다"
                 : $"구현 완료 | {implementedFamilyCount}/11\n\n피하기 | 클릭 | 칸피하기 | 점프 | 날기 | 칸피하기XY\n\n나머지 게임은 다음 구현 파동에서 추가됩니다";
             view.CatalogDetailText = CreateText("CatalogDetail", view.CatalogScreen.transform, catalogBody,
                 31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), Muted);
             view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "이전", 23,
-                new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), PanelLight);
+                new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), ButtonSecondary);
             view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음", 23,
-                new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), PanelLight);
+                new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), ButtonSecondary);
             view.CatalogPreviousButton.gameObject.SetActive(phase2Mode);
             view.CatalogNextButton.gameObject.SetActive(phase2Mode);
             CreateText("CatalogBadge", view.CatalogScreen.transform, $"{implementedFamilyCount} / 11 IMPLEMENTED", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -223,21 +273,21 @@ namespace Multitask.UI
             CreateText("SettingsTitle", view.SettingsScreen.transform, "설정", 58, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.3f, 0.80f), new Vector2(0.7f, 0.94f), Color.white);
             view.SettingsBackButton = CreateButton("SettingsBack", view.SettingsScreen.transform, "메인 메뉴", 22,
-                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), PanelLight);
+                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), ButtonSecondary);
             view.SettingsSummary = CreateText("SettingsSummary", view.SettingsScreen.transform, "효과음 100%", 28, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.24f, 0.63f), new Vector2(0.76f, 0.78f), Cyan);
             view.VolumeDownButton = CreateButton("VolumeDown", view.SettingsScreen.transform, "효과음 -", 27,
-                new Vector2(0.27f, 0.49f), new Vector2(0.47f, 0.59f), PanelLight);
+                new Vector2(0.27f, 0.49f), new Vector2(0.47f, 0.59f), ButtonSecondary);
             view.VolumeUpButton = CreateButton("VolumeUp", view.SettingsScreen.transform, "효과음 +", 27,
-                new Vector2(0.53f, 0.49f), new Vector2(0.73f, 0.59f), PanelLight);
+                new Vector2(0.53f, 0.49f), new Vector2(0.73f, 0.59f), ButtonSecondary);
             view.EffectsToggleButton = CreateButton("EffectsToggle", view.SettingsScreen.transform, "효과음 켜기/끄기", 27,
                 new Vector2(0.34f, 0.34f), new Vector2(0.66f, 0.44f), Magenta);
             view.ContrastToggleButton = CreateButton("ContrastToggle", view.SettingsScreen.transform, "고대비 모드", 27,
                 new Vector2(0.34f, 0.25f), new Vector2(0.66f, 0.33f), Orange);
             view.FullscreenToggleButton = CreateButton("FullscreenToggle", view.SettingsScreen.transform, "창 / 전체 화면", 25,
-                new Vector2(0.27f, 0.14f), new Vector2(0.48f, 0.22f), PanelLight);
+                new Vector2(0.27f, 0.14f), new Vector2(0.48f, 0.22f), ButtonSecondary);
             view.ResolutionButton = CreateButton("Resolution", view.SettingsScreen.transform, "해상도 변경", 25,
-                new Vector2(0.52f, 0.14f), new Vector2(0.73f, 0.22f), PanelLight);
+                new Vector2(0.52f, 0.14f), new Vector2(0.73f, 0.22f), ButtonSecondary);
             CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 | ESC로 돌아가기", 19, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.25f, 0.055f), new Vector2(0.75f, 0.105f), Muted);
             view.SettingsScreen.SetActive(false);

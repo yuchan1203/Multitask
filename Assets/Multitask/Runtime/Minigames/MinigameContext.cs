@@ -2,6 +2,7 @@ using System;
 using Multitask.Compatibility;
 using Multitask.Data;
 using Multitask.Events;
+using Multitask.Feedback;
 using Multitask.Input;
 using Multitask.Pooling;
 
@@ -39,6 +40,7 @@ namespace Multitask.Minigames
         public void ApplyDamage(float amount)
         {
             applyDamage(amount);
+            SlotDamageFlashBridge.Notify(SlotIndex);
         }
     }
 }

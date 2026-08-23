@@ -6,6 +6,7 @@ using Multitask.Compatibility;
 using Multitask.Core;
 using Multitask.Data;
 using Multitask.Events;
+using Multitask.Feedback;
 using Multitask.Gameplay;
 using Multitask.Minigames;
 using Multitask.Pooling;
@@ -16,6 +17,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace Multitask.Tests.EditMode
@@ -144,10 +146,174 @@ namespace Multitask.Tests.EditMode
 
             var jump = new JumpMotionModel();
             float maximumHeight = 0f;
+            float frameDelta = jump.AirtimeSeconds / 28f;
             jump.Step(0f, true);
-            for (int frame = 0; frame < 24; frame++) maximumHeight = Mathf.Max(maximumHeight, jump.Step(1f / 30f, false));
-            Assert.That(maximumHeight, Is.EqualTo(78f));
+            for (int frame = 0; frame < 28; frame++)
+            {
+                maximumHeight = Mathf.Max(maximumHeight, jump.Step(frameDelta, false));
+            }
+
+            Assert.That(maximumHeight, Is.EqualTo(156f).Within(0.001f));
+            Assert.That(jump.AirtimeSeconds, Is.EqualTo(1.2f).Within(0.001f));
             Assert.That(jump.Height, Is.Zero);
+        }
+
+        [Test]
+        public void Jump_ObstaclesUse144SpeedAndPlayerFacesLeftOnRight()
+        {
+            var root = Track(new GameObject("JumpSpeedFacingTest"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect("JumpSpeedArea", new Vector2(400f, 300f));
+            area.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            RectTransform player = CreateRect("JumpSpeedPlayer", new Vector2(48f, 48f));
+            GameObject template = Track(new GameObject("JumpSpeedRock", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 44f);
+            JumpMinigameModule module = Track(new GameObject("JumpSpeedModule")).AddComponent<JumpMinigameModule>();
+            module.ConfigureView(area, player, null, template, UnityEngine.InputSystem.Key.RightShift, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            Assert.That(player.localScale.x, Is.LessThan(0f));
+            Assert.That(Mathf.Abs(player.anchoredPosition.x), Is.LessThan(1f));
+            Assert.That(JumpMinigameModule.DefaultObstacleSpeed, Is.EqualTo(144f).Within(0.001f));
+        }
+
+        [Test]
+        public void Lane_VerticalModeCentersPlayerAndSpawnsOppositeHorizontalArrows()
+        {
+            LaneDodgeMinigameModule module = CreateLaneModule(vertical: true, out RectTransform area, out RectTransform player, out RectTransform background, out PoolService pool);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            Assert.That(Mathf.Abs(player.anchoredPosition.x), Is.LessThan(1f), "WS mode player should stay centered horizontally.");
+            Assert.That(player.sizeDelta.y, Is.GreaterThan(player.sizeDelta.x), "WS mode player should be vertically elongated.");
+
+            module.SpawnHazardForTest(2, fromNegativeEdge: true);
+            RectTransform leftArrow = FindLaneHazardByAxis(area, player, background, vertical: true, findMax: false);
+            float leftStartX = leftArrow.anchoredPosition.x;
+            float leftStartAngle = leftArrow.localEulerAngles.z;
+            module.TickGame(0.35f, 0);
+            Assert.That(leftArrow.anchoredPosition.x, Is.GreaterThan(leftStartX + 8f), "Left-side arrow should travel right.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(leftStartAngle, 0f)), Is.LessThan(0.5f), "Left-side arrow should face right.");
+
+            module.SpawnHazardForTest(2, fromNegativeEdge: false);
+            RectTransform rightArrow = FindLaneHazardByAxis(area, player, background, vertical: true, findMax: true);
+            float rightStartX = rightArrow.anchoredPosition.x;
+            float rightStartAngle = rightArrow.localEulerAngles.z;
+            module.TickGame(0.35f, 0);
+            Assert.That(rightArrow.anchoredPosition.x, Is.LessThan(rightStartX - 8f), "Right-side arrow should travel left.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(rightStartAngle, 180f)), Is.LessThan(0.5f), "Right-side arrow should face left.");
+        }
+
+        [Test]
+        public void Lane_HorizontalModeCentersPlayerAndSpawnsOppositeVerticalArrows()
+        {
+            LaneDodgeMinigameModule module = CreateLaneModule(vertical: false, out RectTransform area, out RectTransform player, out RectTransform background, out PoolService pool);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            Assert.That(Mathf.Abs(player.anchoredPosition.y), Is.LessThan(1f), "AD mode player should stay centered vertically.");
+            Assert.That(player.sizeDelta.x, Is.GreaterThan(player.sizeDelta.y), "AD mode player should be horizontally elongated.");
+
+            module.SpawnHazardForTest(2, fromNegativeEdge: true);
+            RectTransform topArrow = FindLaneHazardByAxis(area, player, background, vertical: false, findMax: true);
+            float topStartY = topArrow.anchoredPosition.y;
+            float topStartAngle = topArrow.localEulerAngles.z;
+            module.TickGame(0.35f, 0);
+            Assert.That(topArrow.anchoredPosition.y, Is.LessThan(topStartY - 8f), "Top arrow should travel down.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(topStartAngle, 270f)), Is.LessThan(0.5f), "Top arrow should face down.");
+
+            module.SpawnHazardForTest(2, fromNegativeEdge: false);
+            RectTransform bottomArrow = FindLaneHazardByAxis(area, player, background, vertical: false, findMax: false);
+            float bottomStartY = bottomArrow.anchoredPosition.y;
+            float bottomStartAngle = bottomArrow.localEulerAngles.z;
+            module.TickGame(0.35f, 0);
+            Assert.That(bottomArrow.anchoredPosition.y, Is.GreaterThan(bottomStartY + 8f), "Bottom arrow should travel up.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(bottomStartAngle, 90f)), Is.LessThan(0.5f), "Bottom arrow should face up.");
+        }
+
+        [Test]
+        public void Jump_ObstaclesSpawnLeftRollRightWithRotation()
+        {
+            var root = Track(new GameObject("JumpRollTest"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect("JumpArea", new Vector2(400f, 300f));
+            RectTransform player = CreateRect("JumpPlayer", new Vector2(48f, 48f));
+            GameObject template = Track(new GameObject("JumpRock", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 44f);
+            template.SetActive(false);
+            JumpMinigameModule module = Track(new GameObject("JumpModule")).AddComponent<JumpMinigameModule>();
+            module.ConfigureView(area, player, null, template, UnityEngine.InputSystem.Key.RightShift, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            Assert.That(Mathf.Abs(player.anchoredPosition.x), Is.LessThan(1f), "Player should stand at the horizontal center.");
+            Assert.That(player.localScale.x, Is.LessThan(0f), "Centered player should still face left toward incoming rocks.");
+            Assert.That(module.ActiveObstacleCount, Is.EqualTo(1));
+
+            RectTransform rock = null;
+            for (int i = 0; i < area.childCount; i++)
+            {
+                var child = area.GetChild(i) as RectTransform;
+                if (child != null && child != player)
+                {
+                    rock = child;
+                    break;
+                }
+            }
+
+            Assert.That(rock, Is.Not.Null);
+            float startX = rock.anchoredPosition.x;
+            float startAngle = rock.localEulerAngles.z;
+            Assert.That(startX, Is.LessThan(player.anchoredPosition.x - 20f), "Rocks should spawn left of the player.");
+            module.TickGame(0.5f, false);
+            Assert.That(rock.anchoredPosition.x, Is.GreaterThan(startX), "Rocks should roll toward the right.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(rock.localEulerAngles.z, startAngle)), Is.GreaterThan(20f),
+                "Rolling rocks should rotate as they move.");
+        }
+
+        [Test]
+        public void Balance_AssignRandomIdleDriftWhenBallDropsWithNoInput()
+        {
+            var balance = new BalanceMotionModel();
+            Rect bounds = new(-400f, -240f, 800f, 480f);
+            bool driftedAfterDrop = false;
+            for (int trial = 0; trial < 8 && !driftedAfterDrop; trial++)
+            {
+                balance.Reset();
+                for (int frame = 0; frame < 120 && balance.IsOnBar; frame++)
+                {
+                    balance.Step(1f / 60f, -1f, bounds);
+                }
+
+                Assert.That(balance.IsOnBar, Is.False, "Precondition: ball should leave the bar.");
+                float angleAtRelease = balance.Angle;
+                for (int frame = 0; frame < 45; frame++)
+                {
+                    balance.Step(1f / 60f, 0f, bounds);
+                }
+
+                if (Mathf.Abs(balance.Angle - angleAtRelease) > 0.4f)
+                {
+                    driftedAfterDrop = true;
+                }
+            }
+
+            Assert.That(driftedAfterDrop, Is.True,
+                "Releasing input after the ball drops should apply a random idle drift direction.");
+        }
+
+        [Test]
+        public void Balance_AssignRandomIdleDriftIfFlatPicksLeftOrRight()
+        {
+            var balance = new BalanceMotionModel();
+            balance.Reset();
+            balance.AssignRandomIdleDriftIfFlat();
+
+            Rect bounds = new(-400f, -240f, 800f, 480f);
+            for (int frame = 0; frame < 30; frame++)
+            {
+                balance.Step(1f / 60f, 0f, bounds);
+            }
+
+            Assert.That(Mathf.Abs(balance.Angle), Is.GreaterThan(0.5f),
+                "Flat start should drift after random idle direction is assigned.");
         }
 
         [Test]
@@ -158,6 +324,55 @@ namespace Multitask.Tests.EditMode
             for (int frame = 0; frame < 120; frame++) Assert.That(balance.Step(1f / 60f, 0f, bounds), Is.False);
             Assert.That(balance.Angle, Is.Zero.Within(0.0001f));
             Assert.That(balance.BallPosition.x, Is.Zero.Within(0.0001f));
+            Assert.That(balance.IsOnBar, Is.True);
+        }
+
+        [Test]
+        public void Balance_LeftKeyLowersLeftSideAndBallRollsLeft()
+        {
+            var balance = new BalanceMotionModel();
+            Rect bounds = new(-400f, -240f, 800f, 480f);
+            for (int frame = 0; frame < 20; frame++)
+            {
+                balance.Step(1f / 60f, 1f, bounds); // +1 = left key in module
+            }
+
+            Assert.That(balance.Angle, Is.GreaterThan(5f), "Left input should rotate CCW (positive Z, left side down).");
+            Assert.That(balance.BallPosition.x, Is.LessThan(-5f), "Ball should roll toward the lowered left side.");
+        }
+
+        [Test]
+        public void Balance_RightKeyLowersRightSideAndBallRollsRight()
+        {
+            var balance = new BalanceMotionModel();
+            Rect bounds = new(-400f, -240f, 800f, 480f);
+            for (int frame = 0; frame < 20; frame++)
+            {
+                balance.Step(1f / 60f, -1f, bounds); // -1 = right key in module
+            }
+
+            Assert.That(balance.Angle, Is.LessThan(-5f), "Right input should rotate CW (negative Z, right side down).");
+            Assert.That(balance.BallPosition.x, Is.GreaterThan(5f), "Ball should roll toward the lowered right side.");
+        }
+
+        [Test]
+        public void Balance_ContinuesDriftingInLastInputDirectionWhenReleased()
+        {
+            var balance = new BalanceMotionModel();
+            Rect bounds = new(-400f, -240f, 800f, 480f);
+            for (int frame = 0; frame < 10; frame++)
+            {
+                balance.Step(1f / 60f, 1f, bounds);
+            }
+
+            float angleAfterInput = balance.Angle;
+            for (int frame = 0; frame < 30; frame++)
+            {
+                balance.Step(1f / 60f, 0f, bounds);
+            }
+
+            Assert.That(balance.Angle, Is.GreaterThan(angleAfterInput + 2f),
+                "Bar should keep drifting in the last pressed direction until countered.");
         }
 
         [Test]
@@ -183,6 +398,222 @@ namespace Multitask.Tests.EditMode
             module.StartGame();
             module.TickGame(5f, 0f);
             Assert.That(damage, Is.InRange(4, 6));
+        }
+
+        [Test]
+        public void SlotPanelFlash_StrongOverlayAbovePlayAreaPreservesThemeFill()
+        {
+            Color themeFill = new Color(0.13f, 0.42f, 0.35f);
+            GameObject slot = Track(new GameObject("SlotFlashTest", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            UnityEngine.UI.Image panel = slot.GetComponent<UnityEngine.UI.Image>();
+            panel.color = themeFill;
+            GameObject playArea = Track(new GameObject("PlayArea", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            playArea.transform.SetParent(slot.transform, false);
+            UnityEngine.UI.Image playAreaFill = playArea.GetComponent<UnityEngine.UI.Image>();
+            playAreaFill.color = themeFill;
+            GameObject ball = Track(new GameObject("BalanceBall", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            ball.transform.SetParent(playArea.transform, false);
+            UnityEngine.UI.Image ballImage = ball.GetComponent<UnityEngine.UI.Image>();
+            ballImage.color = Color.white;
+
+            SlotPanelFlash flash = slot.AddComponent<SlotPanelFlash>();
+            flash.Configure(0, panel, null, themeFill);
+
+            Transform overlay = slot.transform.Find("HitFlash");
+            Assert.That(overlay, Is.Not.Null);
+            Canvas overlayCanvas = overlay.GetComponent<Canvas>();
+            Assert.That(overlayCanvas, Is.Not.Null);
+
+            flash.Trigger();
+            Assert.That(overlayCanvas.sortingOrder, Is.GreaterThanOrEqualTo(200));
+            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(slot.transform.childCount - 1));
+            Assert.That(panel.color, Is.EqualTo(themeFill));
+            Assert.That(playAreaFill.color, Is.EqualTo(themeFill));
+            Assert.That(ballImage.color, Is.EqualTo(Color.white));
+
+            typeof(SlotPanelFlash).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.Invoke(flash, null);
+            UnityEngine.UI.Image overlayImage = overlay.GetComponent<UnityEngine.UI.Image>();
+            Assert.That(overlayImage.color.a, Is.GreaterThan(0.5f));
+            Assert.That(overlayImage.color.r, Is.GreaterThan(0.9f));
+        }
+
+        [Test]
+        public void MinigameContext_ApplyDamageNotifiesSlotFlashBridge()
+        {
+            int seenSlot = -1;
+            SlotDamageFlashBridge.Register(index => seenSlot = index);
+            try
+            {
+                var context = new MinigameContext(2, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, _ => { });
+                context.ApplyDamage(5f);
+                Assert.That(seenSlot, Is.EqualTo(2));
+            }
+            finally
+            {
+                SlotDamageFlashBridge.Clear();
+            }
+        }
+
+        [Test]
+        public void Enter_SuccessfulEntryKeepsFiveSecondCadenceAndMissDeals14To16()
+        {
+            var root = Track(new GameObject("EnterCadenceTest"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect("EnterArea", new Vector2(400f, 300f));
+            RectTransform player = CreateRect("EnterPlayer", new Vector2(40f, 40f));
+            RectTransform target = CreateRect("EnterTarget", new Vector2(74f, 74f));
+            var targetImage = Track(new GameObject("EnterTargetImg", typeof(RectTransform), typeof(UnityEngine.UI.Image)))
+                .GetComponent<UnityEngine.UI.Image>();
+            targetImage.transform.SetParent(target, false);
+            int damage = 0;
+            EnterTargetMinigameModule module = Track(new GameObject("EnterModule")).AddComponent<EnterTargetMinigameModule>();
+            module.ConfigureView(area, player, target, targetImage, null,
+                UnityEngine.InputSystem.Key.A, UnityEngine.InputSystem.Key.D,
+                UnityEngine.InputSystem.Key.S, UnityEngine.InputSystem.Key.W, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool,
+                amount => damage += Mathf.RoundToInt(amount)));
+            module.StartGame();
+
+            Assert.That(module.IsTargetActive, Is.True);
+            Assert.That(module.CycleTimeRemaining, Is.EqualTo(5f).Within(0.001f));
+
+            // Enter early at t≈1.5s — target hides, but next spawn waits remaining ~3.5s.
+            player.anchoredPosition = target.anchoredPosition;
+            module.TickGame(1.5f, Vector2.zero);
+            Assert.That(module.EnteredCount, Is.EqualTo(1));
+            Assert.That(module.IsTargetActive, Is.False);
+            Assert.That(module.CycleTimeRemaining, Is.EqualTo(3.5f).Within(0.05f));
+            Assert.That(damage, Is.Zero);
+
+            module.TickGame(3.51f, Vector2.zero);
+            Assert.That(module.IsTargetActive, Is.True, "Next zone should appear after the unused remainder of the 5s cycle.");
+            Assert.That(module.CycleTimeRemaining, Is.EqualTo(5f).Within(0.05f));
+
+            // Miss the full window.
+            player.anchoredPosition = new Vector2(-1000f, -1000f);
+            module.TickGame(5.05f, Vector2.zero);
+            Assert.That(damage, Is.InRange(14, 16));
+            Assert.That(module.IsTargetActive, Is.True);
+        }
+
+        [Test]
+        public void DamageApplied_EventIncludesSlotIndex()
+        {
+            var bus = new GameEventBus();
+            int seenSlot = -999;
+            bus.Subscribe(GameEventType.DamageApplied, message => seenSlot = message.SlotIndex);
+            var session = new RunSession(bus);
+            DifficultyDefinition difficulty = CreateDifficulty(10f, 37f);
+            session.Configure(difficulty, CreateDefinitions());
+            session.BeginStageIntroduction();
+            session.StartNextStage();
+            session.ApplyDamage(4f, 2);
+            Assert.That(seenSlot, Is.EqualTo(2));
+            Assert.That(session.Health, Is.EqualTo(difficulty.StartingHealth - 4f));
+        }
+
+        [Test]
+        public void Catch_BasketSitsOnBottomForHorizontalAndRightForVertical()
+        {
+            AssertCatcherHome(vertical: false, expectRightEdge: false);
+            AssertCatcherHome(vertical: true, expectRightEdge: true);
+        }
+
+        [Test]
+        public void Catch_InputGainMovesBasketFasterThanDefault()
+        {
+            var defaultModel = new DodgeMovementModel();
+            var fastModel = new DodgeMovementModel();
+            const float minimum = -150f;
+            const float maximum = 150f;
+            float defaultPosition = 0f;
+            float fastPosition = 0f;
+            for (int frame = 0; frame < 45; frame++)
+            {
+                defaultPosition = defaultModel.Step(defaultPosition, 1f, 1f / 30f, minimum, maximum);
+                fastPosition = fastModel.Step(fastPosition, 1f, 1f / 30f, minimum, maximum, 2f);
+            }
+
+            Assert.That(Mathf.Abs(fastPosition), Is.GreaterThan(Mathf.Abs(defaultPosition) + 8f),
+                "Catch basket input gain should accelerate movement beyond the default dodge model.");
+        }
+
+        [Test]
+        public void Dodge_PlayerSitsOnBottomForHorizontalAndRightForVertical()
+        {
+            AssertDodgePlayerHome(vertical: false, expectRightEdge: false);
+            AssertDodgePlayerHome(vertical: true, expectRightEdge: true);
+        }
+
+        [Test]
+        public void Shoot_VerticalMeteorsFaceTravelWithPlus90WhileMovingRight()
+        {
+            var root = Track(new GameObject("ShootMeteorOrient"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect("ShootMeteorArea", new Vector2(400f, 300f));
+            RectTransform player = CreateRect("ShootMeteorPlayer", new Vector2(58f, 58f));
+            GameObject shot = Track(new GameObject("ShootMeteorShot", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            shot.GetComponent<RectTransform>().sizeDelta = new Vector2(12f, 42f);
+            GameObject target = Track(new GameObject("ShootMeteorTarget", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            target.GetComponent<RectTransform>().sizeDelta = new Vector2(58f, 58f);
+            ShootMinigameModule module = Track(new GameObject("ShootMeteorModule")).AddComponent<ShootMinigameModule>();
+            module.ConfigureView(area, player, shot, target, null, Key.S, Key.W, true, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            module.TickGame(2.5f, 0f);
+            RectTransform meteor = null;
+            for (int i = 0; i < area.childCount; i++)
+            {
+                var child = area.GetChild(i) as RectTransform;
+                if (child == null || child == player || !child.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                if (child.sizeDelta.x >= 40f)
+                {
+                    meteor = child;
+                    break;
+                }
+            }
+
+            Assert.That(meteor, Is.Not.Null);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(meteor.localEulerAngles.z, 90f)), Is.LessThan(0.5f),
+                "WS meteors should face left→right travel with +90° Z.");
+            Assert.That(meteor.anchoredPosition.x, Is.LessThan(0f), "WS meteors should spawn from the left edge.");
+        }
+
+        [Test]
+        public void Dodge_VerticalHazardsFaceTravelDirectionWithPlus90()
+        {
+            var root = Track(new GameObject("DodgeOrientTest"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect("DodgeOrientArea", new Vector2(400f, 300f));
+            RectTransform player = CreateRect("DodgeOrientPlayer", new Vector2(46f, 46f));
+            GameObject template = Track(new GameObject("DodgeOrientHaz", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 42f);
+            DodgeMinigameModule module = Track(new GameObject("DodgeOrientModule")).AddComponent<DodgeMinigameModule>();
+            module.ConfigureView(area, player, null, template, true, null, null, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            module.SpawnHazardForTest(new Vector2(-180f, 0f), new Vector2(90f, 0f), heavy: false);
+            Assert.That(module.ActiveHazardCount, Is.EqualTo(1));
+            RectTransform hazard = null;
+            for (int i = 0; i < area.childCount; i++)
+            {
+                var child = area.GetChild(i) as RectTransform;
+                if (child != null && child != player && child.gameObject.activeInHierarchy)
+                {
+                    hazard = child;
+                    break;
+                }
+            }
+
+            Assert.That(hazard, Is.Not.Null);
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(hazard.localEulerAngles.z, 90f)), Is.LessThan(0.5f),
+                "WS/↑↓ bullets must face travel with +90° Z (180° from the prior -90°).");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(player.localEulerAngles.z, 90f)), Is.LessThan(0.5f));
         }
 
         [Test]
@@ -219,65 +650,145 @@ namespace Multitask.Tests.EditMode
             RectTransform bow = bowObject.GetComponent<RectTransform>();
             RectTransform target = targetObject.GetComponent<RectTransform>();
             RectTransform arrow = arrowObject.GetComponent<RectTransform>();
-            bow.sizeDelta = new Vector2(72f, 90f);
-            bow.anchoredPosition = new Vector2(-100f, 0f);
+            bow.sizeDelta = new Vector2(110f, 136f);
             target.sizeDelta = new Vector2(96f, 96f);
-            arrow.sizeDelta = new Vector2(56f, 18f);
+            arrow.sizeDelta = new Vector2(48f, 168f);
             ArcheryMinigameModule module = Track(new GameObject("ArcheryModule")).AddComponent<ArcheryMinigameModule>();
             module.ConfigureView(bowObject.GetComponent<UnityEngine.UI.Image>(), area, target, arrow, targetObject.GetComponent<UnityEngine.UI.Image>(), null,
                 UnityEngine.InputSystem.Key.RightShift, null);
             module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, _ => { }));
             module.StartGame();
+
+            Assert.That(module.BowPosition.x, Is.GreaterThan(0f), "Bow should sit on the right.");
+            Assert.That(module.TargetPosition.x, Is.LessThan(0f), "Target should spawn on the left.");
+            Assert.That(module.ArrowRestingOnBow, Is.True);
+
             module.TickGame(0.2f, true, false);
             Assert.That(module.ChargeLevel, Is.EqualTo(1));
-            target.anchoredPosition = new Vector2(100f, 0f);
+            module.SetTargetDescendingForTest(true);
+            target.anchoredPosition = new Vector2(module.BowPosition.x - 90f, module.BowPosition.y);
+            target.localScale = Vector3.one;
             module.TickGame(0f, false, true);
             Assert.That(module.ArrowFlying, Is.True);
-            module.TickGame(0.5f, false, false);
+            for (int frame = 0; frame < 40; frame++)
+            {
+                module.TickGame(1f / 60f, false, false);
+            }
             Assert.That(module.HitCount, Is.EqualTo(1));
             Assert.That(module.ArrowFlying, Is.False);
+            Assert.That(module.ArrowRestingOnBow, Is.True);
         }
 
         [Test]
-        public void VariantCatalog_HasExactlyTwentySixUniqueLegacyIds()
+        public void Archery_MissedTargetAppliesFourteenToSixteenDamage()
+        {
+            RectTransform area = CreateRect("ArcheryMissArea", new Vector2(400f, 300f));
+            var bowObject = Track(new GameObject("Bow", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            var targetObject = Track(new GameObject("Target", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            var arrowObject = Track(new GameObject("Arrow", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            bowObject.GetComponent<RectTransform>().sizeDelta = new Vector2(110f, 136f);
+            targetObject.GetComponent<RectTransform>().sizeDelta = new Vector2(96f, 96f);
+            arrowObject.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 168f);
+            int damage = 0;
+            ArcheryMinigameModule module = Track(new GameObject("ArcheryMissModule")).AddComponent<ArcheryMinigameModule>();
+            module.ConfigureView(bowObject.GetComponent<UnityEngine.UI.Image>(), area, targetObject.GetComponent<RectTransform>(),
+                arrowObject.GetComponent<RectTransform>(), targetObject.GetComponent<UnityEngine.UI.Image>(), null,
+                UnityEngine.InputSystem.Key.RightShift, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null,
+                amount => damage += Mathf.RoundToInt(amount)));
+            module.StartGame();
+            module.SetTargetDescendingForTest(true);
+            RectTransform target = targetObject.GetComponent<RectTransform>();
+            target.anchoredPosition = new Vector2(module.TargetPosition.x, area.rect.yMin - target.rect.height - 1f);
+            target.localScale = Vector3.one;
+            module.TickGame(0.02f, false, false);
+            Assert.That(damage, Is.InRange(14, 16));
+        }
+
+        [Test]
+        public void VariantCatalog_HasExactlyThirtyUniqueLegacyIds()
         {
             MinigameDefinition[] variants = LoadVariants();
-            int[] expected = { 1, 2, 3, 4, 8, 9, 10, 11, 12, 16, 17, 18, 19, 20, 25, 26, 27, 28, 33, 34, 35, 36, 49, 50, 57, 58 };
-            Assert.That(variants, Has.Length.EqualTo(26));
+            int[] expected = { 1, 2, 3, 4, 8, 9, 10, 11, 12, 16, 17, 18, 19, 20, 25, 26, 27, 28, 33, 34, 35, 36, 41, 42, 43, 44, 49, 50, 57, 58 };
+            Assert.That(variants, Has.Length.EqualTo(30));
             Assert.That(variants.Select(value => value.LegacyId).OrderBy(value => value), Is.EqualTo(expected));
             Assert.That(variants.Count(value => value.ControlScheme == MinigameControlScheme.RightShiftAction), Is.EqualTo(4));
+            Assert.That(variants.Count(value => value.ControlScheme == MinigameControlScheme.SpaceAction), Is.EqualTo(4));
             UnityEngine.InputSystem.Key[] allowedKeys =
             {
                 UnityEngine.InputSystem.Key.A, UnityEngine.InputSystem.Key.W,
                 UnityEngine.InputSystem.Key.LeftArrow, UnityEngine.InputSystem.Key.UpArrow,
-                UnityEngine.InputSystem.Key.RightShift
+                UnityEngine.InputSystem.Key.RightShift, UnityEngine.InputSystem.Key.Space
             };
             Assert.That(variants.All(value => allowedKeys.Contains(MinigameControlUtility.StartKey(value.ControlScheme))), Is.True);
         }
 
         [Test]
-        public void KeyboardBindings_ExcludeSpaceAndLegacyZero()
+        public void KeyboardBindings_ExcludeLegacyZeroAndLeftShift()
         {
             string inputActions = File.ReadAllText("Assets/InputSystem_Actions.inputactions");
-            Assert.That(inputActions, Does.Not.Contain("<Keyboard>/space"));
             Assert.That(inputActions, Does.Not.Contain("<Keyboard>/digit0"));
             Assert.That(inputActions, Does.Not.Contain("<Keyboard>/leftShift"));
             Assert.That(inputActions, Does.Not.Contain("<Keyboard>/numpad0"));
         }
 
         [Test]
-        public void ClickGauge_UsesProceduralVerticalShapeWithoutFrameSprites()
+        public void ClickGauge_UsesMaskedHorizontalBarWithoutFrameSprites()
         {
-            var gaugeObject = Track(new GameObject("Gauge", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            UnityEngine.UI.Image gauge = gaugeObject.GetComponent<UnityEngine.UI.Image>();
-            MinigameModuleFactory.ConfigureProceduralGauge(gauge);
+            var parent = Track(new GameObject("GaugeParent", typeof(RectTransform)));
+            MaskedFillBar bar = MinigameModuleFactory.ConfigureProceduralGauge(
+                parent.transform, new Vector2(280f, 28f), Color.green);
 
-            Assert.That(gauge.sprite, Is.Null);
-            Assert.That(gauge.type, Is.EqualTo(UnityEngine.UI.Image.Type.Filled));
-            Assert.That(gauge.fillMethod, Is.EqualTo(UnityEngine.UI.Image.FillMethod.Vertical));
-            Assert.That(gauge.fillOrigin, Is.EqualTo((int)UnityEngine.UI.Image.OriginVertical.Bottom));
+            Assert.That(bar.Mask.GetComponent<UnityEngine.UI.RectMask2D>(), Is.Not.Null);
+            Assert.That(bar.Fill.sprite, Is.Null);
+            Assert.That(bar.Fill.type, Is.EqualTo(UnityEngine.UI.Image.Type.Simple));
+            bar.SetNormalized(0.5f);
+            Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
+            Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
             Assert.That(Directory.GetFiles("Assets/Multitask/Sprites/PreservedStates", "*.svg"), Has.Length.EqualTo(34));
             Assert.That(Directory.GetFiles("Assets/Multitask/Sprites/PreservedStates", "*.png"), Is.Empty);
+        }
+
+        [Test]
+        public void HealthBar_UsesMaskedHorizontalGrowShrink()
+        {
+            var parent = Track(new GameObject("HealthParent", typeof(RectTransform)));
+            MaskedFillBar bar = MaskedFillBar.CreateHorizontal(
+                parent.transform, new Vector2(0.015f, 0.1f), new Vector2(0.985f, 0.9f), Color.green);
+            bar.SetNormalized(0.25f);
+            Assert.That(bar.Mask.GetComponent<UnityEngine.UI.RectMask2D>(), Is.Not.Null);
+            Assert.That(bar.Mask.anchorMax.x, Is.EqualTo(0.2575f).Within(0.0001f));
+            bar.SetNormalized(1f);
+            Assert.That(bar.Mask.anchorMax.x, Is.EqualTo(0.985f).Within(0.0001f));
+        }
+
+        [Test]
+        public void MinigameThemeColors_SpreadHuesAwayFromDamageRed()
+        {
+            MinigameModuleKind[] kinds = Enum.GetValues(typeof(MinigameModuleKind))
+                .Cast<MinigameModuleKind>()
+                .Where(kind => kind != MinigameModuleKind.Unknown)
+                .ToArray();
+            var hues = new List<float>(kinds.Length);
+            foreach (MinigameModuleKind kind in kinds)
+            {
+                Color color = MinigameThemeColors.SlotBackground(kind);
+                MinigameThemeColors.ToHsv(color, out float hueDegrees, out float saturation, out _);
+                Assert.That(hueDegrees <= 12f || hueDegrees >= 350f, Is.False,
+                    $"{kind} idle hue {hueDegrees:0} overlaps the damage-flash red band.");
+                Assert.That(saturation, Is.GreaterThan(0.22f), $"{kind} is too gray to read as a theme.");
+                hues.Add(hueDegrees);
+            }
+
+            for (int left = 0; left < hues.Count; left++)
+            {
+                for (int right = left + 1; right < hues.Count; right++)
+                {
+                    float separation = Mathf.Abs(Mathf.DeltaAngle(hues[left], hues[right]));
+                    Assert.That(separation, Is.GreaterThan(12f),
+                        $"{kinds[left]} ({hues[left]:0}°) is too close to {kinds[right]} ({hues[right]:0}°).");
+                }
+            }
         }
 
         [Test]
@@ -295,7 +806,29 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void CombinationGenerator_CoversAllTwentySixCandidatesAcrossSeeds()
+        public void CombinationGenerator_NeverPairsTwoRightShiftOrTwoSpaceActions()
+        {
+            MinigameDefinition[] variants = LoadVariants();
+            var generator = new CombinationGenerator();
+            for (int seed = 0; seed < 2000; seed++)
+            {
+                MinigameDefinition[] combo = generator.Generate(variants, seed);
+                Assert.That(combo.Count(value => value.ControlScheme == MinigameControlScheme.RightShiftAction),
+                    Is.LessThanOrEqualTo(1), $"Seed {seed} selected two Right Shift games.");
+                Assert.That(combo.Count(value => value.ControlScheme == MinigameControlScheme.SpaceAction),
+                    Is.LessThanOrEqualTo(1), $"Seed {seed} selected two Space games.");
+            }
+
+            MinigameDefinition[] rightShift = variants.Where(value => value.ControlScheme == MinigameControlScheme.RightShiftAction).Take(2).ToArray();
+            MinigameDefinition fillerA = variants.First(value => value.ControlScheme == MinigameControlScheme.ArrowHorizontal);
+            MinigameDefinition fillerB = variants.First(value =>
+                value.ControlScheme == MinigameControlScheme.WasdHorizontal && value.FamilyId != fillerA.FamilyId);
+            MinigameDefinition[] illegal = { rightShift[0], rightShift[1], fillerA, fillerB };
+            Assert.That(CombinationGenerator.IsValid(illegal), Is.False);
+        }
+
+        [Test]
+        public void CombinationGenerator_CoversAllThirtyCandidatesAcrossSeeds()
         {
             MinigameDefinition[] variants = LoadVariants();
             var generator = new CombinationGenerator();
@@ -308,7 +841,39 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void CombinationGenerator_RetryKeepsSeedAndNewCombinationIncrementsSeedContract()
+        public void CombinationGenerator_AllowsSpaceAndRightShiftActionTogether()
+        {
+            MinigameDefinition[] variants = LoadVariants();
+            MinigameDefinition rightShift = variants.First(value => value.ControlScheme == MinigameControlScheme.RightShiftAction);
+            MinigameDefinition space = variants.First(value =>
+                value.ControlScheme == MinigameControlScheme.SpaceAction && value.FamilyId != rightShift.FamilyId);
+            MinigameDefinition fillerA = variants.First(value =>
+                value.FamilyId != rightShift.FamilyId && value.FamilyId != space.FamilyId &&
+                value.ControlScheme == MinigameControlScheme.ArrowHorizontal);
+            MinigameDefinition fillerB = variants.First(value =>
+                value.FamilyId != rightShift.FamilyId && value.FamilyId != space.FamilyId &&
+                value.FamilyId != fillerA.FamilyId && value.ControlScheme == MinigameControlScheme.WasdHorizontal);
+
+            MinigameDefinition[] combo = { rightShift, space, fillerA, fillerB };
+            Assert.That(CombinationGenerator.IsValid(combo), Is.True);
+            Assert.That((rightShift.InputChannels & space.InputChannels), Is.EqualTo(InputChannel.None));
+        }
+
+        [Test]
+        public void GameplayKeys_WasdTwoAxisIncludesAllFourKeys()
+        {
+            Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.WasdTwoAxis),
+                Is.EquivalentTo(new[] { Key.W, Key.A, Key.S, Key.D }));
+            Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.WasdVertical),
+                Is.EquivalentTo(new[] { Key.W, Key.S }));
+            Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.SpaceAction),
+                Is.EquivalentTo(new[] { Key.Space }));
+            Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.RightShiftAction),
+                Is.EquivalentTo(new[] { Key.RightShift }));
+        }
+
+        [Test]
+        public void CombinationGenerator_SameSeedIsDeterministicAndNearbySeedsCanDiffer()
         {
             MinigameDefinition[] variants = LoadVariants();
             var generator = new CombinationGenerator();
@@ -323,7 +888,7 @@ namespace Multitask.Tests.EditMode
                 int[] next = generator.Generate(variants, seed + offset).Select(value => value.LegacyId).ToArray();
                 if (!next.SequenceEqual(first)) changed++;
             }
-            Assert.That(changed, Is.GreaterThan(0), "NewCombination seed increments must be able to change the four-slot set.");
+            Assert.That(changed, Is.GreaterThan(0), "Nearby seeds must be able to change the four-slot set.");
         }
 
         [Test]
@@ -368,8 +933,7 @@ namespace Multitask.Tests.EditMode
                         break;
                     case LaneDodgeMinigameModule lane:
                         Assert.That(lane.UsesVerticalPlayAxis, Is.EqualTo(expectedVertical), definition.name);
-                        float expectedZ = expectedVertical ? 90f : 0f;
-                        Assert.That(lane.BoardZRotation, Is.EqualTo(expectedZ).Within(0.1f), definition.name);
+                        Assert.That(Mathf.Abs(lane.PlayerZRotation), Is.LessThan(0.1f), definition.name);
                         break;
                     default:
                         Assert.Fail($"Unexpected module type for {definition.name}: {created.GetType().Name}");
@@ -396,7 +960,8 @@ namespace Multitask.Tests.EditMode
             {
                 ["left"] = 0,
                 ["right"] = 0,
-                ["shift"] = 0
+                ["shift"] = 0,
+                ["space"] = 0
             };
             var legacyCounts = new Dictionary<int, int>();
 
@@ -415,10 +980,11 @@ namespace Multitask.Tests.EditMode
                     if ((channels & (InputChannel.WasdHorizontal | InputChannel.WasdVertical)) != 0) handCounts["left"]++;
                     if ((channels & (InputChannel.ArrowHorizontal | InputChannel.ArrowVertical)) != 0) handCounts["right"]++;
                     if ((channels & InputChannel.RightShift) != 0) handCounts["shift"]++;
+                    if ((channels & InputChannel.Space) != 0) handCounts["space"]++;
                 }
             }
 
-            Assert.That(legacyCounts.Count, Is.EqualTo(26));
+            Assert.That(legacyCounts.Count, Is.EqualTo(30));
             Assert.That(legacyCounts.Values.Min(), Is.GreaterThan(0));
 
             string evidenceDir = Path.Combine("Docs", "Phase4", "Evidence", "4_3");
@@ -478,14 +1044,69 @@ namespace Multitask.Tests.EditMode
             Assert.That(File.Exists(reportPath), Is.True);
         }
 
+        private void AssertCatcherHome(bool vertical, bool expectRightEdge)
+        {
+            var root = Track(new GameObject(vertical ? "CatchHomeV" : "CatchHomeH"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect(vertical ? "CatchHomeVArea" : "CatchHomeHArea", new Vector2(400f, 300f));
+            RectTransform catcher = CreateRect(vertical ? "CatcherHomeV" : "CatcherHomeH", new Vector2(76f, 48f));
+            GameObject template = Track(new GameObject(vertical ? "CatchHomeItemV" : "CatchHomeItemH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
+            CatchMinigameModule module = Track(new GameObject(vertical ? "CatchHomeModuleV" : "CatchHomeModuleH")).AddComponent<CatchMinigameModule>();
+            module.ConfigureView(area, catcher, template, null,
+                vertical ? UnityEngine.InputSystem.Key.S : UnityEngine.InputSystem.Key.LeftArrow,
+                vertical ? UnityEngine.InputSystem.Key.W : UnityEngine.InputSystem.Key.RightArrow,
+                vertical, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            module.TickGame(0.05f, 0f);
+            Vector2 pos = module.CatcherPosition;
+            if (expectRightEdge)
+            {
+                Assert.That(pos.x, Is.GreaterThan(area.rect.xMax * 0.5f), "WS/↑↓ basket should sit on the right.");
+                float z = catcher.localEulerAngles.z;
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(z, 90f)), Is.LessThan(0.5f), "Side basket should open left (+90° Z).");
+            }
+            else
+            {
+                Assert.That(pos.y, Is.LessThan(area.rect.yMin + 80f), "AD/←→ basket should sit on the bottom.");
+                float z = catcher.localEulerAngles.z;
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(z, 0f)), Is.LessThan(0.5f), "Bottom basket should open upward.");
+            }
+        }
+
+        private void AssertDodgePlayerHome(bool vertical, bool expectRightEdge)
+        {
+            var root = Track(new GameObject(vertical ? "DodgeHomeV" : "DodgeHomeH"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect(vertical ? "DodgeHomeVArea" : "DodgeHomeHArea", new Vector2(400f, 300f));
+            RectTransform player = CreateRect(vertical ? "DodgePlayerV" : "DodgePlayerH", new Vector2(46f, 46f));
+            GameObject template = Track(new GameObject(vertical ? "DodgeHazV" : "DodgeHazH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 42f);
+            DodgeMinigameModule module = Track(new GameObject(vertical ? "DodgeHomeModuleV" : "DodgeHomeModuleH")).AddComponent<DodgeMinigameModule>();
+            module.ConfigureView(area, player, null, template, vertical, null, null, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            module.TickGame(0.05f, Vector2.zero);
+            Vector2 pos = module.PlayerPosition;
+            if (expectRightEdge)
+            {
+                Assert.That(pos.x, Is.GreaterThan(area.rect.xMax * 0.5f), "WS/↑↓ dodge player should sit on the right.");
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(player.localEulerAngles.z, 90f)), Is.LessThan(0.5f));
+            }
+            else
+            {
+                Assert.That(pos.y, Is.LessThan(area.rect.yMin + 80f), "AD/←→ dodge player should sit on the bottom.");
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(player.localEulerAngles.z, 0f)), Is.LessThan(0.5f));
+            }
+        }
+
         private void AssertCatchTravelAxis(bool vertical, bool expectHorizontalTravel)
         {
             var root = Track(new GameObject(vertical ? "CatchVerticalAxis" : "CatchHorizontalAxis"));
             PoolService pool = root.AddComponent<PoolService>();
             RectTransform area = CreateRect(vertical ? "CatchVArea" : "CatchHArea", new Vector2(400f, 300f));
             RectTransform catcher = CreateRect(vertical ? "CatcherV" : "CatcherH", new Vector2(8f, 8f));
-            // Keep the catcher far from travel paths so axis assertions are not interrupted by collect/miss.
-            catcher.anchoredPosition = new Vector2(-1000f, -1000f);
             GameObject template = Track(new GameObject(vertical ? "CatchItemV" : "CatchItemH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
             template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
             CatchMinigameModule module = Track(new GameObject(vertical ? "CatchModuleV" : "CatchModuleH")).AddComponent<CatchMinigameModule>();
@@ -513,33 +1134,35 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void CurrentGameAssets_HaveSingleMainSceneAndTwentySixVariants()
+        public void CurrentGameAssets_HaveSingleMainSceneAndThirtyVariants()
         {
             Assert.That(AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { DifficultyFolder }), Has.Length.EqualTo(6));
             Assert.That(AssetDatabase.FindAssets("t:MinigameDefinition", new[] { MinigameFolder }), Has.Length.EqualTo(11));
-            Assert.That(LoadVariants(), Has.Length.EqualTo(26));
-            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(58));
-            Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(23));
+            Assert.That(LoadVariants(), Has.Length.EqualTo(30));
+            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(63));
+            Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(24));
             Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Multitask/Scenes" }), Has.Length.EqualTo(1));
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath), Is.Not.Null);
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(new[] { MainScenePath }));
             Phase2SpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<Phase2SpriteLibrary>(SpriteLibraryPath);
             Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(12));
-            Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(39));
+            Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(30));
             Assert.That(spriteLibrary.CatchItems, Has.Length.EqualTo(7));
             Assert.That(spriteLibrary.ArcheryBows, Has.Length.EqualTo(4));
-            Assert.That(spriteLibrary.EnterPlayers, Has.Length.EqualTo(5));
+            Assert.That(spriteLibrary.EnterPlayers, Has.Length.EqualTo(3));
             Assert.That(spriteLibrary.EnterTargets, Has.Length.EqualTo(5));
-            Assert.That(spriteLibrary.LaneBoards, Has.Length.EqualTo(5));
-            Assert.That(spriteLibrary.LaneHitBoards, Has.Length.EqualTo(5));
+            Assert.That(spriteLibrary.LaneBackground, Is.Not.Null);
+            Assert.That(spriteLibrary.LanePlayer, Is.Not.Null);
+            Assert.That(spriteLibrary.LanePlayerHit, Is.Not.Null);
 
             Scene scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Additive);
             try
             {
                 M3GameController controller = scene.GetRootGameObjects().Single(value => value.name == "MultitaskCore").GetComponent<M3GameController>();
-                Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(26));
+                Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(30));
                 Assert.That(controller.Difficulties.Count, Is.EqualTo(6));
                 Assert.That(controller.RandomizedSession, Is.True);
+                Assert.That(controller.UseFixedSeedForTesting, Is.False);
                 Assert.That(controller.GetComponent<GameSettingsService>(), Is.Not.Null);
             }
             finally
@@ -625,6 +1248,57 @@ namespace Multitask.Tests.EditMode
             RectTransform rect = item.GetComponent<RectTransform>();
             rect.sizeDelta = size;
             return rect;
+        }
+
+        private LaneDodgeMinigameModule CreateLaneModule(bool vertical, out RectTransform area, out RectTransform player, out RectTransform background, out PoolService pool)
+        {
+            var root = Track(new GameObject(vertical ? "LaneVerticalTest" : "LaneHorizontalTest"));
+            pool = root.AddComponent<PoolService>();
+            area = CreateRect(vertical ? "LaneVerticalArea" : "LaneHorizontalArea", new Vector2(400f, 300f));
+            background = CreateRect(vertical ? "LaneVerticalBackground" : "LaneHorizontalBackground", vertical ? new Vector2(380f, 95f) : new Vector2(500f, 125f));
+            background.SetParent(area, false);
+            if (vertical)
+            {
+                background.localEulerAngles = new Vector3(0f, 0f, 90f);
+            }
+            player = CreateRect(vertical ? "LaneVerticalPlayer" : "LaneHorizontalPlayer", vertical ? new Vector2(28f, 68f) : new Vector2(88f, 36f));
+            player.SetParent(area, false);
+            GameObject template = Track(new GameObject(vertical ? "LaneVerticalHazard" : "LaneHorizontalHazard", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(34f, 46f);
+            template.SetActive(false);
+            LaneDodgeMinigameModule module = Track(new GameObject(vertical ? "LaneVerticalModule" : "LaneHorizontalModule")).AddComponent<LaneDodgeMinigameModule>();
+            UnityEngine.UI.Image backgroundImage = background.GetComponent<UnityEngine.UI.Image>() ?? background.gameObject.AddComponent<UnityEngine.UI.Image>();
+            UnityEngine.UI.Image playerImage = player.GetComponent<UnityEngine.UI.Image>() ?? player.gameObject.AddComponent<UnityEngine.UI.Image>();
+            module.ConfigureView(area, player, playerImage, template, UnityEngine.InputSystem.Key.A, UnityEngine.InputSystem.Key.D, vertical, null, backgroundImage);
+            return module;
+        }
+
+        private static RectTransform FindLaneHazardByAxis(RectTransform area, RectTransform player, RectTransform background, bool vertical, bool findMax)
+        {
+            RectTransform best = null;
+            float bestValue = findMax ? float.MinValue : float.MaxValue;
+            for (int i = 0; i < area.childCount; i++)
+            {
+                var child = area.GetChild(i) as RectTransform;
+                if (child == null || child == player || child == background || !child.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                float axis = vertical ? child.anchoredPosition.x : child.anchoredPosition.y;
+                if (findMax ? axis > bestValue : axis < bestValue)
+                {
+                    bestValue = axis;
+                    best = child;
+                }
+            }
+
+            if (best == null)
+            {
+                Assert.Fail($"Expected lane hazard on {(vertical ? (findMax ? "right" : "left") : (findMax ? "top" : "bottom"))} side.");
+            }
+
+            return best;
         }
         private static void AssertVector2(Vector2 actual, Vector2 expected) => Assert.That(Vector2.Distance(actual, expected), Is.LessThan(0.0001f));
 

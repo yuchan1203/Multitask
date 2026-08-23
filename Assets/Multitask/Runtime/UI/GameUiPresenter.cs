@@ -106,7 +106,7 @@ namespace Multitask.UI
             if (view.CombinationText != null)
             {
                 view.CombinationText.text = RuntimeFontProvider.FormatForDisplay(
-                    string.Join("  |  ", activeDefinitions.Select(definition => definition.DisplayName)));
+                    randomizedSession ? "이번 판 조합은 플레이 중 공개됩니다" : string.Empty);
             }
             if (view.NewCombinationButton != null)
             {
@@ -120,7 +120,11 @@ namespace Multitask.UI
             Graphic[] graphics = view.Root.GetComponentsInChildren<Graphic>(true);
             foreach (Graphic graphic in graphics)
             {
-                if (graphic == null) continue;
+                if (graphic == null || graphic.GetComponentInParent<SlotPanelFlash>() != null)
+                {
+                    continue;
+                }
+
                 if (!baseGraphicColors.ContainsKey(graphic)) baseGraphicColors[graphic] = graphic.color;
                 Color original = baseGraphicColors[graphic];
                 if (!settingsService.HighContrast)

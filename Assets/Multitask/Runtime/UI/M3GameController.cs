@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Multitask.Audio;
 using Multitask.Bootstrap;
+using Multitask.Feedback;
 using Multitask.Core;
 using Multitask.Data;
 using Multitask.Gameplay;
 using Multitask.Minigames;
 using Multitask.Session;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Multitask.UI
 {
@@ -38,6 +40,8 @@ namespace Multitask.UI
         [SerializeField] private MinigameDefinition[] availableDefinitions = Array.Empty<MinigameDefinition>();
         [SerializeField] private Phase2SpriteLibrary phase2SpriteLibrary;
         [SerializeField] private bool randomizedSession;
+        [Tooltip("When enabled, Initial Seed is used for reproducible play/tests. Product builds leave this off so start and retry roll a random seed.")]
+        [SerializeField] private bool useFixedSeedForTesting;
         [SerializeField] private int initialSeed = DefaultSessionSeed;
 
         private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
@@ -70,6 +74,7 @@ namespace Multitask.UI
         public IReadOnlyList<MinigameDefinition> AvailableDefinitions => availableDefinitions;
         public int CurrentSeed => currentSeed;
         public bool RandomizedSession => randomizedSession;
+        public bool UseFixedSeedForTesting => useFixedSeedForTesting;
         public Phase2SpriteLibrary Phase2Sprites => phase2SpriteLibrary;
 
         private void Awake()
@@ -78,11 +83,10 @@ namespace Multitask.UI
             audioService = GetComponent<GameAudioService>();
             settingsService = GetComponent<GameSettingsService>();
             audioService.Bind(bootstrap);
-            currentSeed = initialSeed;
-            activeDefinitions = randomizedSession
-                ? combinationGenerator.Generate(availableDefinitions, currentSeed)
-                : verticalSliceDefinitions.ToArray();
+            currentSeed = ResolveSeedForBoot();
+            ResolveActiveDefinitions();
             View = M3UiFactory.Create(transform, milestoneLabel, implementedFamilyCount, randomizedSession);
+            RegisterSlotDamageFlashBridge();
             moduleFactory = new MinigameModuleFactory(
                 phase2SpriteLibrary,
                 audioService,
@@ -100,7 +104,7 @@ namespace Multitask.UI
                 jumpObstacleSprite);
             ConfigureModuleRegistry();
             uiPresenter = new GameUiPresenter(View, settingsService);
-            hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart);
+            hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart, () => activeDefinitions);
             catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, uiPresenter, randomizedSession);
             sessionFlow = new SessionFlowController(
                 bootstrap,
@@ -112,24 +116,25 @@ namespace Multitask.UI
                 () => activeDefinitions,
                 () => modules,
                 () => currentSeed,
-                seed => currentSeed = seed,
                 () => randomizedSession,
+                () => useFixedSeedForTesting,
                 () => WaitingForStageStart,
-                RebuildModules,
-                () => activeDefinitions = combinationGenerator.Generate(availableDefinitions, currentSeed));
+                PrepareCombinationForSessionStart,
+                PrepareCombinationForRetry,
+                PrepareCombinationForNewCombination);
             BuildModules();
             uiPresenter.BindUi(this, audioService);
             bootstrap.AppFlow.StateChanged += sessionFlow.HandleStateChanged;
             uiPresenter.SetDifficultyLabels(difficultyDefinitions, finalUnlocked);
             uiPresenter.CaptureAndApplyVisualSettings();
-            uiPresenter.ShowOnly(View.IntroScreen);
+            uiPresenter.ShowOnly(View.MainMenuScreen);
         }
 
         private void Start()
         {
             if (bootstrap.AppFlow.CurrentState == AppFlowState.Boot)
             {
-                bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Intro);
+                bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
             }
         }
 
@@ -146,6 +151,25 @@ namespace Multitask.UI
             {
                 bootstrap.AppFlow.StateChanged -= sessionFlow.HandleStateChanged;
             }
+
+            hudPresenter?.Dispose();
+            hudPresenter = null;
+            SlotDamageFlashBridge.Clear();
+        }
+
+        private void RegisterSlotDamageFlashBridge()
+        {
+            SlotDamageFlashBridge.Register(FlashDamagedSlot);
+        }
+
+        private void FlashDamagedSlot(int slotIndex)
+        {
+            if (View?.SlotFlashes == null || slotIndex < 0 || slotIndex >= View.SlotFlashes.Length)
+            {
+                return;
+            }
+
+            View.SlotFlashes[slotIndex]?.Trigger();
         }
 
         public void CompleteIntro()
@@ -318,12 +342,104 @@ namespace Multitask.UI
             uiPresenter.ShowOnly(View.MainMenuScreen);
         }
 
+        /// <summary>
+        /// Test-only helper: forces fixed-seed policy after Awake (PlayMode / harness).
+        /// </summary>
+        public void ConfigureSeedPolicyForTests(bool useFixedSeed, int seed)
+        {
+            useFixedSeedForTesting = useFixedSeed;
+            initialSeed = seed;
+            currentSeed = seed;
+            if (!randomizedSession)
+            {
+                return;
+            }
+
+            activeDefinitions = combinationGenerator.Generate(availableDefinitions, currentSeed);
+            RebuildModules();
+        }
+
         private void ConfigureModuleRegistry()
         {
             moduleRegistry = new MinigameModuleRegistry();
             foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
             {
                 if (kind != MinigameModuleKind.Unknown) moduleRegistry.Register(kind, moduleFactory.Create);
+            }
+        }
+
+        private void ResolveActiveDefinitions()
+        {
+            if (randomizedSession)
+            {
+                activeDefinitions = combinationGenerator.Generate(availableDefinitions, currentSeed);
+            }
+            else
+            {
+                activeDefinitions = verticalSliceDefinitions.ToArray();
+            }
+
+            if (CombinationGenerator.IsValid(activeDefinitions))
+            {
+                return;
+            }
+
+            Debug.LogError("[MultitaskGameController] Combination overlapped an input band or family. Regenerating a valid set.");
+            currentSeed = CreateRandomSessionSeed();
+            activeDefinitions = combinationGenerator.Generate(availableDefinitions, currentSeed);
+        }
+
+        private int ResolveSeedForBoot()
+        {
+            if (!randomizedSession || useFixedSeedForTesting)
+            {
+                return initialSeed;
+            }
+
+            return CreateRandomSessionSeed();
+        }
+
+        private void PrepareCombinationForSessionStart()
+        {
+            if (randomizedSession)
+            {
+                currentSeed = useFixedSeedForTesting ? initialSeed : CreateRandomSessionSeed();
+            }
+
+            ResolveActiveDefinitions();
+            RebuildModules();
+        }
+
+        private void PrepareCombinationForRetry()
+        {
+            if (!randomizedSession || useFixedSeedForTesting)
+            {
+                return;
+            }
+
+            currentSeed = CreateRandomSessionSeed();
+            ResolveActiveDefinitions();
+            RebuildModules();
+        }
+
+        private void PrepareCombinationForNewCombination()
+        {
+            if (!randomizedSession)
+            {
+                return;
+            }
+
+            currentSeed = useFixedSeedForTesting ? currentSeed + 1 : CreateRandomSessionSeed();
+            ResolveActiveDefinitions();
+            RebuildModules();
+        }
+
+        private static int CreateRandomSessionSeed()
+        {
+            unchecked
+            {
+                int mixed = Environment.TickCount * 397 ^ Guid.NewGuid().GetHashCode();
+                return mixed == int.MinValue ? 1 : mixed;
             }
         }
 
@@ -352,11 +468,39 @@ namespace Multitask.UI
             {
                 RectTransform area = View.SlotAreas[index];
                 MinigameDefinition definition = activeDefinitions[index];
-                View.SlotTitles[index].text = RuntimeFontProvider.FormatForDisplay(definition.DisplayName);
+                View.SlotTitles[index].text = RuntimeFontProvider.FormatForDisplay($"게임 {index + 1}");
                 modules.Add(moduleRegistry.Create(index, area, definition));
             }
+            ApplySlotThemeColors();
+            hudPresenter.UpdateSlotTitles();
             uiPresenter.RefreshCombinationUi(activeDefinitions, randomizedSession);
             uiPresenter.CaptureAndApplyVisualSettings();
+        }
+
+        private void ApplySlotThemeColors()
+        {
+            for (int index = 0; index < RunSession.RequiredSlotCount; index++)
+            {
+                Color theme = MinigameThemeColors.SlotBackground(activeDefinitions[index].ModuleKind);
+                if (View.SlotPanels[index] != null)
+                {
+                    View.SlotPanels[index].color = theme;
+                }
+
+                Image playAreaFill = View.SlotAreas[index] != null
+                    ? View.SlotAreas[index].GetComponent<Image>()
+                    : null;
+                if (playAreaFill != null)
+                {
+                    playAreaFill.color = theme;
+                }
+
+                View.SlotBaseColors[index] = theme;
+                if (View.SlotFlashes[index] != null)
+                {
+                    View.SlotFlashes[index].SetBasePanelColor(theme);
+                }
+            }
         }
     }
 }
