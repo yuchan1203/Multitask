@@ -120,7 +120,7 @@ namespace Multitask.UI
             Graphic[] graphics = view.Root.GetComponentsInChildren<Graphic>(true);
             foreach (Graphic graphic in graphics)
             {
-                if (graphic == null || graphic.GetComponentInParent<SlotPanelFlash>() != null)
+                if (ShouldSkipVisualSettings(graphic))
                 {
                     continue;
                 }
@@ -148,6 +148,52 @@ namespace Multitask.UI
                 float scale = maximum <= 0.001f ? 1f : 1f / maximum;
                 graphic.color = new Color(original.r * scale, original.g * scale, original.b * scale, original.a);
             }
+        }
+
+        private bool ShouldSkipVisualSettings(Graphic graphic)
+        {
+            if (graphic == null)
+            {
+                return true;
+            }
+
+            Transform current = graphic.transform;
+            while (current != null)
+            {
+                if (current.name == "HitFlash")
+                {
+                    return true;
+                }
+
+                current = current.parent;
+            }
+
+            if (view.SlotPanels != null)
+            {
+                for (int index = 0; index < view.SlotPanels.Length; index++)
+                {
+                    if (view.SlotPanels[index] != null && graphic == view.SlotPanels[index])
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            if (view.SlotAreas == null)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < view.SlotAreas.Length; index++)
+            {
+                RectTransform area = view.SlotAreas[index];
+                if (area != null && (graphic.transform == area || graphic.transform.IsChildOf(area)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

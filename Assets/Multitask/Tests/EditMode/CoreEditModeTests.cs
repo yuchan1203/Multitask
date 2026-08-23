@@ -401,7 +401,7 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void SlotPanelFlash_StrongOverlayAbovePlayAreaPreservesThemeFill()
+        public void SlotPanelFlash_OverlayStaysBehindSpritesAndRestoresThemeAfterFlash()
         {
             Color themeFill = new Color(0.13f, 0.42f, 0.35f);
             GameObject slot = Track(new GameObject("SlotFlashTest", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
@@ -417,16 +417,16 @@ namespace Multitask.Tests.EditMode
             ballImage.color = Color.white;
 
             SlotPanelFlash flash = slot.AddComponent<SlotPanelFlash>();
-            flash.Configure(0, panel, null, themeFill);
+            flash.Configure(0, panel, playAreaFill, null, themeFill);
 
-            Transform overlay = slot.transform.Find("HitFlash");
+            Transform overlay = playArea.transform.Find("HitFlash");
             Assert.That(overlay, Is.Not.Null);
-            Canvas overlayCanvas = overlay.GetComponent<Canvas>();
-            Assert.That(overlayCanvas, Is.Not.Null);
+            Assert.That(overlay.GetComponent<Canvas>(), Is.Null);
+            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(0));
+            Assert.That(ball.transform.GetSiblingIndex(), Is.GreaterThan(overlay.GetSiblingIndex()));
 
             flash.Trigger();
-            Assert.That(overlayCanvas.sortingOrder, Is.GreaterThanOrEqualTo(200));
-            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(slot.transform.childCount - 1));
+            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(0));
             Assert.That(panel.color, Is.EqualTo(themeFill));
             Assert.That(playAreaFill.color, Is.EqualTo(themeFill));
             Assert.That(ballImage.color, Is.EqualTo(Color.white));
@@ -434,8 +434,18 @@ namespace Multitask.Tests.EditMode
             typeof(SlotPanelFlash).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 ?.Invoke(flash, null);
             UnityEngine.UI.Image overlayImage = overlay.GetComponent<UnityEngine.UI.Image>();
-            Assert.That(overlayImage.color.a, Is.GreaterThan(0.5f));
+            Assert.That(overlayImage.color.a, Is.GreaterThan(0.2f));
+            Assert.That(overlayImage.color.a, Is.LessThan(0.5f));
             Assert.That(overlayImage.color.r, Is.GreaterThan(0.9f));
+            Assert.That(panel.color, Is.EqualTo(themeFill));
+            Assert.That(playAreaFill.color, Is.EqualTo(themeFill));
+
+            typeof(SlotPanelFlash).GetMethod("ResetVisuals", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.Invoke(flash, null);
+            Assert.That(overlay.gameObject.activeSelf, Is.False);
+            Assert.That(panel.color, Is.EqualTo(themeFill));
+            Assert.That(playAreaFill.color, Is.EqualTo(themeFill));
+            Assert.That(ballImage.color, Is.EqualTo(Color.white));
         }
 
         [Test]

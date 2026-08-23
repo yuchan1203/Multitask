@@ -1,4 +1,3 @@
-using Multitask.Feedback;
 using Nobi.UiRoundedCorners;
 using TMPro;
 using UnityEngine;
@@ -7,22 +6,26 @@ using UnityEngine.UI;
 namespace Multitask.UI
 {
     /// <summary>
-    /// Per-slot damage flash. A strong translucent red wash draws above minigame graphics
-    /// while the panel fill and title keep their theme/base colors underneath.
+    /// Per-slot damage flash. Theme fills (panel + play-area Image.color) are never the
+    /// flash layer: a dedicated overlay sits behind play sprites, and the panel Outline pulses.
+    /// Nested Canvas / overrideSorting is forbidden — it breaks RectMask2D and can leak tint
+    /// onto shared UI sprites after the overlay disables.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SlotPanelFlash : MonoBehaviour
     {
         private const float FlashSeconds = 0.7f;
-        private const float OverlayPeakAlpha = 0.78f;
+        private const float OverlayPeakAlpha = 0.36f;
         // Reserved damage language (hue ~0°). Idle themes stay on other hues.
         private static readonly Color OverlayTint = new(1f, 0.12f, 0.12f, 1f);
 
+        private static Sprite ownedOverlaySprite;
+
         private int slotIndex = -1;
         private Image panel;
+        private Image playAreaFill;
         private Color panelBaseColor;
         private Image overlay;
-        private Canvas overlayCanvas;
         private TMP_Text title;
         private Color titleBaseColor;
         private Outline outline;
@@ -30,10 +33,11 @@ namespace Multitask.UI
 
         public int SlotIndex => slotIndex;
 
-        public void Configure(int index, Image slotPanel, TMP_Text slotTitle, Color basePanelColor)
+        public void Configure(int index, Image slotPanel, Image playArea, TMP_Text slotTitle, Color basePanelColor)
         {
             slotIndex = index;
             panel = slotPanel;
+            playAreaFill = playArea;
             title = slotTitle;
             panelBaseColor = basePanelColor;
             titleBaseColor = slotTitle != null ? slotTitle.color : Color.white;
@@ -45,26 +49,19 @@ namespace Multitask.UI
         public void SetBasePanelColor(Color basePanelColor)
         {
             panelBaseColor = basePanelColor;
-            if (remaining <= 0f && panel != null)
+            if (remaining <= 0f)
             {
-                panel.color = panelBaseColor;
-                RefreshRoundedCorners(panel);
+                ApplyThemeFills();
             }
         }
 
         public void Trigger()
         {
             remaining = FlashSeconds;
+            ParentOverlayBehindSprites();
             if (overlay != null)
             {
                 overlay.gameObject.SetActive(true);
-                overlay.transform.SetAsLastSibling();
-            }
-
-            if (overlayCanvas != null)
-            {
-                overlayCanvas.overrideSorting = true;
-                overlayCanvas.sortingOrder = 200 + slotIndex;
             }
         }
 
@@ -79,25 +76,15 @@ namespace Multitask.UI
             float normalized = Mathf.Clamp01(remaining / FlashSeconds);
             float pulse = normalized * normalized;
 
+            ParentOverlayBehindSprites();
             if (overlay != null)
             {
                 Color color = OverlayTint;
                 color.a = pulse * OverlayPeakAlpha;
                 overlay.color = color;
-                overlay.transform.SetAsLastSibling();
             }
 
-            if (overlayCanvas != null)
-            {
-                overlayCanvas.overrideSorting = true;
-                overlayCanvas.sortingOrder = 200 + slotIndex;
-            }
-
-            if (panel != null)
-            {
-                panel.color = panelBaseColor;
-                RefreshRoundedCorners(panel);
-            }
+            ApplyThemeFills();
 
             if (title != null)
             {
@@ -127,11 +114,7 @@ namespace Multitask.UI
                 overlay.gameObject.SetActive(false);
             }
 
-            if (panel != null)
-            {
-                panel.color = panelBaseColor;
-                RefreshRoundedCorners(panel);
-            }
+            ApplyThemeFills();
 
             if (title != null)
             {
@@ -144,24 +127,59 @@ namespace Multitask.UI
             }
         }
 
+        private void ApplyThemeFills()
+        {
+            if (panel != null)
+            {
+                panel.color = panelBaseColor;
+                RefreshRoundedCorners(panel);
+            }
+
+            if (playAreaFill != null)
+            {
+                playAreaFill.color = panelBaseColor;
+            }
+        }
+
         private void EnsureOverlay()
         {
+            Transform parent = OverlayParent();
             if (overlay != null)
+            {
+                StripNestedCanvas(overlay.gameObject);
+                ParentOverlayBehindSprites();
+                return;
+            }
+
+            RectTransform rect = M3UiFactory.CreateStretchRect("HitFlash", parent);
+            overlay = rect.gameObject.AddComponent<Image>();
+            overlay.sprite = GetOwnedOverlaySprite();
+            overlay.type = Image.Type.Simple;
+            overlay.raycastTarget = false;
+            overlay.color = new Color(OverlayTint.r, OverlayTint.g, OverlayTint.b, 0f);
+            StripNestedCanvas(rect.gameObject);
+            ParentOverlayBehindSprites();
+        }
+
+        private void ParentOverlayBehindSprites()
+        {
+            if (overlay == null)
             {
                 return;
             }
 
-            RectTransform rect = M3UiFactory.CreateStretchRect("HitFlash", transform);
-            overlay = rect.gameObject.AddComponent<Image>();
-            overlay.sprite = M3UiFactory.GetUiWhiteSprite();
-            overlay.type = Image.Type.Simple;
-            overlay.raycastTarget = false;
-            overlay.color = new Color(OverlayTint.r, OverlayTint.g, OverlayTint.b, 0f);
+            Transform parent = OverlayParent();
+            if (overlay.transform.parent != parent)
+            {
+                overlay.transform.SetParent(parent, false);
+            }
 
-            overlayCanvas = rect.gameObject.AddComponent<Canvas>();
-            overlayCanvas.overrideSorting = true;
-            overlayCanvas.sortingOrder = 200 + Mathf.Max(0, slotIndex);
-            rect.SetAsLastSibling();
+            overlay.transform.SetAsFirstSibling();
+        }
+
+        private Transform OverlayParent()
+        {
+            return playAreaFill != null ? playAreaFill.transform : transform;
         }
 
         private void EnsureOutline()
@@ -177,9 +195,47 @@ namespace Multitask.UI
                 outline = panel.gameObject.AddComponent<Outline>();
             }
 
-            outline.effectDistance = new Vector2(3f, -3f);
+            outline.effectDistance = new Vector2(8f, -8f);
             outline.useGraphicAlpha = true;
             outline.enabled = false;
+        }
+
+        private static void StripNestedCanvas(GameObject overlayObject)
+        {
+            if (overlayObject == null || !overlayObject.TryGetComponent(out Canvas leftover))
+            {
+                return;
+            }
+
+            leftover.overrideSorting = false;
+            if (Application.isPlaying)
+            {
+                Destroy(leftover);
+            }
+            else
+            {
+                DestroyImmediate(leftover);
+            }
+        }
+
+        private static Sprite GetOwnedOverlaySprite()
+        {
+            if (ownedOverlaySprite != null)
+            {
+                return ownedOverlaySprite;
+            }
+
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+            {
+                name = "HitFlashTexture",
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            texture.SetPixel(0, 0, Color.white);
+            texture.Apply();
+            ownedOverlaySprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 100f);
+            ownedOverlaySprite.name = "HitFlashSprite";
+            ownedOverlaySprite.hideFlags = HideFlags.HideAndDontSave;
+            return ownedOverlaySprite;
         }
 
         private static void RefreshRoundedCorners(Image panelImage)
@@ -191,4 +247,3 @@ namespace Multitask.UI
         }
     }
 }
-

@@ -217,7 +217,7 @@ namespace Multitask.UI
                     new Vector2(-0.014f, -0.014f), new Vector2(1.014f, 1.014f), Hex(0x000000FF), 0f);
                 view.SlotCovers[index].transform.SetAsLastSibling();
                 SlotPanelFlash flash = slot.AddComponent<SlotPanelFlash>();
-                flash.Configure(index, view.SlotPanels[index], view.SlotTitles[index], view.SlotBaseColors[index]);
+                flash.Configure(index, view.SlotPanels[index], playAreaFill, view.SlotTitles[index], view.SlotBaseColors[index]);
                 view.SlotFlashes[index] = flash;
             }
             view.InstructionOverlay = CreatePanel("InstructionOverlay", view.SessionScreen.transform, new Vector2(0.25f, 0.37f), new Vector2(0.75f, 0.64f), Hex(0x080C17F0), CardCornerRadius);
