@@ -155,6 +155,10 @@ namespace Multitask.Gameplay
             item.MissResolved = true;
             Context.ApplyDamage(Random.Range(4, 7));
             audioService?.PlayTargetObjectPlayerHit();
+            if (!IsRunning)
+            {
+                return;
+            }
 
             Vector2 pos = item.Rect.anchoredPosition;
             if (verticalControl)

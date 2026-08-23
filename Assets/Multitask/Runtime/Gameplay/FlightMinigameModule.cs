@@ -106,8 +106,13 @@ namespace Multitask.Gameplay
                 obstacle.Rect.anchoredPosition += Vector2.left * (obstacle.Speed * deltaTime);
                 if (UiCollision.Overlaps(player, obstacle.Rect, 0.78f))
                 {
-                    ApplyHit(4, 7);
                     ReturnObstacle(index);
+                    ApplyHit(4, 7);
+                    if (!IsRunning)
+                    {
+                        return;
+                    }
+
                     continue;
                 }
 
@@ -208,6 +213,11 @@ namespace Multitask.Gameplay
 
         private void ReturnObstacle(int index)
         {
+            if ((uint)index >= (uint)obstacles.Count)
+            {
+                return;
+            }
+
             Obstacle obstacle = obstacles[index];
             obstacles.RemoveAt(index);
             obstacle.Rect.sizeDelta = new Vector2(48f, 170f);

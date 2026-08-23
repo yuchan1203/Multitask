@@ -143,8 +143,8 @@ namespace Multitask.UI
             {
                 int column = index % 2;
                 int row = index / 2;
-                Vector2 minimum = new(0.18f + column * 0.34f, 0.61f - row * 0.2f);
-                Vector2 maximum = minimum + new Vector2(0.30f, 0.14f);
+                Vector2 minimum = new(0.18f + column * 0.34f, 0.58f - row * 0.20f);
+                Vector2 maximum = minimum + new Vector2(0.30f, 0.17f);
                 Color color = index switch
                 {
                     0 => Lime,
@@ -154,7 +154,7 @@ namespace Multitask.UI
                     4 => Hex(0xA675FFFF),
                     _ => PanelLight
                 };
-                view.DifficultyButtons[index] = CreateButton($"Difficulty{index + 1}", view.DifficultyScreen.transform, "-", 29, minimum, maximum, color);
+                view.DifficultyButtons[index] = CreateButton($"Difficulty{index + 1}", view.DifficultyScreen.transform, "-", 22, minimum, maximum, color);
             }
             view.CombinationText = CreateText("CombinationPreview", view.DifficultyScreen.transform,
                 phase2Mode ? "조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -243,12 +243,10 @@ namespace Multitask.UI
                 new Vector2(0.06f, 0.02f), new Vector2(0.94f, 0.24f), Muted);
             view.FinalCodePanel.SetActive(false);
             view.RetryButton = CreateButton("Retry", view.ResultScreen.transform, "다시 도전", 30,
-                new Vector2(phase2Mode ? 0.22f : 0.31f, 0.27f), new Vector2(phase2Mode ? 0.39f : 0.49f, 0.38f), Cyan);
-            view.NewCombinationButton = CreateButton("NewCombination", view.ResultScreen.transform, "새 조합", 30,
-                new Vector2(0.415f, 0.27f), new Vector2(0.585f, 0.38f), Magenta);
-            view.NewCombinationButton.gameObject.SetActive(phase2Mode);
+                new Vector2(0.31f, 0.27f), new Vector2(0.49f, 0.38f), Cyan);
+            view.NewCombinationButton = null;
             view.ResultMenuButton = CreateButton("ResultMenu", view.ResultScreen.transform, "메인 메뉴", 30,
-                new Vector2(phase2Mode ? 0.61f : 0.51f, 0.27f), new Vector2(phase2Mode ? 0.78f : 0.69f, 0.38f), ButtonSecondary);
+                new Vector2(0.51f, 0.27f), new Vector2(0.69f, 0.38f), ButtonSecondary);
 
             view.CatalogScreen = CreateScreen("CatalogScreen", canvas);
             CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,

@@ -125,10 +125,15 @@ namespace Multitask.Gameplay
                 hazard.Rect.anchoredPosition += hazard.Velocity * deltaTime;
                 if (UiCollision.Overlaps(player, hazard.Rect, 0.82f))
                 {
-                    Context.ApplyDamage(hazard.IsHeavy ? Random.Range(9, 12) : Random.Range(4, 7));
+                    ReturnHazard(index);
                     audioService?.PlayAvoidObjectHit();
                     damageFlash = 0.18f;
-                    ReturnHazard(index);
+                    Context.ApplyDamage(hazard.IsHeavy ? Random.Range(9, 12) : Random.Range(4, 7));
+                    if (!IsRunning)
+                    {
+                        return;
+                    }
+
                     continue;
                 }
 
@@ -265,6 +270,11 @@ namespace Multitask.Gameplay
 
         private void ReturnHazard(int index)
         {
+            if ((uint)index >= (uint)hazards.Count)
+            {
+                return;
+            }
+
             HazardState hazard = hazards[index];
             if (hazard.Rect != null)
             {

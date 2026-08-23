@@ -230,6 +230,22 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void Lane_FatalHitDuringTickDoesNotThrowWhenStopClearsHazards()
+        {
+            LaneDodgeMinigameModule module = CreateLaneModule(vertical: false, out RectTransform area, out RectTransform player, out RectTransform background, out PoolService pool);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => module.StopGame()));
+            module.StartGame();
+            module.SpawnHazardForTest(module.CurrentLane, fromNegativeEdge: true);
+            RectTransform hazard = FindLaneHazardByAxis(area, player, background, vertical: false, findMax: true);
+            Assert.That(hazard, Is.Not.Null);
+            hazard.anchoredPosition = player.anchoredPosition;
+            module.SpawnHazardForTest(module.CurrentLane, fromNegativeEdge: false);
+            Assert.DoesNotThrow(() => module.TickGame(0.02f, 0));
+            Assert.That(module.IsRunning, Is.False);
+            Assert.That(module.ActiveHazardCount, Is.EqualTo(0));
+        }
+
+        [Test]
         public void Jump_ObstaclesSpawnLeftRollRightWithRotation()
         {
             var root = Track(new GameObject("JumpRollTest"));
@@ -1221,7 +1237,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(font.material.shader.isSupported, Is.True);
             Assert.That(font.HasCharacter(' '), Is.True, "The repaired U+0020 space glyph must remain in the font asset.");
 
-            const string requiredText = "게임 시작 도감 설정 난이도 선택 준비 성공 받기 쏘기 균형 점프 양궁 날기 들어가기 피하기 오른쪽 시프트";
+            const string requiredText = "게임 시작 도감 설정 난이도 선택 준비 성공 받기 쏘기 균형 점프 양궁 날기 들어가기 피하기 오른쪽 시프트 플레이 클리어";
             foreach (char character in requiredText.Where(character => !char.IsWhiteSpace(character)).Distinct())
             {
                 Assert.That(font.HasCharacter(character), Is.True, $"Missing U+{(int)character:X4} '{character}'");

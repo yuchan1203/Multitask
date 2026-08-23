@@ -5,6 +5,7 @@ using Multitask.Bootstrap;
 using Multitask.Core;
 using Multitask.Data;
 using Multitask.Minigames;
+using Multitask.Progress;
 using Multitask.Session;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,6 +32,7 @@ namespace Multitask.UI
         private readonly Action prepareCombinationForSessionStart;
         private readonly Action prepareCombinationForRetry;
         private readonly Action prepareCombinationForNewCombination;
+        private readonly PlayerAccountStore accountStore;
 
         public SessionFlowController(
             MultitaskBootstrap bootstrap,
@@ -47,7 +49,8 @@ namespace Multitask.UI
             Func<bool> waitingForStageStart,
             Action prepareCombinationForSessionStart,
             Action prepareCombinationForRetry,
-            Action prepareCombinationForNewCombination)
+            Action prepareCombinationForNewCombination,
+            PlayerAccountStore accountStore = null)
         {
             this.bootstrap = bootstrap;
             this.audioService = audioService;
@@ -64,6 +67,7 @@ namespace Multitask.UI
             this.prepareCombinationForSessionStart = prepareCombinationForSessionStart;
             this.prepareCombinationForRetry = prepareCombinationForRetry;
             this.prepareCombinationForNewCombination = prepareCombinationForNewCombination;
+            this.accountStore = accountStore;
         }
 
         public void BeginSession(DifficultyDefinition difficulty)
@@ -78,6 +82,7 @@ namespace Multitask.UI
 
             UnityEngine.Random.InitState(getCurrentSeed());
             bootstrap.BeginSession(difficulty, activeDefinitions, modules);
+            RecordPlay(difficulty);
             PrepareNextStageIntroduction();
             uiPresenter.ShowOnly(view.SessionScreen);
         }
@@ -137,6 +142,7 @@ namespace Multitask.UI
 
             UnityEngine.Random.InitState(getCurrentSeed());
             bootstrap.RetrySession();
+            RecordPlay(difficulty);
             PrepareNextStageIntroduction();
             uiPresenter.ShowOnly(view.SessionScreen);
         }
@@ -209,6 +215,10 @@ namespace Multitask.UI
 
             bool success = current == AppFlowState.Success;
             DifficultyDefinition completedDifficulty = bootstrap.Session.Difficulty;
+            if (success)
+            {
+                RecordClear(completedDifficulty);
+            }
             bool revealFinalCode = success && completedDifficulty != null &&
                 completedDifficulty.SourceId == VeryHardSourceId && !completedDifficulty.Hidden;
             view.ResultTitle.text = revealFinalCode ? "VERY HARD CLEAR!" : success ? "성공!" : "다시 도전!";
@@ -231,6 +241,7 @@ namespace Multitask.UI
 
             UnityEngine.Random.InitState(getCurrentSeed());
             bootstrap.BeginSession(difficulty, activeDefinitions, modules);
+            RecordPlay(difficulty);
             PrepareNextStageIntroduction();
             uiPresenter.ShowOnly(view.SessionScreen);
         }
@@ -261,6 +272,26 @@ namespace Multitask.UI
                 view.FinalCodeText.text = string.Join("  ", unlockCode.ToCharArray());
             }
             view.FinalCodePanel.SetActive(visible);
+        }
+
+        private void RecordPlay(DifficultyDefinition difficulty)
+        {
+            if (accountStore == null || difficulty == null)
+            {
+                return;
+            }
+
+            accountStore.RecordPlay(difficulty.SourceId);
+        }
+
+        private void RecordClear(DifficultyDefinition difficulty)
+        {
+            if (accountStore == null || difficulty == null)
+            {
+                return;
+            }
+
+            accountStore.RecordClear(difficulty.SourceId);
         }
     }
 }

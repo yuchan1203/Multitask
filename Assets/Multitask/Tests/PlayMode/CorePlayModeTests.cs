@@ -143,6 +143,9 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.CatalogDetailText.text, Is.EqualTo(firstCatalogPage));
             controller.CloseCatalog();
             controller.OpenDifficultySelect();
+            string easyLabel = controller.View.DifficultyButtons[0].GetComponentInChildren<TMP_Text>().text;
+            Assert.That(easyLabel, Does.Contain("플레이"));
+            Assert.That(easyLabel, Does.Contain("클리어"));
             controller.SelectDifficulty(0);
             Assert.That(controller.View.InstructionKeyText.text, Is.Not.Empty);
             Assert.That(controller.View.InstructionKeyText.text.ToUpperInvariant(), Does.Not.Contain("SPACE"));
@@ -152,8 +155,15 @@ namespace Multitask.Tests.PlayMode
 
             yield return CompleteRun(controller, 10.1f, 15.1f, 20.1f, 10.1f);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
+            Assert.That(controller.AccountStore.Plays(1), Is.EqualTo(1));
+            Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(1));
+            Assert.That(controller.View.RetryButton, Is.Not.Null);
+            Assert.That(controller.View.RetryButton.gameObject.activeSelf, Is.True);
+            Assert.That(controller.View.NewCombinationButton, Is.Null);
             int previousSeed = controller.CurrentSeed;
             controller.NewCombination();
+            Assert.That(controller.AccountStore.Plays(1), Is.EqualTo(2));
+            Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(1));
             Assert.That(controller.CurrentSeed, Is.EqualTo(previousSeed + 1));
             Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
@@ -169,6 +179,7 @@ namespace Multitask.Tests.PlayMode
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
             M3GameController controller = FindController(scene);
+            controller.AccountStore.IsolateInMemory();
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));

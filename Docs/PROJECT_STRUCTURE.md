@@ -30,6 +30,7 @@ Assets/Multitask/
 - 모듈 생성: `Runtime/Gameplay/MinigameModuleFactory.cs`
 - 화면·HUD·도감 Presenter: `Runtime/UI/GameUiPresenter.cs`, `SessionHudPresenter.cs`, `CatalogPresenter.cs`
 - 세션·스테이지 진행: `Runtime/Session/SessionFlowController.cs`
+- 난이도 플레이/클리어 저장: `Runtime/Progress/PlayerAccountStore.cs`
 - 개별 게임 규칙: `Runtime/Gameplay`
 - 세션 시간·체력·진행: `Runtime/Session`
 - 입력 매핑: `Runtime/Input`

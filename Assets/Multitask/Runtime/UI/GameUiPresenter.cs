@@ -3,6 +3,7 @@ using System.Linq;
 using Multitask.Audio;
 using Multitask.Core;
 using Multitask.Data;
+using Multitask.Progress;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,12 +14,14 @@ namespace Multitask.UI
     {
         private readonly M3UiView view;
         private readonly GameSettingsService settingsService;
+        private readonly PlayerAccountStore accountStore;
         private readonly Dictionary<Graphic, Color> baseGraphicColors = new();
 
-        public GameUiPresenter(M3UiView view, GameSettingsService settingsService)
+        public GameUiPresenter(M3UiView view, GameSettingsService settingsService, PlayerAccountStore accountStore = null)
         {
             this.view = view;
             this.settingsService = settingsService;
+            this.accountStore = accountStore;
         }
 
         public void BindUi(M3GameController host, GameAudioService audioService)
@@ -86,9 +89,16 @@ namespace Multitask.UI
                 }
 
                 DifficultyDefinition difficulty = difficulties[index];
-                label.text = difficulty.Hidden && !finalUnlocked
-                    ? "FINAL | 잠김"
-                    : $"{difficulty.DisplayName}\nHP {difficulty.StartingHealth:0} | {difficulty.FullRunSeconds:0}초";
+                if (difficulty.Hidden && !finalUnlocked)
+                {
+                    label.text = RuntimeFontProvider.FormatForDisplay("FINAL | 잠김");
+                    continue;
+                }
+
+                int plays = accountStore != null ? accountStore.Plays(difficulty.SourceId) : 0;
+                int clears = accountStore != null ? accountStore.Clears(difficulty.SourceId) : 0;
+                label.text = RuntimeFontProvider.FormatForDisplay(
+                    DifficultyProgressPresentation.FormatUnlocked(difficulty, plays, clears));
             }
         }
 
@@ -107,10 +117,6 @@ namespace Multitask.UI
             {
                 view.CombinationText.text = RuntimeFontProvider.FormatForDisplay(
                     randomizedSession ? "이번 판 조합은 플레이 중 공개됩니다" : string.Empty);
-            }
-            if (view.NewCombinationButton != null)
-            {
-                view.NewCombinationButton.gameObject.SetActive(randomizedSession);
             }
         }
 

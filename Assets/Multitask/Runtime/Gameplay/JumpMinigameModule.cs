@@ -111,10 +111,15 @@ namespace Multitask.Gameplay
                 ApplyRollingRotation(obstacle, deltaX);
                 if (UiCollision.Overlaps(player, obstacle.Rect, 0.78f))
                 {
-                    Context.ApplyDamage(Random.Range(4, 7));
+                    ReturnObstacle(index);
                     audioService?.PlayAvoidObjectHit();
                     damageFlash = 0.2f;
-                    ReturnObstacle(index);
+                    Context.ApplyDamage(Random.Range(4, 7));
+                    if (!IsRunning)
+                    {
+                        return;
+                    }
+
                     continue;
                 }
 
@@ -206,6 +211,11 @@ namespace Multitask.Gameplay
 
         private void ReturnObstacle(int index)
         {
+            if ((uint)index >= (uint)obstacles.Count)
+            {
+                return;
+            }
+
             ObstacleState obstacle = obstacles[index];
             if (obstacle.Rect != null)
             {

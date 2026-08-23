@@ -163,10 +163,15 @@ namespace Multitask.Gameplay
                 if (destroyed) continue;
                 if (UiCollision.Overlaps(player, target.Rect, 0.8f))
                 {
-                    Context.ApplyDamage(Random.Range(4, 7));
+                    Return(targets, targetIndex);
                     audioService?.PlayTargetObjectPlayerHit();
                     damageFlash = 0.22f;
-                    Return(targets, targetIndex);
+                    Context.ApplyDamage(Random.Range(4, 7));
+                    if (!IsRunning)
+                    {
+                        return;
+                    }
+
                     continue;
                 }
                 bool escaped = verticalControl
@@ -174,10 +179,14 @@ namespace Multitask.Gameplay
                     : target.Rect.anchoredPosition.y < bounds.yMin - 30f;
                 if (escaped)
                 {
-                    Context.ApplyDamage(Random.Range(9, 12));
+                    Return(targets, targetIndex);
                     audioService?.PlayTargetObjectPlayerHit();
                     damageFlash = 0.22f;
-                    Return(targets, targetIndex);
+                    Context.ApplyDamage(Random.Range(9, 12));
+                    if (!IsRunning)
+                    {
+                        return;
+                    }
                 }
             }
             RemoveOutside(shots, bounds, 80f);
@@ -281,6 +290,11 @@ namespace Multitask.Gameplay
 
         private void Return(List<MovingObject> list, int index)
         {
+            if (list == null || (uint)index >= (uint)list.Count)
+            {
+                return;
+            }
+
             MovingObject item = list[index];
             GameObject instance = item.Instance;
             item.Rect.sizeDelta = item.ActiveSize;

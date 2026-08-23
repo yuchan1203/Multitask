@@ -8,6 +8,7 @@ using Multitask.Core;
 using Multitask.Data;
 using Multitask.Gameplay;
 using Multitask.Minigames;
+using Multitask.Progress;
 using Multitask.Session;
 using UnityEngine;
 using UnityEngine.UI;
@@ -55,6 +56,7 @@ namespace Multitask.UI
         private SessionHudPresenter hudPresenter;
         private CatalogPresenter catalogPresenter;
         private SessionFlowController sessionFlow;
+        private PlayerAccountStore accountStore;
         private bool finalUnlocked;
         private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
         private int currentSeed;
@@ -76,12 +78,14 @@ namespace Multitask.UI
         public bool RandomizedSession => randomizedSession;
         public bool UseFixedSeedForTesting => useFixedSeedForTesting;
         public Phase2SpriteLibrary Phase2Sprites => phase2SpriteLibrary;
+        public PlayerAccountStore AccountStore => accountStore;
 
         private void Awake()
         {
             bootstrap = GetComponent<MultitaskBootstrap>();
             audioService = GetComponent<GameAudioService>();
             settingsService = GetComponent<GameSettingsService>();
+            accountStore = PlayerAccountStore.LoadPersistent();
             audioService.Bind(bootstrap);
             currentSeed = ResolveSeedForBoot();
             ResolveActiveDefinitions();
@@ -103,7 +107,7 @@ namespace Multitask.UI
                 jumpPlayerSprite,
                 jumpObstacleSprite);
             ConfigureModuleRegistry();
-            uiPresenter = new GameUiPresenter(View, settingsService);
+            uiPresenter = new GameUiPresenter(View, settingsService, accountStore);
             hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart, () => activeDefinitions);
             catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, uiPresenter, randomizedSession);
             sessionFlow = new SessionFlowController(
@@ -121,7 +125,8 @@ namespace Multitask.UI
                 () => WaitingForStageStart,
                 PrepareCombinationForSessionStart,
                 PrepareCombinationForRetry,
-                PrepareCombinationForNewCombination);
+                PrepareCombinationForNewCombination,
+                accountStore);
             BuildModules();
             uiPresenter.BindUi(this, audioService);
             bootstrap.AppFlow.StateChanged += sessionFlow.HandleStateChanged;
@@ -192,6 +197,7 @@ namespace Multitask.UI
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.DifficultySelect);
             View.UnlockPanel.SetActive(false);
+            uiPresenter.SetDifficultyLabels(difficultyDefinitions, finalUnlocked);
             uiPresenter.ShowOnly(View.DifficultyScreen);
         }
 
@@ -347,6 +353,8 @@ namespace Multitask.UI
         /// </summary>
         public void ConfigureSeedPolicyForTests(bool useFixedSeed, int seed)
         {
+            accountStore?.IsolateInMemory();
+            uiPresenter?.SetDifficultyLabels(difficultyDefinitions, finalUnlocked);
             useFixedSeedForTesting = useFixedSeed;
             initialSeed = seed;
             currentSeed = seed;

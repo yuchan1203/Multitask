@@ -19,6 +19,7 @@ namespace Multitask.Tests.PlayMode
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
             M3GameController controller = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<M3GameController>()).First(value => value != null);
+            controller.AccountStore.IsolateInMemory();
 
             controller.CompleteIntro();
             controller.OpenDifficultySelect();
