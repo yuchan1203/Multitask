@@ -4,7 +4,9 @@ using Multitask.Bootstrap;
 using Multitask.Core;
 using Multitask.Data;
 using Multitask.Session;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Multitask.UI
 {
@@ -13,12 +15,22 @@ namespace Multitask.UI
         private readonly M3UiView view;
         private readonly MultitaskBootstrap bootstrap;
         private readonly Func<bool> waitingForStageStart;
+        private readonly Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions;
 
-        public SessionHudPresenter(M3UiView view, MultitaskBootstrap bootstrap, Func<bool> waitingForStageStart)
+        public SessionHudPresenter(
+            M3UiView view,
+            MultitaskBootstrap bootstrap,
+            Func<bool> waitingForStageStart,
+            Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions)
         {
             this.view = view;
             this.bootstrap = bootstrap;
             this.waitingForStageStart = waitingForStageStart;
+            this.getActiveDefinitions = getActiveDefinitions;
+        }
+
+        public void Dispose()
+        {
         }
 
         public void UpdateHud()
@@ -30,8 +42,18 @@ namespace Multitask.UI
             }
 
             float maximumHealth = session.Difficulty.StartingHealth;
-            view.HealthFill.fillAmount = maximumHealth <= 0f ? 0f : session.Health / maximumHealth;
-            view.HealthFill.color = Color.Lerp(M3UiFactory.Magenta, M3UiFactory.Lime, view.HealthFill.fillAmount);
+            float normalized = maximumHealth <= 0f ? 0f : session.Health / maximumHealth;
+            if (view.HealthBar != null)
+            {
+                view.HealthBar.SetNormalized(normalized);
+                view.HealthBar.Color = Color.Lerp(M3UiFactory.Magenta, M3UiFactory.Lime, normalized);
+            }
+            else if (view.HealthFill != null)
+            {
+                view.HealthFill.fillAmount = normalized;
+                view.HealthFill.color = Color.Lerp(M3UiFactory.Magenta, M3UiFactory.Lime, normalized);
+            }
+
             view.HealthText.text = $"HP {Mathf.CeilToInt(session.Health)} / {Mathf.CeilToInt(maximumHealth)}";
             if (bootstrap.AppFlow.CurrentState == AppFlowState.StageRunning)
             {
@@ -62,6 +84,76 @@ namespace Multitask.UI
                 view.InstructionKeyText.text = RuntimeFontProvider.FormatForDisplay(KeycapLabelFor(definition.ControlScheme));
             }
             view.InstructionOverlay.SetActive(waitingForStageStart());
+            PositionInstructionOverlay(nextGameIndex);
+            UpdateSlotCovers();
+            UpdateSlotTitles();
+        }
+
+        private void PositionInstructionOverlay(int slotIndex)
+        {
+            if (view.InstructionOverlay == null || slotIndex < 0 || slotIndex >= RunSession.RequiredSlotCount)
+            {
+                return;
+            }
+
+            RectTransform rect = view.InstructionOverlay.GetComponent<RectTransform>();
+            if (rect == null)
+            {
+                return;
+            }
+
+            SessionScreenLayout.GetInstructionOverlayBounds(slotIndex, out Vector2 overlayMin, out Vector2 overlayMax);
+            rect.anchorMin = overlayMin;
+            rect.anchorMax = overlayMax;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        public void UpdateSlotCovers()
+        {
+            if (view.SlotCovers == null)
+            {
+                return;
+            }
+
+            bool intro = waitingForStageStart();
+            int activeCount = bootstrap.Session?.ActiveGameCount ?? 0;
+            for (int index = 0; index < view.SlotCovers.Length; index++)
+            {
+                GameObject cover = view.SlotCovers[index];
+                if (cover == null)
+                {
+                    continue;
+                }
+
+                cover.SetActive(intro || index >= activeCount);
+            }
+        }
+
+        public void UpdateSlotTitles()
+        {
+            if (view.SlotTitles == null)
+            {
+                return;
+            }
+
+            bool intro = waitingForStageStart();
+            int activeCount = bootstrap.Session?.ActiveGameCount ?? 0;
+            IReadOnlyList<MinigameDefinition> definitions = getActiveDefinitions();
+            for (int index = 0; index < view.SlotTitles.Length; index++)
+            {
+                TMP_Text title = view.SlotTitles[index];
+                if (title == null)
+                {
+                    continue;
+                }
+
+                bool revealed = !intro && index < activeCount &&
+                    definitions != null && index < definitions.Count && definitions[index] != null;
+                title.text = revealed
+                    ? RuntimeFontProvider.FormatForDisplay(definitions[index].DisplayName)
+                    : RuntimeFontProvider.FormatForDisplay($"게임 {index + 1}");
+            }
         }
 
         public void UpdateSlotFocus()
@@ -79,6 +171,7 @@ namespace Multitask.UI
             return scheme switch
             {
                 MinigameControlScheme.RightShiftAction => "R SHIFT",
+                MinigameControlScheme.SpaceAction => "SPACE",
                 MinigameControlScheme.WasdHorizontal => "A     D",
                 MinigameControlScheme.WasdVertical => "W     S",
                 MinigameControlScheme.WasdTwoAxis => "W A S D",
@@ -91,8 +184,6 @@ namespace Multitask.UI
 
         private static string ControlHintFor(MinigameDefinition definition)
         {
-            // MinigameDefinition.ControlHint already falls back to scheme DefaultHint.
-            // Do not use id-substring heuristics — they mislabel vertical / WASD variants.
             return definition == null ? "-" : definition.ControlHint;
         }
     }
