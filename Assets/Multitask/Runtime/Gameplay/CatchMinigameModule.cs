@@ -78,7 +78,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (!IsRunning) return;
+            if (!HasGameplayInput) return;
             float axis = (Context.Input.IsKeyHeld(rightKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(leftKey) ? 1f : 0f);
             TickGame(Time.deltaTime, axis);
         }

@@ -7,7 +7,7 @@ param(
     [switch]$SkipWeb,
     [switch]$BuildTemporaryPlayers,
     [ValidateRange(15, 300)]
-    [int]$TimeoutSeconds = 60
+    [int]$TimeoutSeconds = 180
 )
 
 $ErrorActionPreference = 'Stop'

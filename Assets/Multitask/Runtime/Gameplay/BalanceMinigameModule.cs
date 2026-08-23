@@ -35,7 +35,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (!IsRunning || playArea == null) return;
+            if (!HasGameplayInput || playArea == null) return;
             // Left key → positive Z (CCW) → left side down; right key → negative Z → right side down.
             float input = (Context.Input.IsKeyHeld(leftKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(rightKey) ? 1f : 0f);
             TickGame(Time.deltaTime, input);

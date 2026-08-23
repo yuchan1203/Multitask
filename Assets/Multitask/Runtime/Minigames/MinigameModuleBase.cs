@@ -14,6 +14,12 @@ namespace Multitask.Minigames
         public bool IsInitialized { get; private set; }
         public bool IsRunning { get; private set; }
 
+        /// <summary>
+        /// Play-mode verifiers and tests often call <see cref="StartGame"/> with a null InputRouter.
+        /// Update must skip input polling in that case instead of throwing.
+        /// </summary>
+        protected bool HasGameplayInput => IsRunning && Context?.Input != null;
+
         public void SetDefinition(MinigameDefinition value)
         {
             definition = value;

@@ -71,7 +71,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (!IsRunning)
+            if (!HasGameplayInput)
             {
                 return;
             }

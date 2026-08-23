@@ -50,7 +50,7 @@ Get-ChildItem (Join-Path $projectRoot 'Assets\Multitask\Data\Variants\*.asset') 
     }
 }
 $variants = $variants | Sort-Object LegacyId
-if ($variants.Count -ne 26) { throw "Expected 26 variants, found $($variants.Count)" }
+if ($variants.Count -ne 30) { throw "Expected 30 variants, found $($variants.Count)" }
 
 function Invoke-Shuffle($list, [System.Random]$random) {
     $items = [System.Collections.Generic.List[object]]::new()
@@ -116,7 +116,7 @@ for ($seed = 0; $seed -lt $ConflictSeeds; $seed++) {
 $observed = [System.Collections.Generic.HashSet[int]]::new()
 $familyCounts = @{}
 $legacyCounts = @{}
-$handCounts = @{ left = 0; right = 0; shift = 0 }
+$handCounts = @{ left = 0; right = 0; shift = 0; space = 0 }
 $slotFamily = @{}
 for ($seed = 0; $seed -lt $CoverageSeeds; $seed++) {
     $combo = Invoke-Generate $variants $seed
@@ -133,6 +133,7 @@ for ($seed = 0; $seed -lt $CoverageSeeds; $seed++) {
         if (($def.Channels -band 12) -ne 0) { $handCounts.left++ }
         if (($def.Channels -band 3) -ne 0) { $handCounts.right++ }
         if (($def.Channels -band 16) -ne 0) { $handCounts.shift++ }
+        if (($def.Channels -band 32) -ne 0) { $handCounts.space++ }
     }
 }
 
@@ -201,7 +202,7 @@ foreach ($key in ($legacyCounts.Keys | Sort-Object)) {
 [void]$sb.AppendLine()
 [void]$sb.AppendLine('| band | count |')
 [void]$sb.AppendLine('|---|---:|')
-foreach ($key in @('left', 'right', 'shift')) {
+foreach ($key in @('left', 'right', 'shift', 'space')) {
     [void]$sb.AppendLine("| $key | $($handCounts[$key]) |")
 }
 [void]$sb.AppendLine()
@@ -226,7 +227,7 @@ Write-Output "conflictFailures=$conflictFailures observed=$($observed.Count) mis
 Write-Output "summary=$summaryPath"
 Write-Output "report=$reportPath"
 
-if ($conflictFailures -ne 0 -or $observed.Count -ne 26 -or $missingLegacy.Count -ne 0 -or $firstIds -ne $retryIds -or $changed -le 0 -or -not $axisOk -or $slotGaps.Count -ne 0) {
+if ($conflictFailures -ne 0 -or $observed.Count -ne 30 -or $missingLegacy.Count -ne 0 -or $firstIds -ne $retryIds -or $changed -le 0 -or -not $axisOk -or $slotGaps.Count -ne 0) {
     exit 1
 }
 exit 0

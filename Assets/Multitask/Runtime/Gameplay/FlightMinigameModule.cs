@@ -55,7 +55,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (IsRunning)
+            if (HasGameplayInput)
             {
                 TickGame(Time.deltaTime, Context.Input.WasKeyPressedThisFrame(flapKey));
             }

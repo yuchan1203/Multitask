@@ -75,7 +75,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (IsRunning && Context?.Input != null)
+            if (HasGameplayInput)
             {
                 TickGame(Time.deltaTime, Context.Input.WasKeyPressedThisFrame(jumpKey));
             }

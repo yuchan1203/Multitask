@@ -87,7 +87,14 @@ namespace Multitask.Tests.EditMode
                 }
 
                 Assert.That(definition.ControlHint, Is.Not.Null.And.Not.Empty, definition.name);
-                Assert.That(definition.ControlHint.ToUpperInvariant(), Does.Not.Contain("SPACE"), definition.name);
+                if (definition.ControlScheme == MinigameControlScheme.SpaceAction)
+                {
+                    Assert.That(definition.ControlHint.ToUpperInvariant(), Does.Contain("SPACE"), definition.name);
+                }
+                else
+                {
+                    Assert.That(definition.ControlHint.ToUpperInvariant(), Does.Not.Contain("SPACE"), definition.name);
+                }
             }
         }
 

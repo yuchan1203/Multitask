@@ -62,7 +62,7 @@ namespace Multitask.Gameplay
 
         private void Update()
         {
-            if (!IsRunning) return;
+            if (!HasGameplayInput) return;
             Vector2 input = new(
                 (Context.Input.IsKeyHeld(rightKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(leftKey) ? 1f : 0f),
                 (Context.Input.IsKeyHeld(upKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(downKey) ? 1f : 0f));
