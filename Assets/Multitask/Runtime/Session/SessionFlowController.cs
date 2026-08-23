@@ -25,11 +25,12 @@ namespace Multitask.UI
         private readonly Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions;
         private readonly Func<IReadOnlyList<IMinigameModule>> getModules;
         private readonly Func<int> getCurrentSeed;
-        private readonly Action<int> setCurrentSeed;
         private readonly Func<bool> getRandomizedSession;
+        private readonly Func<bool> getUseFixedSeedForTesting;
         private readonly Func<bool> waitingForStageStart;
-        private readonly Action rebuildModules;
-        private readonly Action regenerateCombination;
+        private readonly Action prepareCombinationForSessionStart;
+        private readonly Action prepareCombinationForRetry;
+        private readonly Action prepareCombinationForNewCombination;
 
         public SessionFlowController(
             MultitaskBootstrap bootstrap,
@@ -41,11 +42,12 @@ namespace Multitask.UI
             Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions,
             Func<IReadOnlyList<IMinigameModule>> getModules,
             Func<int> getCurrentSeed,
-            Action<int> setCurrentSeed,
             Func<bool> getRandomizedSession,
+            Func<bool> getUseFixedSeedForTesting,
             Func<bool> waitingForStageStart,
-            Action rebuildModules,
-            Action regenerateCombination)
+            Action prepareCombinationForSessionStart,
+            Action prepareCombinationForRetry,
+            Action prepareCombinationForNewCombination)
         {
             this.bootstrap = bootstrap;
             this.audioService = audioService;
@@ -56,15 +58,17 @@ namespace Multitask.UI
             this.getActiveDefinitions = getActiveDefinitions;
             this.getModules = getModules;
             this.getCurrentSeed = getCurrentSeed;
-            this.setCurrentSeed = setCurrentSeed;
             this.getRandomizedSession = getRandomizedSession;
+            this.getUseFixedSeedForTesting = getUseFixedSeedForTesting;
             this.waitingForStageStart = waitingForStageStart;
-            this.rebuildModules = rebuildModules;
-            this.regenerateCombination = regenerateCombination;
+            this.prepareCombinationForSessionStart = prepareCombinationForSessionStart;
+            this.prepareCombinationForRetry = prepareCombinationForRetry;
+            this.prepareCombinationForNewCombination = prepareCombinationForNewCombination;
         }
 
         public void BeginSession(DifficultyDefinition difficulty)
         {
+            prepareCombinationForSessionStart();
             IReadOnlyList<MinigameDefinition> activeDefinitions = getActiveDefinitions();
             IReadOnlyList<IMinigameModule> modules = getModules();
             if (activeDefinitions.Count != RunSession.RequiredSlotCount || modules.Count != RunSession.RequiredSlotCount)
@@ -84,6 +88,8 @@ namespace Multitask.UI
             view.InstructionOverlay.SetActive(true);
             hudPresenter.UpdateSlotFocus();
             hudPresenter.UpdateInstruction(getActiveDefinitions());
+            hudPresenter.UpdateSlotCovers();
+            hudPresenter.UpdateSlotTitles();
             hudPresenter.UpdateHud();
         }
 
@@ -109,6 +115,8 @@ namespace Multitask.UI
             view.InstructionOverlay.SetActive(false);
             hudPresenter.UpdateSlotFocus();
             hudPresenter.UpdateInstruction(getActiveDefinitions());
+            hudPresenter.UpdateSlotCovers();
+            hudPresenter.UpdateSlotTitles();
         }
 
         public void Retry()
@@ -116,6 +124,14 @@ namespace Multitask.UI
             AppFlowState state = bootstrap.AppFlow.CurrentState;
             if (state != AppFlowState.Success && state != AppFlowState.Failure)
             {
+                return;
+            }
+
+            DifficultyDefinition difficulty = bootstrap.Session.Difficulty;
+            prepareCombinationForRetry();
+            if (getRandomizedSession() && !getUseFixedSeedForTesting())
+            {
+                BeginSessionWithoutPreparingCombination(difficulty);
                 return;
             }
 
@@ -135,11 +151,9 @@ namespace Multitask.UI
 
             DifficultyDefinition difficulty = bootstrap.Session.Difficulty;
             bootstrap.ReturnToMainMenu();
-            setCurrentSeed(getCurrentSeed() + 1);
-            regenerateCombination();
-            rebuildModules();
+            prepareCombinationForNewCombination();
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.DifficultySelect);
-            BeginSession(difficulty);
+            BeginSessionWithoutPreparingCombination(difficulty);
         }
 
         public void HandleKeyboardShortcuts(
@@ -174,7 +188,7 @@ namespace Multitask.UI
                 IReadOnlyList<MinigameDefinition> activeDefinitions = getActiveDefinitions();
                 int nextGameIndex = bootstrap.Session.NextGameIndex;
                 if (nextGameIndex >= 0 && nextGameIndex < activeDefinitions.Count &&
-                    bootstrap.Input.IsKeyHeld(activeDefinitions[nextGameIndex].StartKey))
+                    bootstrap.Input.IsAnyKeyHeld(MinigameControlUtility.GameplayKeys(activeDefinitions[nextGameIndex].ControlScheme)))
                 {
                     StartCurrentStage();
                 }
@@ -204,6 +218,21 @@ namespace Multitask.UI
                 : "한 가지씩 보지 말고 화면 전체의 리듬을 읽어 보세요";
             ConfigureFinalCodeReveal(revealFinalCode);
             uiPresenter.ShowOnly(view.ResultScreen);
+        }
+
+        private void BeginSessionWithoutPreparingCombination(DifficultyDefinition difficulty)
+        {
+            IReadOnlyList<MinigameDefinition> activeDefinitions = getActiveDefinitions();
+            IReadOnlyList<IMinigameModule> modules = getModules();
+            if (activeDefinitions.Count != RunSession.RequiredSlotCount || modules.Count != RunSession.RequiredSlotCount)
+            {
+                throw new InvalidOperationException("The playable scene requires four configured minigame modules.");
+            }
+
+            UnityEngine.Random.InitState(getCurrentSeed());
+            bootstrap.BeginSession(difficulty, activeDefinitions, modules);
+            PrepareNextStageIntroduction();
+            uiPresenter.ShowOnly(view.SessionScreen);
         }
 
         private void ConfigureFinalCodeReveal(bool visible)

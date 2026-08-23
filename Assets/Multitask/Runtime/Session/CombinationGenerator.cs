@@ -35,6 +35,10 @@ namespace Multitask.Session
             {
                 throw new InvalidOperationException($"No valid four-game combination exists for seed {seed}.");
             }
+            if (!IsValid(result))
+            {
+                throw new InvalidOperationException($"Generated combination for seed {seed} failed family or input-band validation.");
+            }
             return result;
         }
 
@@ -47,6 +51,8 @@ namespace Multitask.Session
 
             bool uniqueFamilies = definitions.Select(item => item.FamilyId).Distinct(StringComparer.Ordinal).Count() == definitions.Count;
             bool uniqueLegacyIds = definitions.Select(item => item.LegacyId).Distinct().Count() == definitions.Count;
+            bool uniqueRightShift = definitions.Count(item => item.ControlScheme == MinigameControlScheme.RightShiftAction) <= 1;
+            bool uniqueSpace = definitions.Count(item => item.ControlScheme == MinigameControlScheme.SpaceAction) <= 1;
             InputChannel used = InputChannel.None;
             foreach (MinigameDefinition definition in definitions)
             {
@@ -56,7 +62,7 @@ namespace Multitask.Session
                 }
                 used |= definition.InputChannels;
             }
-            return uniqueFamilies && uniqueLegacyIds;
+            return uniqueFamilies && uniqueLegacyIds && uniqueRightShift && uniqueSpace;
         }
 
         private static bool TryFill(int slot, IReadOnlyList<MinigameDefinition> candidates,

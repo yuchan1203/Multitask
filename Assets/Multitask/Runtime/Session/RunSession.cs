@@ -121,13 +121,18 @@ namespace Multitask.Session
 
         public void ApplyDamage(float amount)
         {
+            ApplyDamage(amount, -1);
+        }
+
+        public void ApplyDamage(float amount, int slotIndex)
+        {
             if (Phase != RunPhase.StageRunning || amount <= 0f)
             {
                 return;
             }
 
             Health = Mathf.Max(0f, Health - amount);
-            events.Publish(new GameEventMessage(GameEventType.DamageApplied, value: amount, payload: this));
+            events.Publish(new GameEventMessage(GameEventType.DamageApplied, slotIndex, amount, this));
             if (Health <= 0f)
             {
                 Phase = RunPhase.Failed;

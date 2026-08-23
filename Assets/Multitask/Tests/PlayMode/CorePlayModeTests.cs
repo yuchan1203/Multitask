@@ -91,11 +91,14 @@ namespace Multitask.Tests.PlayMode
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
             M3GameController controller = FindController(scene);
+            // Product default uses random seeds; lock seed for reproducible PlayMode assertions.
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
-            Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(26));
+            Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(30));
             Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
+            Assert.That(controller.UseFixedSeedForTesting, Is.True);
             Assert.That(controller.CurrentSeed, Is.EqualTo(1));
             Assert.That(controller.View.StartButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.UnlockPanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
@@ -103,7 +106,7 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.InstructionKeyText, Is.Not.Null);
             Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
             Assert.That(controller.View.FinalCodePanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
-            Assert.That(controller.Phase2Sprites.AssignedStateSpriteCount, Is.EqualTo(39));
+            Assert.That(controller.Phase2Sprites.AssignedStateSpriteCount, Is.EqualTo(37));
             Assert.That(controller.Phase2Sprites.CatchItems, Has.Length.EqualTo(7));
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));
             TMP_Text[] runtimeTexts = controller.View.Root.GetComponentsInChildren<TMP_Text>(true);

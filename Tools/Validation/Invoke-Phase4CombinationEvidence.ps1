@@ -21,6 +21,7 @@ function Get-InputChannels([int]$scheme) {
         5 { return 8 }      # WasdVertical
         6 { return 12 }     # WasdTwoAxis
         10 { return 16 }    # RightShift
+        11 { return 32 }    # Space
         default { return 0 }
     }
 }
