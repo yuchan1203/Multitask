@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
+  m_Name: fly-space
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
+  id: fly-space
+  displayName: "\uB0A0\uAE30 \xB7 SPACE"
+  legacyTargetNames: []
+  prefab: {fileID: 0}
+  startAction: {fileID: 0}
+  familyId: fly
+  moduleKind: 5
+  controlScheme: 11
+  legacyId: 41
+  preferredSlot: -1
+  selectionWeight: 1
+  controlHint: "SPACE\uB85C \uB0A0\uC544 \uC7A5\uC560\uBB3C\uC744 \uD53C\uD558\uC138\uC694"

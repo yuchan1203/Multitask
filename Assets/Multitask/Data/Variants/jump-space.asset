@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2271e3d3322fede4d8372b199bf33d6e, type: 3}
+  m_Name: jump-space
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.MinigameDefinition
+  id: jump-space
+  displayName: "점프 · SPACE"
+  legacyTargetNames:
+  - "게임//점프 1"
+  - "게임//점프 2"
+  prefab: {fileID: 0}
+  startAction: {fileID: 0}
+  familyId: jump
+  moduleKind: 6
+  controlScheme: 11
+  legacyId: 43
+  preferredSlot: -1
+  selectionWeight: 1
+  controlHint: "SPACE로 장애물을 뛰어넘으세요"
