@@ -219,6 +219,7 @@ namespace Multitask.UI
             if (bootstrap.AppFlow.CurrentState != AppFlowState.MainMenu || View.SettingsScreen == null) return;
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Settings);
             uiPresenter.RefreshSettingsUi();
+            uiPresenter.SetAccountCodeFeedback(string.Empty);
             uiPresenter.ShowOnly(View.SettingsScreen);
         }
 
@@ -264,6 +265,65 @@ namespace Multitask.UI
         {
             settingsService.CycleResolution();
             uiPresenter.RefreshSettingsUi();
+        }
+
+        public void CopyAccountCode()
+        {
+            if (View.AccountCodeInput == null || accountStore == null)
+            {
+                return;
+            }
+
+            uiPresenter.RefreshSettingsUi();
+            string code = View.AccountCodeInput.text;
+            if (TrySetClipboard(code))
+            {
+                uiPresenter.SetAccountCodeFeedback("코드를 복사했습니다");
+                return;
+            }
+
+            SelectAccountCodeText();
+            uiPresenter.SetAccountCodeFeedback("코드를 직접 복사하세요");
+        }
+
+        public void PasteAccountCode()
+        {
+            if (View.AccountCodeInput == null)
+            {
+                return;
+            }
+
+            string clip = TryGetClipboard();
+            if (!string.IsNullOrWhiteSpace(clip))
+            {
+                View.AccountCodeInput.text = clip.Trim();
+                uiPresenter.SetAccountCodeFeedback("붙여넣었습니다");
+                return;
+            }
+
+            View.AccountCodeInput.ActivateInputField();
+            uiPresenter.SetAccountCodeFeedback("입력칸에 코드를 붙여넣으세요");
+        }
+
+        public void ApplyAccountCode()
+        {
+            if (View.AccountCodeInput == null || accountStore == null || settingsService == null)
+            {
+                return;
+            }
+
+            if (!AccountCodeCodec.TryDecode(View.AccountCodeInput.text, out PlayerAccountState imported, out AccountCodeError error))
+            {
+                uiPresenter.SetAccountCodeFeedback(AccountCodeCodec.FeedbackFor(error));
+                return;
+            }
+
+            accountStore.ReplaceState(imported);
+            settingsService.ApplyFrom(imported);
+            uiPresenter.CaptureAndApplyVisualSettings();
+            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
+            uiPresenter.RefreshSettingsUi();
+            uiPresenter.SetAccountCodeFeedback(AccountCodeCodec.FeedbackFor(AccountCodeError.None));
         }
 
         public void SelectDifficulty(int index)
@@ -461,6 +521,44 @@ namespace Multitask.UI
         private bool IsDifficultyUnlocked(int sourceId)
         {
             return accountStore != null ? accountStore.IsUnlocked(sourceId) : sourceId <= 1;
+        }
+
+        private void SelectAccountCodeText()
+        {
+            if (View.AccountCodeInput == null)
+            {
+                return;
+            }
+
+            View.AccountCodeInput.ActivateInputField();
+            View.AccountCodeInput.caretPosition = View.AccountCodeInput.text.Length;
+            View.AccountCodeInput.selectionAnchorPosition = 0;
+            View.AccountCodeInput.selectionFocusPosition = View.AccountCodeInput.text.Length;
+        }
+
+        private static bool TrySetClipboard(string value)
+        {
+            try
+            {
+                GUIUtility.systemCopyBuffer = value ?? string.Empty;
+                return GUIUtility.systemCopyBuffer == (value ?? string.Empty);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static string TryGetClipboard()
+        {
+            try
+            {
+                return GUIUtility.systemCopyBuffer ?? string.Empty;
+            }
+            catch (Exception)
+            {
+                return string.Empty;
+            }
         }
 
         private void ApplySlotThemeColors()

@@ -1,3 +1,4 @@
+using Multitask.Progress;
 using Nobi.UiRoundedCorners;
 using TMPro;
 using UnityEngine;
@@ -55,6 +56,11 @@ namespace Multitask.UI
         public Button ContrastToggleButton { get; internal set; }
         public Button FullscreenToggleButton { get; internal set; }
         public Button ResolutionButton { get; internal set; }
+        public TMP_InputField AccountCodeInput { get; internal set; }
+        public Button AccountCodeCopyButton { get; internal set; }
+        public Button AccountCodePasteButton { get; internal set; }
+        public Button AccountCodeApplyButton { get; internal set; }
+        public TMP_Text AccountCodeFeedback { get; internal set; }
     }
 
     internal static class M3UiFactory
@@ -240,26 +246,38 @@ namespace Multitask.UI
                 new Vector2(0.38f, 0.08f), new Vector2(0.62f, 0.15f), Cyan);
 
             view.SettingsScreen = CreateScreen("SettingsScreen", canvas);
-            CreateText("SettingsTitle", view.SettingsScreen.transform, "설정", 58, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.3f, 0.80f), new Vector2(0.7f, 0.94f), Color.white);
+            CreateText("SettingsTitle", view.SettingsScreen.transform, "설정", 48, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.3f, 0.88f), new Vector2(0.7f, 0.97f), Color.white);
             view.SettingsBackButton = CreateButton("SettingsBack", view.SettingsScreen.transform, "메인 메뉴", 22,
                 new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), ButtonSecondary);
-            view.SettingsSummary = CreateText("SettingsSummary", view.SettingsScreen.transform, "효과음 100%", 28, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.24f, 0.63f), new Vector2(0.76f, 0.78f), Cyan);
-            view.VolumeDownButton = CreateButton("VolumeDown", view.SettingsScreen.transform, "효과음 -", 27,
-                new Vector2(0.27f, 0.49f), new Vector2(0.47f, 0.59f), ButtonSecondary);
-            view.VolumeUpButton = CreateButton("VolumeUp", view.SettingsScreen.transform, "효과음 +", 27,
-                new Vector2(0.53f, 0.49f), new Vector2(0.73f, 0.59f), ButtonSecondary);
-            view.EffectsToggleButton = CreateButton("EffectsToggle", view.SettingsScreen.transform, "효과음 켜기/끄기", 27,
-                new Vector2(0.34f, 0.34f), new Vector2(0.66f, 0.44f), Magenta);
-            view.ContrastToggleButton = CreateButton("ContrastToggle", view.SettingsScreen.transform, "고대비 모드", 27,
-                new Vector2(0.34f, 0.25f), new Vector2(0.66f, 0.33f), Orange);
-            view.FullscreenToggleButton = CreateButton("FullscreenToggle", view.SettingsScreen.transform, "창 / 전체 화면", 25,
-                new Vector2(0.27f, 0.14f), new Vector2(0.48f, 0.22f), ButtonSecondary);
-            view.ResolutionButton = CreateButton("Resolution", view.SettingsScreen.transform, "해상도 변경", 25,
-                new Vector2(0.52f, 0.14f), new Vector2(0.73f, 0.22f), ButtonSecondary);
-            CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 | ESC로 돌아가기", 19, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.25f, 0.055f), new Vector2(0.75f, 0.105f), Muted);
+            view.SettingsSummary = CreateText("SettingsSummary", view.SettingsScreen.transform, "효과음 100%", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.22f, 0.78f), new Vector2(0.78f, 0.87f), Cyan);
+            view.VolumeDownButton = CreateButton("VolumeDown", view.SettingsScreen.transform, "효과음 -", 24,
+                new Vector2(0.27f, 0.69f), new Vector2(0.47f, 0.76f), ButtonSecondary);
+            view.VolumeUpButton = CreateButton("VolumeUp", view.SettingsScreen.transform, "효과음 +", 24,
+                new Vector2(0.53f, 0.69f), new Vector2(0.73f, 0.76f), ButtonSecondary);
+            view.EffectsToggleButton = CreateButton("EffectsToggle", view.SettingsScreen.transform, "효과음 켜기/끄기", 24,
+                new Vector2(0.34f, 0.61f), new Vector2(0.66f, 0.68f), Magenta);
+            view.ContrastToggleButton = CreateButton("ContrastToggle", view.SettingsScreen.transform, "고대비 모드", 24,
+                new Vector2(0.34f, 0.53f), new Vector2(0.66f, 0.60f), Orange);
+            view.FullscreenToggleButton = CreateButton("FullscreenToggle", view.SettingsScreen.transform, "창 / 전체 화면", 22,
+                new Vector2(0.27f, 0.45f), new Vector2(0.48f, 0.52f), ButtonSecondary);
+            view.ResolutionButton = CreateButton("Resolution", view.SettingsScreen.transform, "해상도 변경", 22,
+                new Vector2(0.52f, 0.45f), new Vector2(0.73f, 0.52f), ButtonSecondary);
+            CreateText("AccountCodeLabel", view.SettingsScreen.transform, "계정 코드", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.24f, 0.39f), new Vector2(0.76f, 0.44f), Color.white);
+            view.AccountCodeInput = CreateAccountCodeField("AccountCodeInput", view.SettingsScreen.transform,
+                new Vector2(0.12f, 0.24f), new Vector2(0.88f, 0.39f));
+            view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", view.SettingsScreen.transform, "복사", 22,
+                new Vector2(0.14f, 0.15f), new Vector2(0.34f, 0.23f), Cyan);
+            view.AccountCodePasteButton = CreateButton("AccountCodePaste", view.SettingsScreen.transform, "붙여넣기", 22,
+                new Vector2(0.38f, 0.15f), new Vector2(0.62f, 0.23f), ButtonSecondary);
+            view.AccountCodeApplyButton = CreateButton("AccountCodeApply", view.SettingsScreen.transform, "적용", 22,
+                new Vector2(0.66f, 0.15f), new Vector2(0.86f, 0.23f), Lime);
+            view.AccountCodeFeedback = CreateText("AccountCodeFeedback", view.SettingsScreen.transform, string.Empty, 18, FontStyle.Normal, TextAnchor.MiddleCenter,
+                new Vector2(0.12f, 0.09f), new Vector2(0.88f, 0.145f), Orange);
+            CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 | ESC로 돌아가기", 18, FontStyle.Normal, TextAnchor.MiddleCenter,
+                new Vector2(0.18f, 0.02f), new Vector2(0.82f, 0.08f), Muted);
             view.SettingsScreen.SetActive(false);
             return view;
         }
@@ -380,6 +398,26 @@ namespace Multitask.UI
             CreateText("Label", root.transform, label, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), color.grayscale > 0.55f ? Background : Color.white);
             return button;
+        }
+
+        private static TMP_InputField CreateAccountCodeField(string name, Transform parent, Vector2 minimum, Vector2 maximum)
+        {
+            GameObject root = CreatePanel(name, parent, minimum, maximum, PanelLight, CompactCornerRadius);
+            TMP_InputField input = root.AddComponent<TMP_InputField>();
+            TMP_Text text = CreateText("Text", root.transform, string.Empty, 16, FontStyle.Bold, TextAnchor.UpperLeft,
+                new Vector2(0.03f, 0.06f), new Vector2(0.97f, 0.94f), Color.white);
+            text.enableWordWrapping = true;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.alignment = TextAlignmentOptions.TopLeft;
+            TMP_Text placeholder = CreateText("Placeholder", root.transform, "MT6- 계정 코드", 18, FontStyle.Normal, TextAnchor.MiddleCenter,
+                new Vector2(0.03f, 0.06f), new Vector2(0.97f, 0.94f), Muted);
+            input.textViewport = text.rectTransform;
+            input.textComponent = text;
+            input.placeholder = placeholder;
+            input.lineType = TMP_InputField.LineType.MultiLineNewline;
+            input.characterLimit = AccountCodeCodec.MaxCodeLength;
+            input.contentType = TMP_InputField.ContentType.Standard;
+            return input;
         }
 
         private static TMP_InputField CreateInputField(string name, Transform parent, Vector2 minimum, Vector2 maximum)

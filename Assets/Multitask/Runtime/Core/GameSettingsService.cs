@@ -1,4 +1,5 @@
 using System;
+using Multitask.Progress;
 using UnityEngine;
 
 namespace Multitask.Core
@@ -35,6 +36,35 @@ namespace Multitask.Core
             Fullscreen = PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) != 0;
             ResolutionIndex = Mathf.Clamp(PlayerPrefs.GetInt(ResolutionIndexKey, ClosestResolutionIndex(Screen.width, Screen.height)), 0, SupportedResolutions.Length - 1);
             Apply();
+        }
+
+        public void CopyTo(PlayerAccountState state)
+        {
+            if (state == null)
+            {
+                return;
+            }
+
+            state.effectsVolume = EffectsVolume;
+            state.effectsEnabled = EffectsEnabled;
+            state.highContrast = HighContrast;
+            state.fullscreen = Fullscreen;
+            state.resolutionIndex = ResolutionIndex;
+        }
+
+        public void ApplyFrom(PlayerAccountState state)
+        {
+            if (state == null)
+            {
+                return;
+            }
+
+            EffectsVolume = Mathf.Clamp01(state.effectsVolume);
+            EffectsEnabled = state.effectsEnabled;
+            HighContrast = state.highContrast;
+            Fullscreen = state.fullscreen;
+            ResolutionIndex = Mathf.Clamp(state.resolutionIndex, 0, SupportedResolutions.Length - 1);
+            SaveAndApply();
         }
 
         public void SetEffectsVolume(float value)

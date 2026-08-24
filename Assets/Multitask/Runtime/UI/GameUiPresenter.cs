@@ -49,6 +49,9 @@ namespace Multitask.UI
             view.ContrastToggleButton?.onClick.AddListener(host.ToggleHighContrast);
             view.FullscreenToggleButton?.onClick.AddListener(host.ToggleFullscreen);
             view.ResolutionButton?.onClick.AddListener(host.CycleResolution);
+            view.AccountCodeCopyButton?.onClick.AddListener(host.CopyAccountCode);
+            view.AccountCodePasteButton?.onClick.AddListener(host.PasteAccountCode);
+            view.AccountCodeApplyButton?.onClick.AddListener(host.ApplyAccountCode);
 
             foreach (Button button in view.Root.GetComponentsInChildren<Button>(true))
             {
@@ -113,6 +116,27 @@ namespace Multitask.UI
                 $"효과음 {Mathf.RoundToInt(settingsService.EffectsVolume * 100f)}% | {(settingsService.EffectsEnabled ? "켜짐" : "꺼짐")}\n" +
                 $"고대비 보조 {(settingsService.HighContrast ? "켜짐" : "꺼짐")}\n" +
                 $"화면 {(settingsService.Fullscreen ? "전체 화면" : "창 모드")} | {settingsService.ResolutionLabel}";
+
+            if (accountStore != null)
+            {
+                settingsService.CopyTo(accountStore.State);
+                accountStore.Save();
+            }
+
+            if (view.AccountCodeInput != null && accountStore != null)
+            {
+                view.AccountCodeInput.text = AccountCodeCodec.Encode(accountStore.State);
+            }
+        }
+
+        public void SetAccountCodeFeedback(string message)
+        {
+            if (view.AccountCodeFeedback == null)
+            {
+                return;
+            }
+
+            view.AccountCodeFeedback.text = RuntimeFontProvider.FormatForDisplay(message ?? string.Empty);
         }
 
         public void RefreshCombinationUi(IEnumerable<MinigameDefinition> activeDefinitions, bool randomizedSession)
