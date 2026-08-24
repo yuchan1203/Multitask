@@ -16,5 +16,16 @@ namespace Multitask.Progress
         {
             return $"{displayName}\nHP {health:0} | {seconds:0}초\n플레이 {plays} · 클리어 {clears}";
         }
+
+        public static string FormatLocked(DifficultyDefinition difficulty)
+        {
+            string name = difficulty != null ? difficulty.DisplayName : "난이도";
+            return FormatLocked(name);
+        }
+
+        public static string FormatLocked(string displayName)
+        {
+            return $"{displayName} | 잠김\n이전 난이도를 클리어하세요";
+        }
     }
 }

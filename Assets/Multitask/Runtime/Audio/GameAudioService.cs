@@ -142,11 +142,6 @@ namespace Multitask.Audio
             {
                 return null;
             }
-            if (difficulty.Hidden)
-            {
-                return hiddenMusic;
-            }
-
             return difficulty.SourceId switch
             {
                 1 => veryEasyMusic,

@@ -14,15 +14,11 @@ namespace Multitask.UI
 {
     public sealed class SessionFlowController
     {
-        private const int VeryHardSourceId = 5;
-        private const string DefaultFinalUnlockCode = "1203";
-
         private readonly MultitaskBootstrap bootstrap;
         private readonly GameAudioService audioService;
         private readonly M3UiView view;
         private readonly GameUiPresenter uiPresenter;
         private readonly SessionHudPresenter hudPresenter;
-        private readonly IReadOnlyList<DifficultyDefinition> difficultyDefinitions;
         private readonly Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions;
         private readonly Func<IReadOnlyList<IMinigameModule>> getModules;
         private readonly Func<int> getCurrentSeed;
@@ -40,7 +36,6 @@ namespace Multitask.UI
             M3UiView view,
             GameUiPresenter uiPresenter,
             SessionHudPresenter hudPresenter,
-            IReadOnlyList<DifficultyDefinition> difficultyDefinitions,
             Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions,
             Func<IReadOnlyList<IMinigameModule>> getModules,
             Func<int> getCurrentSeed,
@@ -57,7 +52,6 @@ namespace Multitask.UI
             this.view = view;
             this.uiPresenter = uiPresenter;
             this.hudPresenter = hudPresenter;
-            this.difficultyDefinitions = difficultyDefinitions;
             this.getActiveDefinitions = getActiveDefinitions;
             this.getModules = getModules;
             this.getCurrentSeed = getCurrentSeed;
@@ -219,14 +213,11 @@ namespace Multitask.UI
             {
                 RecordClear(completedDifficulty);
             }
-            bool revealFinalCode = success && completedDifficulty != null &&
-                completedDifficulty.SourceId == VeryHardSourceId && !completedDifficulty.Hidden;
-            view.ResultTitle.text = revealFinalCode ? "VERY HARD CLEAR!" : success ? "성공!" : "다시 도전!";
-            view.ResultTitle.color = revealFinalCode ? M3UiFactory.Orange : success ? M3UiFactory.Lime : M3UiFactory.Magenta;
+            view.ResultTitle.text = success ? "성공!" : "다시 도전!";
+            view.ResultTitle.color = success ? M3UiFactory.Lime : M3UiFactory.Magenta;
             view.ResultSummary.text = success
                 ? $"{completedDifficulty.DisplayName} 완료 | 남은 HP {Mathf.CeilToInt(bootstrap.Session.Health)}"
                 : "한 가지씩 보지 말고 화면 전체의 리듬을 읽어 보세요";
-            ConfigureFinalCodeReveal(revealFinalCode);
             uiPresenter.ShowOnly(view.ResultScreen);
         }
 
@@ -244,34 +235,6 @@ namespace Multitask.UI
             RecordPlay(difficulty);
             PrepareNextStageIntroduction();
             uiPresenter.ShowOnly(view.SessionScreen);
-        }
-
-        private void ConfigureFinalCodeReveal(bool visible)
-        {
-            if (view.FinalCodePanel == null)
-            {
-                return;
-            }
-
-            view.ResultSummary.gameObject.SetActive(!visible);
-            if (visible && view.FinalCodeText != null)
-            {
-                DifficultyDefinition hiddenDifficulty = null;
-                for (int index = 0; index < difficultyDefinitions.Count; index++)
-                {
-                    DifficultyDefinition definition = difficultyDefinitions[index];
-                    if (definition != null && definition.Hidden)
-                    {
-                        hiddenDifficulty = definition;
-                        break;
-                    }
-                }
-                string unlockCode = string.IsNullOrWhiteSpace(hiddenDifficulty?.LegacyUnlockCode)
-                    ? DefaultFinalUnlockCode
-                    : hiddenDifficulty.LegacyUnlockCode.Trim();
-                view.FinalCodeText.text = string.Join("  ", unlockCode.ToCharArray());
-            }
-            view.FinalCodePanel.SetActive(visible);
         }
 
         private void RecordPlay(DifficultyDefinition difficulty)

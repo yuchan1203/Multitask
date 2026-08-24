@@ -101,11 +101,9 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.UseFixedSeedForTesting, Is.True);
             Assert.That(controller.CurrentSeed, Is.EqualTo(1));
             Assert.That(controller.View.StartButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
-            Assert.That(controller.View.UnlockPanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.InstructionOverlay.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.InstructionKeyText, Is.Not.Null);
             Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
-            Assert.That(controller.View.FinalCodePanel.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.Phase2Sprites.AssignedStateSpriteCount, Is.EqualTo(37));
             Assert.That(controller.Phase2Sprites.CatchItems, Has.Length.EqualTo(7));
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));
@@ -143,9 +141,15 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.CatalogDetailText.text, Is.EqualTo(firstCatalogPage));
             controller.CloseCatalog();
             controller.OpenDifficultySelect();
+            Assert.That(controller.View.DifficultyButtons[0].interactable, Is.True);
+            Assert.That(controller.View.DifficultyButtons[1].interactable, Is.False);
+            Assert.That(controller.View.DifficultyButtons[5].interactable, Is.False);
             string easyLabel = controller.View.DifficultyButtons[0].GetComponentInChildren<TMP_Text>().text;
             Assert.That(easyLabel, Does.Contain("플레이"));
             Assert.That(easyLabel, Does.Contain("클리어"));
+            Assert.That(controller.View.DifficultyButtons[1].GetComponentInChildren<TMP_Text>().text, Does.Contain("잠김"));
+            controller.SelectDifficulty(1);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.DifficultySelect));
             controller.SelectDifficulty(0);
             Assert.That(controller.View.InstructionKeyText.text, Is.Not.Empty);
             Assert.That(controller.View.InstructionKeyText.text.ToUpperInvariant(), Does.Not.Contain("SPACE"));
@@ -183,7 +187,7 @@ namespace Multitask.Tests.PlayMode
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));
-            Assert.That(audio.MusicForDifficulty(controller.Bootstrap.Difficulties.First(value => value.Hidden)), Is.EqualTo(audio.HiddenMusic));
+            Assert.That(audio.MusicForDifficulty(controller.Bootstrap.Difficulties.First(value => value.SourceId == 6)), Is.EqualTo(audio.HiddenMusic));
 
             controller.CompleteIntro();
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));

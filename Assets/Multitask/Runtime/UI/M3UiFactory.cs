@@ -23,11 +23,6 @@ namespace Multitask.UI
         public Button SettingsButton { get; internal set; }
         public Button DifficultyBackButton { get; internal set; }
         public Button[] DifficultyButtons { get; internal set; }
-        public GameObject UnlockPanel { get; internal set; }
-        public TMP_InputField UnlockInput { get; internal set; }
-        public TMP_Text UnlockFeedback { get; internal set; }
-        public Button UnlockSubmitButton { get; internal set; }
-        public Button UnlockCancelButton { get; internal set; }
         public Image HealthFill { get; internal set; }
         public MaskedFillBar HealthBar { get; internal set; }
         public TMP_Text HealthText { get; internal set; }
@@ -44,8 +39,6 @@ namespace Multitask.UI
         public TMP_Text[] SlotTitles { get; internal set; }
         public TMP_Text ResultTitle { get; internal set; }
         public TMP_Text ResultSummary { get; internal set; }
-        public GameObject FinalCodePanel { get; internal set; }
-        public TMP_Text FinalCodeText { get; internal set; }
         public Button RetryButton { get; internal set; }
         public Button NewCombinationButton { get; internal set; }
         public Button ResultMenuButton { get; internal set; }
@@ -159,18 +152,6 @@ namespace Multitask.UI
             view.CombinationText = CreateText("CombinationPreview", view.DifficultyScreen.transform,
                 phase2Mode ? "조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.19f, 0.08f), new Vector2(0.81f, 0.15f), Cyan);
-            view.UnlockPanel = CreatePanel("UnlockPanel", view.DifficultyScreen.transform, new Vector2(0.28f, 0.28f), new Vector2(0.72f, 0.72f), Hex(0x0B1020F2), CardCornerRadius);
-            CreateText("UnlockTitle", view.UnlockPanel.transform, "FINAL 난이도 잠금 해제", 32, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.70f), new Vector2(0.92f, 0.9f), Color.white);
-            CreateText("UnlockHelp", view.UnlockPanel.transform, "VERY HARD 클리어 코드 4자리를 입력하세요", 21, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.57f), new Vector2(0.92f, 0.7f), Muted);
-            view.UnlockInput = CreateInputField("UnlockInput", view.UnlockPanel.transform, new Vector2(0.22f, 0.39f), new Vector2(0.78f, 0.55f));
-            view.UnlockFeedback = CreateText("UnlockFeedback", view.UnlockPanel.transform, string.Empty, 20, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.1f, 0.29f), new Vector2(0.9f, 0.39f), Magenta);
-            view.UnlockSubmitButton = CreateButton("UnlockSubmit", view.UnlockPanel.transform, "확인", 22,
-                new Vector2(0.2f, 0.09f), new Vector2(0.47f, 0.25f), Cyan);
-            view.UnlockCancelButton = CreateButton("UnlockCancel", view.UnlockPanel.transform, "취소", 22,
-                new Vector2(0.53f, 0.09f), new Vector2(0.8f, 0.25f), ButtonSecondary);
 
             view.SessionScreen = CreateScreen("SessionScreen", canvas);
             GameObject header = CreatePanel("HudHeader", view.SessionScreen.transform,
@@ -233,15 +214,6 @@ namespace Multitask.UI
                 new Vector2(0.2f, 0.58f), new Vector2(0.8f, 0.78f), Lime);
             view.ResultSummary = CreateText("ResultSummary", view.ResultScreen.transform, "멀티태스킹 완료", 27, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.45f), new Vector2(0.8f, 0.58f), Muted);
-            view.FinalCodePanel = CreatePanel("FinalCodeReveal", view.ResultScreen.transform,
-                new Vector2(0.25f, 0.39f), new Vector2(0.75f, 0.57f), Hex(0x151D34F7), CardCornerRadius);
-            CreateText("FinalCodeLabel", view.FinalCodePanel.transform, "FINAL ACCESS CODE", 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.70f), new Vector2(0.92f, 0.94f), Orange);
-            view.FinalCodeText = CreateText("FinalCode", view.FinalCodePanel.transform, "1  2  0  3", 58, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.24f), new Vector2(0.92f, 0.73f), Lime);
-            CreateText("FinalCodeHelp", view.FinalCodePanel.transform, "난이도 선택에서 FINAL을 누른 뒤 입력하세요", 18, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.02f), new Vector2(0.94f, 0.24f), Muted);
-            view.FinalCodePanel.SetActive(false);
             view.RetryButton = CreateButton("Retry", view.ResultScreen.transform, "다시 도전", 30,
                 new Vector2(0.31f, 0.27f), new Vector2(0.49f, 0.38f), Cyan);
             view.NewCombinationButton = null;
@@ -289,8 +261,6 @@ namespace Multitask.UI
             CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 | ESC로 돌아가기", 19, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.25f, 0.055f), new Vector2(0.75f, 0.105f), Muted);
             view.SettingsScreen.SetActive(false);
-
-            view.UnlockPanel.SetActive(false);
             return view;
         }
 

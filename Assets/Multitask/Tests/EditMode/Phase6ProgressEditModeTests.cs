@@ -108,5 +108,35 @@ namespace Multitask.Tests.EditMode
             string label = DifficultyProgressPresentation.FormatUnlocked("쉬움", 5f, 20f, 3, 1);
             Assert.That(label, Is.EqualTo("쉬움\nHP 5 | 20초\n플레이 3 · 클리어 1"));
         }
+
+        [Test]
+        public void DifficultyProgressPresentation_LockedLabelAsksToClearPrevious()
+        {
+            string label = DifficultyProgressPresentation.FormatLocked("보통");
+            Assert.That(label, Is.EqualTo("보통 | 잠김\n이전 난이도를 클리어하세요"));
+        }
+
+        [Test]
+        public void PlayerAccountStore_UnlocksNextDifficultyOnlyAfterPreviousClear()
+        {
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            Assert.That(store.IsUnlocked(1), Is.True);
+            Assert.That(store.IsUnlocked(2), Is.False);
+            Assert.That(store.IsUnlocked(6), Is.False);
+
+            store.RecordPlay(1);
+            Assert.That(store.IsUnlocked(2), Is.False);
+
+            store.RecordClear(1);
+            Assert.That(store.IsUnlocked(2), Is.True);
+            Assert.That(store.IsUnlocked(3), Is.False);
+
+            store.RecordClear(4);
+            Assert.That(store.IsUnlocked(5), Is.True);
+            Assert.That(store.IsUnlocked(6), Is.False);
+
+            store.RecordClear(5);
+            Assert.That(store.IsUnlocked(6), Is.True);
+        }
     }
 }

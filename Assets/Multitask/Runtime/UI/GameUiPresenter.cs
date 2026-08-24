@@ -36,8 +36,6 @@ namespace Multitask.UI
                 int capturedIndex = index;
                 view.DifficultyButtons[index].onClick.AddListener(() => host.SelectDifficulty(capturedIndex));
             }
-            view.UnlockSubmitButton.onClick.AddListener(host.SubmitFinalUnlock);
-            view.UnlockCancelButton.onClick.AddListener(host.CancelFinalUnlock);
             view.RetryButton.onClick.AddListener(host.Retry);
             view.NewCombinationButton?.onClick.AddListener(host.NewCombination);
             view.ResultMenuButton.onClick.AddListener(host.ReturnToMainMenu);
@@ -76,7 +74,7 @@ namespace Multitask.UI
             }
         }
 
-        public void SetDifficultyLabels(IReadOnlyList<DifficultyDefinition> difficulties, bool finalUnlocked)
+        public void SetDifficultyLabels(IReadOnlyList<DifficultyDefinition> difficulties)
         {
             for (int index = 0; index < view.DifficultyButtons.Length; index++)
             {
@@ -89,9 +87,14 @@ namespace Multitask.UI
                 }
 
                 DifficultyDefinition difficulty = difficulties[index];
-                if (difficulty.Hidden && !finalUnlocked)
+                bool unlocked = accountStore != null
+                    ? accountStore.IsUnlocked(difficulty.SourceId)
+                    : difficulty.SourceId <= 1;
+                if (!unlocked)
                 {
-                    label.text = RuntimeFontProvider.FormatForDisplay("FINAL | 잠김");
+                    label.text = RuntimeFontProvider.FormatForDisplay(
+                        DifficultyProgressPresentation.FormatLocked(difficulty));
+                    view.DifficultyButtons[index].interactable = false;
                     continue;
                 }
 
@@ -99,6 +102,7 @@ namespace Multitask.UI
                 int clears = accountStore != null ? accountStore.Clears(difficulty.SourceId) : 0;
                 label.text = RuntimeFontProvider.FormatForDisplay(
                     DifficultyProgressPresentation.FormatUnlocked(difficulty, plays, clears));
+                view.DifficultyButtons[index].interactable = true;
             }
         }
 

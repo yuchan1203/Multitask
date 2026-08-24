@@ -57,7 +57,6 @@ namespace Multitask.UI
         private CatalogPresenter catalogPresenter;
         private SessionFlowController sessionFlow;
         private PlayerAccountStore accountStore;
-        private bool finalUnlocked;
         private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
         private int currentSeed;
 
@@ -116,7 +115,6 @@ namespace Multitask.UI
                 View,
                 uiPresenter,
                 hudPresenter,
-                difficultyDefinitions,
                 () => activeDefinitions,
                 () => modules,
                 () => currentSeed,
@@ -130,7 +128,7 @@ namespace Multitask.UI
             BuildModules();
             uiPresenter.BindUi(this, audioService);
             bootstrap.AppFlow.StateChanged += sessionFlow.HandleStateChanged;
-            uiPresenter.SetDifficultyLabels(difficultyDefinitions, finalUnlocked);
+            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
             uiPresenter.CaptureAndApplyVisualSettings();
             uiPresenter.ShowOnly(View.MainMenuScreen);
         }
@@ -196,8 +194,7 @@ namespace Multitask.UI
             }
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.DifficultySelect);
-            View.UnlockPanel.SetActive(false);
-            uiPresenter.SetDifficultyLabels(difficultyDefinitions, finalUnlocked);
+            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
             uiPresenter.ShowOnly(View.DifficultyScreen);
         }
 
@@ -278,36 +275,12 @@ namespace Multitask.UI
             }
 
             DifficultyDefinition difficulty = difficultyDefinitions[index];
-            if (difficulty.Hidden && !finalUnlocked)
+            if (difficulty == null || !IsDifficultyUnlocked(difficulty.SourceId))
             {
-                View.UnlockInput.text = string.Empty;
-                View.UnlockFeedback.text = string.Empty;
-                View.UnlockPanel.SetActive(true);
-                View.UnlockInput.ActivateInputField();
                 return;
             }
 
             sessionFlow.BeginSession(difficulty);
-        }
-
-        public void SubmitFinalUnlock()
-        {
-            DifficultyDefinition hiddenDifficulty = Array.Find(difficultyDefinitions, definition => definition != null && definition.Hidden);
-            if (hiddenDifficulty == null || View.UnlockInput.text != hiddenDifficulty.LegacyUnlockCode)
-            {
-                View.UnlockFeedback.text = "코드가 일치하지 않습니다";
-                return;
-            }
-
-            finalUnlocked = true;
-            View.UnlockPanel.SetActive(false);
-            uiPresenter.SetDifficultyLabels(difficultyDefinitions, finalUnlocked);
-            sessionFlow.BeginSession(hiddenDifficulty);
-        }
-
-        public void CancelFinalUnlock()
-        {
-            View.UnlockPanel.SetActive(false);
         }
 
         public void StartCurrentStage() => sessionFlow.StartCurrentStage();
@@ -354,7 +327,7 @@ namespace Multitask.UI
         public void ConfigureSeedPolicyForTests(bool useFixedSeed, int seed)
         {
             accountStore?.IsolateInMemory();
-            uiPresenter?.SetDifficultyLabels(difficultyDefinitions, finalUnlocked);
+            uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
             useFixedSeedForTesting = useFixedSeed;
             initialSeed = seed;
             currentSeed = seed;
@@ -483,6 +456,11 @@ namespace Multitask.UI
             hudPresenter.UpdateSlotTitles();
             uiPresenter.RefreshCombinationUi(activeDefinitions, randomizedSession);
             uiPresenter.CaptureAndApplyVisualSettings();
+        }
+
+        private bool IsDifficultyUnlocked(int sourceId)
+        {
+            return accountStore != null ? accountStore.IsUnlocked(sourceId) : sourceId <= 1;
         }
 
         private void ApplySlotThemeColors()

@@ -74,6 +74,16 @@ namespace Multitask.Progress
 
         public int Clears(int sourceId) => IsKnown(sourceId) ? State.Get(sourceId).clears : 0;
 
+        public bool IsUnlocked(int sourceId)
+        {
+            if (sourceId <= 1)
+            {
+                return true;
+            }
+
+            return IsKnown(sourceId) && Clears(sourceId - 1) >= 1;
+        }
+
         public void RecordPlay(int sourceId)
         {
             if (!IsKnown(sourceId))
