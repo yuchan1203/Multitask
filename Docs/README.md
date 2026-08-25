@@ -9,7 +9,6 @@
 - [`SourceAudit/Generated/`](SourceAudit/Generated/): Scratch 원본에서 자동 생성한 상세 목록 (`Tools/ScratchAudit/audit-scratch.mjs`가 덮어씀)
 - [`Worklogs/`](Worklogs/): 에이전트가 작업 종료 때마다 추가하는 날짜·시간별 작업 내역서
 - [`Evidence/<Feature>_<YYYY-MM-DD>/`](Evidence/): Unity MCP·수동 검증 스크린샷과 `VERIFICATION.md` (저장소 루트 `Docs/` 아래만 사용)
-- [`Phase7/`](Phase7/): **진행 중.** 설정 UI 개선 기획(`PHASE7_DETAILED_PLAN.md`). 카드 + 4섹션 재배치, 색 통일, 상태 표시 라벨, 웹 화면 제어 예외. 구현 규칙은 슬라이스마다 `GAME_DESIGN_SPEC.md`에 병합한다
 
 Unity에서 실행할 씬은 `Assets/Multitask/Scenes/Main.unity` 하나다. 이식판 조작키는 WASD, 방향키, 오른쪽 Shift, Space다. Space와 오른쪽 Shift는 별도 변형·별도 대역이다.
 
@@ -22,4 +21,5 @@ Unity에서 실행할 씬은 `Assets/Multitask/Scenes/Main.unity` 하나다. 이
 - [`Phase3/`](Phase3/): Phase 3 종료 기록(SVG·Seed·Web 폰트·Gate D/E)
 - [`Phase4/`](Phase4/): Phase 4 종료 기록(당시 26변형). `Phase4/Evidence/`는 그때의 자동 검증 산출물이며 테스트가 덮어쓰지 않는다
 - [`Phase6/`](Phase6/): Phase 6 종료 기록(난이도 진행·순차 해금·계정 코드·동작 키 리맵, 6.6 승인 2026-08-25)
+- [`Phase7/`](Phase7/): Phase 7 종료 기록(설정 화면 카드 + 4섹션, 메뉴 버튼 색, 상태 라벨, 웹 화면 제어 예외, 7.5 승인 2026-08-25). 종료 보고는 `PHASE7_COMPLETION_REPORT.md`
 - [`Archive/Legacy/`](Archive/Legacy/): 더 이전 계획·마일스톤. 읽기 전용

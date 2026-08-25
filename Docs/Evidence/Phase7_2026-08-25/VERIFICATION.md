@@ -143,9 +143,126 @@ summary=효과음 40%   effects=효과음 켜짐   contrast=고대비 꺼짐
 fullscreen=창 모드   resolution=해상도 1920 x 1080
 ```
 
+## 7.5 통합 검증
+
+7.2~7.4를 한 번에 다시 확인했다. Play Mode에서 `M3GameController.OpenSettings()`로 진입했다.
+
+### `phase7-5-settings-final.png`
+
+Phase 7 종료 시점의 설정 화면이다.
+
+```text
+card=(0.13, 0.12)..(0.87, 0.88) siblingIndex=1
+SectionSound: 소리   SectionScreen: 화면   SectionControl: 조작   SectionAccount: 계정 코드
+summary=효과음 40%
+effects=효과음 켜짐 | contrast=고대비 꺼짐
+fullscreen=창 모드 | resolution=해상도 1920 x 1080
+actionA=동작 A | NUMPAD 0 | actionB=동작 B | E
+screenControlsSupported=True fullscreenActive=True resolutionActive=True
+```
+
+동작 키 표시는 로컬 세이브의 리맵 값이다. 기본값이 아니며 Phase 7 변경과 무관하다.
+
+### 버튼 색 2종
+
+버튼 12개의 안쪽 채움 색을 전부 읽었다. 테두리는 모두 `ButtonBorder`(`#1A4E78`)로 같으므로 채움을 봐야 한다.
+
+```text
+#3A4D78 x11   (ButtonSecondary)
+#58E1FF x1    (Cyan, AccountCodeApply)
+```
+
+`Magenta`, `Orange`, `Lime`은 설정 화면에 없다.
+
+**이 배색은 사용자 검토에서 뒤집혔다.** 남색 채움(`#3A4D78`)과 남색 테두리(`#1A4E78`)의 명도 차가 작아 테두리가 보이지 않는다는 지적이 있었다. 아래 "버튼 색 재구성" 절이 최종 상태다.
+
+## 버튼 색 재구성 (7.5 사용자 검토 반영)
+
+기본과 강조를 맞바꿨다. 적용 범위는 설정 화면이 아니라 **메뉴 화면 전체**다.
+
+| | 이전 | 이후 |
+|---|---|---|
+| 기본 | `#3A4D78` 남색 / 흰 글자 | `#58E1FF` 밝은 하늘색 / 검정 글자 |
+| 강조 | `#58E1FF` 하늘색 | `#3A4D78` 남색 |
+
+### 배색 근거
+
+지그재그 배경의 하늘색 줄무늬는 `#A8E5F7`이다. 메인 메뉴·도감·난이도·결과 화면의 버튼은 카드 없이 이 줄무늬 위에 바로 놓인다. 기본 채움을 옅은 하늘색으로 잡으면 배경에 묻히므로, 줄무늬보다 밝고 진한 `#58E1FF`를 골랐다.
+
+강조를 남색으로 되돌린 것은 밝은 배경에서 어두운 쪽이 오히려 튀기 때문이다.
+
+### 화면별 채움·글자 색
+
+`M3GameController.View`에서 메뉴 5개 화면의 모든 버튼을 읽었다.
+
+```text
+--- MainMenu ---
+  StartButton: fill=#3A4D78 ink=#FFFFFF      ← 강조
+  CatalogButton: fill=#58E1FF ink=#000000
+  SettingsButton: fill=#58E1FF ink=#000000
+--- Difficulty ---
+  DifficultyBack: fill=#58E1FF ink=#000000
+  Difficulty1: fill=#A7F432 ink=#000000
+  Difficulty2: fill=#58E1FF ink=#000000
+  Difficulty3: fill=#FFB648 ink=#000000
+  Difficulty4: fill=#FF4FA3 ink=#000000
+  Difficulty5: fill=#A675FF ink=#000000
+  Difficulty6: fill=#202B49 ink=#FFFFFF
+--- Catalog ---
+  CatalogBack / CatalogPrevious / CatalogNext: fill=#58E1FF ink=#000000
+--- Settings ---
+  SettingsBack, VolumeDown, VolumeUp, EffectsToggle, ContrastToggle,
+  FullscreenToggle, Resolution, ActionRightShift, ActionSpace,
+  AccountCodeCopy, AccountCodePaste: fill=#58E1FF ink=#000000
+  AccountCodeApply: fill=#3A4D78 ink=#FFFFFF   ← 강조
+--- Result ---
+  Retry: fill=#3A4D78 ink=#FFFFFF              ← 강조
+  ResultMenu: fill=#58E1FF ink=#000000
+```
+
+강조는 화면마다 주 동작 하나씩 정확히 3개다. 글자색은 `CreateButton`이 채움 밝기(`grayscale > 0.55`)로 자동 결정하므로 손으로 지정한 곳이 없다.
+
+### 예외 2건
+
+- 난이도 버튼 6개는 색 다양화를 유지했다 (사용자 결정). 색이 난이도를 구분하는 표시다
+- 인게임 `InstructionKeycap`은 `ButtonSecondary`를 그대로 쓴다. 어두운 오버레이(`#080C17F0`) 위에 청록 글자를 얹는 패널이라 밝은 채움으로 바꾸면 읽히지 않는다
+
+### 증거
+
+- `phase7-5-buttons-mainmenu.png` — `게임 시작` 남색 강조, 나머지 하늘색
+- `phase7-5-buttons-settings.png` — 카드 위 11개 하늘색 + `적용` 남색. 테두리가 또렷하게 보인다
+- `phase7-5-buttons-result.png` — `다시 도전` 남색, `메인 메뉴` 하늘색
+- `phase7-5-buttons-difficulty.png` — 난이도 6색 유지, `뒤로`만 하늘색
+
+`recompile` 오류 0, `get_console_logs(types=["error"])` 0건, `Phase7SettingsLabelEditModeTests` 4/4 통과.
+
+### `phase7-5-result-success.png`
+
+```text
+resultTitleText=성공!
+resultTitleColor=RGBA(0.000, 0.000, 0.000, 1.000)
+```
+
+밝은 지그재그 위에서 검정 문구의 대비가 확보된다.
+
+### 계정 코드 왕복 회귀
+
+설정 화면의 코드 입력칸 값을 그대로 디코드해 런타임 상태와 대조했다. 모든 필드가 일치하고 재인코딩 결과가 원본과 같다.
+
+```text
+decodeOk=True error=None codeLength=654 prefixOk=True
+decoded: volume=0.40 effects=True contrast=False fullscreen=False resolutionIndex=1
+live   : volume=0.40 effects=True contrast=False fullscreen=False resolutionIndex=1
+keys   : decoded A=Numpad0 B=E | live A=Numpad0 B=E
+counts : 1:7/5, 2:3/1, 3:1/1, 4:4/1, 5:2/0, 6:0/0
+reEncodedMatchesOriginal=True
+```
+
+Phase 7은 계정 코드 스키마와 저장 키를 바꾸지 않았다.
+
 ## 콘솔
 
-- `recompile`: 오류 0 (7.2, 7.3, 7.4 모두)
+- `recompile`: 오류 0 (7.2, 7.3, 7.4, 7.5 모두)
 - `get_console_logs(types=["error"])`: 0건 (Play Mode 진입·설정 화면·결과 화면·세션 시작·토글 조작 이후)
 
 ## EditMode 테스트
@@ -167,3 +284,35 @@ fullscreen=창 모드   resolution=해상도 1920 x 1080
 `ArcheryMinigameModule.SpawnTarget()`이 `Random.Range(0, 3)`으로 세 열 중 하나를 고르는데, 테스트가 `UnityEngine.Random` 시드를 고정하지 않고 `TargetPosition.x < 0`을 단언한다. 코드를 바꾸지 않은 채 같은 테스트를 연속 실행해 실패 → 실패 → 통과를 관측했다. 7.3 변경과 무관하며 시드 미고정이 원인이다. Phase 7 범위 밖이다.
 
 7.4 시점 전체 실행: 88건 중 83 통과, 5 실패. 7.4에서 추가한 `Phase7SettingsLabelEditModeTests` 4건이 전부 통과해 총계가 84에서 88로 늘었다. 실패 5건은 7.2에서 기록한 것과 같은 항목이다. `Archery_...`는 이번 실행에서 통과해 플래키 판정이 다시 확인됐다.
+
+### 7.5: 실패 원인 규명과 수정
+
+7.5에서 실패 항목의 원인을 모두 특정하고, 사용자 승인 아래 **테스트 코드만** 고쳤다. 게임 동작은 바꾸지 않았다.
+
+| 실패 | 실제 원인 | 조치 |
+|---|---|---|
+| `GameplayKeys_WasdTwoAxisIncludesAllFourKeys` | 정적 `ActionKeyMap`에 로컬 세이브의 리맵(`Numpad0`/`E`)이 남아 다른 테스트로 샌다 | `CoreEditModeTests`에 `[SetUp] ResetActionKeys` 추가. `Phase4ControlEditModeTests`의 기존 방식과 같다 |
+| `VariantCatalog_HasExactlyThirtyUniqueLegacyIds` | 같은 원인 | 같은 조치 |
+| `RuntimeSvgAssets_UseTexturedSpriteUiImportPolicy` | `Sprites` 폴더에 SVG 5개(`enter-player-*`, `lane-*`)가 추가돼 58 → 63 | 단언 상수를 63으로 갱신. 개수 감시 자체는 유지 |
+| `Catch_InputGainMovesBasketFasterThanDefault` | 45프레임이면 기본·가속 모델 둘 다 ±150 벽에 붙어 값이 같아진다. `8d768c2`에서 이동 모델이 바뀐 뒤로 통과가 불가능했다 | 경계를 ±2000으로 넓혀 포화 전에 재고, 경계에 닿으면 비교가 무의미하다는 단언을 앞에 추가 |
+| `Archery_ChargesReleasesAndResolvesArrowTargetCollision` | 과녁이 세 열(`t=0.08 / 0.45 / 0.85`) 중 하나에 무작위로 선다. 가장 오른쪽 열은 화면 중앙을 넘어 `x < 0`이 깨진다 | 고정 좌표 대신 설계 불변조건 `TargetPosition.x < BowPosition.x`를 단언. 세 열 모두에서 참이다 |
+| `Catch_AllItemsAreCollectibleAndOnlyMissesCauseDamage` | 1200px 바구니가 400px 놀이터보다 커서 `UpdateCatcher`의 클램프(`lower > upper`)에 밀려 `x = 400`으로 치우친다. 왼쪽에 생성된 아이템은 못 받는다 | 바구니를 놀이터 크기(400x300)로 맞춰 중앙에 고정 |
+
+마지막 두 건은 7.4까지 "플래키"로만 기록돼 있었다. 7.5에서 확률의 근원을 계산으로 특정했다.
+
+- `Archery`: 세 열 중 한 열만 `x < 0`을 만족 → 약 2/3 확률로 실패
+- `Catch`: 바구니 유효 범위 `x > -122.5`, 생성 범위 `[-176, 176]` → 약 15% 확률로 실패
+
+### 7.5 최종
+
+88건 중 **87 통과, 1 실패**.
+
+남은 1건은 `MinigameThemeColors_SpreadHuesAwayFromDamageRed`다. Unity 인스펙터에서 저장되지 않은 채 남아 있던 파스텔 팔레트를 7.5에서 디스크에 저장했고(사용자 결정), 이 테스트의 임계값은 어두운 채도 높은 슬롯 배경을 전제로 쓰여 있다.
+
+```text
+Dodge   sat=0.132  (임계값 0.22)
+Jump    sat=0.000  hue=0
+Balance hue=359    (피격 빨강 대역 350~12)
+```
+
+파스텔 팔레트에 맞춰 임계값을 다시 정하는 일은 **사용자 결정으로 Phase 7 범위 밖**으로 미뤘다. 색 자체는 사용자가 고른 값이므로 되돌리지 않았다.

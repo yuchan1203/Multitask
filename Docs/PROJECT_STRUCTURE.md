@@ -30,7 +30,8 @@ Assets/Multitask/
 - 도감 설명: `Data/Catalog.asset` (Inspector에서 페이지별 텍스트 수정. `{ACTION_KEYS}`는 현재 동작 A/B 키 이름)
 - 미니게임 슬롯 배경색: `Data/MinigameThemePalette.asset` (Inspector 색 칸에서 HEX 입력)
 - 메뉴 지그재그 배경: `Resources/UI/menu-zigzag-stripes.svg` (인게임 세션에는 쓰지 않음)
-- 화면과 버튼 배치: `Runtime/UI/M3UiFactory.cs`
+- 화면과 버튼 배치: `Runtime/UI/M3UiFactory.cs` (메뉴 버튼 색은 `MenuButtonFill`·`MenuButtonAccent` 두 상수)
+- 설정 화면 상태 라벨 문구: `Runtime/UI/SettingsLabelPresentation.cs`
 - 화면 조립 facade: `Runtime/UI/M3GameController.cs`
 - 모듈 생성: `Runtime/Gameplay/MinigameModuleFactory.cs`
 - 화면·HUD·도감 Presenter: `Runtime/UI/GameUiPresenter.cs`, `SessionHudPresenter.cs`, `CatalogPresenter.cs`

@@ -72,6 +72,17 @@ namespace Multitask.UI
         internal static readonly Color Panel = Hex(0x151D34FF);
         internal static readonly Color PanelLight = Hex(0x202B49FF);
         internal static readonly Color ButtonSecondary = Hex(0x3A4D78FF);
+
+        /// <summary>
+        /// 메뉴 버튼 기본 채움. 지그재그 줄무늬(#A8E5F7)보다 밝고 진해서 배경에 묻히지 않고,
+        /// 어두운 테두리(#1A4E78)와 명도 차가 커서 테두리가 눈에 보인다.
+        /// </summary>
+        internal static readonly Color MenuButtonFill = Hex(0x58E1FFFF);
+
+        /// <summary>
+        /// 화면마다 주 동작 하나에만 쓰는 강조. 밝은 배경에서는 어두운 쪽이 오히려 튄다.
+        /// </summary>
+        internal static readonly Color MenuButtonAccent = Hex(0x3A4D78FF);
         internal static readonly Color SlotTitle = Color.black;
         internal static readonly Color ResultSuccessInk = Color.black;
         internal static readonly Color MenuInk = Hex(0x16324CFF);
@@ -147,11 +158,11 @@ namespace Multitask.UI
             CreateText("MenuSubtitle", view.MainMenuScreen.transform, "네 개의 규칙을 동시에 버텨 보세요", 28, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.61f), new Vector2(0.8f, 0.69f), MenuInk);
             view.StartButton = CreateButton("StartButton", view.MainMenuScreen.transform, "게임 시작", 38,
-                new Vector2(0.35f, 0.42f), new Vector2(0.65f, 0.54f), Cyan);
+                new Vector2(0.35f, 0.42f), new Vector2(0.65f, 0.54f), MenuButtonAccent);
             view.CatalogButton = CreateButton("CatalogButton", view.MainMenuScreen.transform, "게임 도감", 30,
-                new Vector2(0.39f, phase2Mode ? 0.29f : 0.27f), new Vector2(0.61f, phase2Mode ? 0.39f : 0.37f), ButtonSecondary);
+                new Vector2(0.39f, phase2Mode ? 0.29f : 0.27f), new Vector2(0.61f, phase2Mode ? 0.39f : 0.37f), MenuButtonFill);
             view.SettingsButton = CreateButton("SettingsButton", view.MainMenuScreen.transform, "설정", 26,
-                new Vector2(0.41f, 0.17f), new Vector2(0.59f, 0.25f), ButtonSecondary);
+                new Vector2(0.41f, 0.17f), new Vector2(0.59f, 0.25f), MenuButtonFill);
             view.SettingsButton.gameObject.SetActive(phase2Mode);
             CreateText("MenuHint", view.MainMenuScreen.transform, "난이도를 고른 뒤 게임별 표시 조작키를 사용하세요", 24, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.18f, 0.055f), new Vector2(0.82f, 0.135f), MenuInk);
@@ -160,7 +171,7 @@ namespace Multitask.UI
             CreateText("DifficultyTitle", view.DifficultyScreen.transform, "난이도 선택", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.25f, 0.83f), new Vector2(0.75f, 0.95f), MenuInk);
             view.DifficultyBackButton = CreateButton("DifficultyBack", view.DifficultyScreen.transform, "뒤로", 24,
-                new Vector2(0.03f, 0.88f), new Vector2(0.15f, 0.95f), ButtonSecondary);
+                new Vector2(0.03f, 0.88f), new Vector2(0.15f, 0.95f), MenuButtonFill);
             view.DifficultyButtons = new Button[6];
             for (int index = 0; index < view.DifficultyButtons.Length; index++)
             {
@@ -245,25 +256,25 @@ namespace Multitask.UI
             view.ResultSummary = CreateText("ResultSummary", view.ResultScreen.transform, "멀티태스킹 완료", 27, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.45f), new Vector2(0.8f, 0.58f), MenuInk);
             view.RetryButton = CreateButton("Retry", view.ResultScreen.transform, "다시 도전", 30,
-                new Vector2(0.31f, 0.27f), new Vector2(0.49f, 0.38f), Cyan);
+                new Vector2(0.31f, 0.27f), new Vector2(0.49f, 0.38f), MenuButtonAccent);
             view.NewCombinationButton = null;
             view.ResultMenuButton = CreateButton("ResultMenu", view.ResultScreen.transform, "메인 메뉴", 30,
-                new Vector2(0.51f, 0.27f), new Vector2(0.69f, 0.38f), ButtonSecondary);
+                new Vector2(0.51f, 0.27f), new Vector2(0.69f, 0.38f), MenuButtonFill);
 
             view.CatalogScreen = CreateScreen("CatalogScreen", canvas, menuBackdrop: true);
             CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), MenuInk);
             view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "메인 메뉴", 22,
-                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), ButtonSecondary);
+                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), MenuButtonFill);
             string catalogBody = implementedFamilyCount >= 11
                 ? "01 / 11  피하기\n\n조작  방향키 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다"
                 : $"구현 완료 | {implementedFamilyCount}/11\n\n피하기 | 클릭 | 칸피하기 | 점프 | 날기 | 칸피하기XY\n\n나머지 게임은 다음 구현 파동에서 추가됩니다";
             view.CatalogDetailText = CreateText("CatalogDetail", view.CatalogScreen.transform, catalogBody,
                 31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), MenuInk);
             view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "이전", 23,
-                new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), ButtonSecondary);
+                new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), MenuButtonFill);
             view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음", 23,
-                new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), ButtonSecondary);
+                new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), MenuButtonFill);
             view.CatalogPreviousButton.gameObject.SetActive(phase2Mode);
             view.CatalogNextButton.gameObject.SetActive(phase2Mode);
             CreateText("CatalogBadge", view.CatalogScreen.transform, $"{implementedFamilyCount} / 11 IMPLEMENTED", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -281,7 +292,7 @@ namespace Multitask.UI
             CreateText("SettingsTitle", screen, "설정", 44, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.3f, 0.91f), new Vector2(0.7f, 0.98f), MenuInk);
             view.SettingsBackButton = CreateButton("SettingsBack", screen, "메인 메뉴", 20,
-                new Vector2(0.03f, 0.90f), new Vector2(0.17f, 0.97f), ButtonSecondary);
+                new Vector2(0.03f, 0.90f), new Vector2(0.17f, 0.97f), MenuButtonFill);
 
             RowStack rows = new(SettingsCardTop - SettingsCardPadding);
 
@@ -289,15 +300,15 @@ namespace Multitask.UI
 
             UiRow volumeRow = rows.Take(SettingsRowHeight, SettingsRowGap);
             view.VolumeDownButton = CreateButton("VolumeDown", screen, "효과음 -", 22,
-                volumeRow.Min(0.19f), volumeRow.Max(0.35f), ButtonSecondary);
+                volumeRow.Min(0.19f), volumeRow.Max(0.35f), MenuButtonFill);
             view.SettingsSummary = CreateText("SettingsSummary", screen, SettingsLabelPresentation.Volume(1f), 22, FontStyle.Bold, TextAnchor.MiddleCenter,
                 volumeRow.Min(0.37f), volumeRow.Max(0.63f), MenuTitle);
             view.VolumeUpButton = CreateButton("VolumeUp", screen, "효과음 +", 22,
-                volumeRow.Min(0.65f), volumeRow.Max(0.81f), ButtonSecondary);
+                volumeRow.Min(0.65f), volumeRow.Max(0.81f), MenuButtonFill);
 
             UiRow effectsRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
             view.EffectsToggleButton = CreateButton("EffectsToggle", screen, SettingsLabelPresentation.Effects(true), 22,
-                effectsRow.Min(0.19f), effectsRow.Max(0.81f), ButtonSecondary);
+                effectsRow.Min(0.19f), effectsRow.Max(0.81f), MenuButtonFill);
 
             CreateSectionLabel("SectionScreen", screen, "화면", rows.Take(SettingsSectionHeight, SettingsLabelGap));
 
@@ -305,15 +316,15 @@ namespace Multitask.UI
 
             UiRow contrastRow = rows.Take(SettingsRowHeight, screenControls ? SettingsRowGap : SettingsSectionGap);
             view.ContrastToggleButton = CreateButton("ContrastToggle", screen, SettingsLabelPresentation.Contrast(false), 22,
-                contrastRow.Min(0.19f), contrastRow.Max(0.81f), ButtonSecondary);
+                contrastRow.Min(0.19f), contrastRow.Max(0.81f), MenuButtonFill);
 
             // 감춘 행은 자리를 소비하지 않는다. 버튼 자체는 만들어 두어 뷰 참조와 이벤트 연결이 끊기지 않게 한다.
             UiRow displayRow = screenControls ? rows.Take(SettingsRowHeight, SettingsSectionGap) : contrastRow;
             view.FullscreenToggleButton = CreateButton("FullscreenToggle", screen, SettingsLabelPresentation.Fullscreen(false), 20,
-                displayRow.Min(0.19f), displayRow.Max(0.48f), ButtonSecondary);
+                displayRow.Min(0.19f), displayRow.Max(0.48f), MenuButtonFill);
             view.ResolutionButton = CreateButton("Resolution", screen,
                 SettingsLabelPresentation.Resolution(SettingsLabelPresentation.DefaultResolutionLabel), 20,
-                displayRow.Min(0.52f), displayRow.Max(0.81f), ButtonSecondary);
+                displayRow.Min(0.52f), displayRow.Max(0.81f), MenuButtonFill);
             view.FullscreenToggleButton.gameObject.SetActive(screenControls);
             view.ResolutionButton.gameObject.SetActive(screenControls);
 
@@ -321,9 +332,9 @@ namespace Multitask.UI
 
             UiRow actionRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
             view.ActionRightShiftButton = CreateButton("ActionRightShift", screen, "동작 A | RIGHT SHIFT", 18,
-                actionRow.Min(0.19f), actionRow.Max(0.48f), ButtonSecondary);
+                actionRow.Min(0.19f), actionRow.Max(0.48f), MenuButtonFill);
             view.ActionSpaceButton = CreateButton("ActionSpace", screen, "동작 B | SPACE", 18,
-                actionRow.Min(0.52f), actionRow.Max(0.81f), ButtonSecondary);
+                actionRow.Min(0.52f), actionRow.Max(0.81f), MenuButtonFill);
 
             CreateSectionLabel("SectionAccount", screen, "계정 코드", rows.Take(SettingsSectionHeight, SettingsLabelGap));
 
@@ -333,11 +344,11 @@ namespace Multitask.UI
 
             UiRow codeButtonRow = rows.Take(SettingsRowHeight, SettingsLabelGap);
             view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", screen, "복사", 20,
-                codeButtonRow.Min(0.19f), codeButtonRow.Max(0.37f), ButtonSecondary);
+                codeButtonRow.Min(0.19f), codeButtonRow.Max(0.37f), MenuButtonFill);
             view.AccountCodePasteButton = CreateButton("AccountCodePaste", screen, "붙여넣기", 20,
-                codeButtonRow.Min(0.41f), codeButtonRow.Max(0.59f), ButtonSecondary);
+                codeButtonRow.Min(0.41f), codeButtonRow.Max(0.59f), MenuButtonFill);
             view.AccountCodeApplyButton = CreateButton("AccountCodeApply", screen, "적용", 20,
-                codeButtonRow.Min(0.63f), codeButtonRow.Max(0.81f), Cyan);
+                codeButtonRow.Min(0.63f), codeButtonRow.Max(0.81f), MenuButtonAccent);
 
             UiRow feedbackRow = rows.Take(SettingsFeedbackHeight, 0f);
             view.AccountCodeFeedback = CreateText("AccountCodeFeedback", screen, string.Empty, 18, FontStyle.Normal, TextAnchor.MiddleCenter,

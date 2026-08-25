@@ -11,6 +11,7 @@ using Multitask.Feedback;
 using Multitask.Gameplay;
 using Multitask.Minigames;
 using Multitask.Pooling;
+using Multitask.Progress;
 using Multitask.Session;
 using Multitask.UI;
 using NUnit.Framework;
@@ -36,9 +37,18 @@ namespace Multitask.Tests.EditMode
 
         private readonly List<UnityEngine.Object> cleanup = new();
 
+        // ActionKeyMap은 정적이라 실행 기계의 저장된 리맵이나 앞선 테스트의 배정이 그대로 남는다.
+        // 이 클래스의 단언은 기본 배정을 전제하므로 매번 되돌린다.
+        [SetUp]
+        public void ResetActionKeys()
+        {
+            ActionKeyMap.ResetToDefaults();
+        }
+
         [TearDown]
         public void TearDown()
         {
+            ActionKeyMap.ResetToDefaults();
             foreach (UnityEngine.Object item in cleanup)
             {
                 if (item != null) UnityEngine.Object.DestroyImmediate(item);
@@ -406,7 +416,9 @@ namespace Multitask.Tests.EditMode
             var root = Track(new GameObject("CatchRulesTest"));
             PoolService pool = root.AddComponent<PoolService>();
             RectTransform area = CreateRect("CatchArea", new Vector2(400f, 300f));
-            RectTransform catcher = CreateRect("Catcher", new Vector2(1200f, 1200f));
+            // 놀이터보다 큰 바구니는 UpdateCatcher의 클램프에 밀려 한쪽으로 치우친다.
+            // 그러면 반대편에 생성된 아이템을 못 받아 무작위로 실패한다. 놀이터 크기에 맞춘다.
+            RectTransform catcher = CreateRect("Catcher", new Vector2(400f, 300f));
             GameObject template = Track(new GameObject("CatchItem", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
             template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
             int damage = 0;
@@ -560,8 +572,10 @@ namespace Multitask.Tests.EditMode
         {
             var defaultModel = new DodgeMovementModel();
             var fastModel = new DodgeMovementModel();
-            const float minimum = -150f;
-            const float maximum = 150f;
+            // 이동 모델은 45프레임이면 ±150 안에서 두 모델 모두 벽에 붙어 같은 값이 된다.
+            // 게인 효과를 재려면 경계에 닿기 전에 재야 한다.
+            const float minimum = -2000f;
+            const float maximum = 2000f;
             float defaultPosition = 0f;
             float fastPosition = 0f;
             for (int frame = 0; frame < 45; frame++)
@@ -570,6 +584,8 @@ namespace Multitask.Tests.EditMode
                 fastPosition = fastModel.Step(fastPosition, 1f, 1f / 30f, minimum, maximum, 2f);
             }
 
+            Assert.That(Mathf.Abs(fastPosition), Is.LessThan(maximum),
+                "Gain comparison is meaningless once a model is clamped at the boundary.");
             Assert.That(Mathf.Abs(fastPosition), Is.GreaterThan(Mathf.Abs(defaultPosition) + 8f),
                 "Catch basket input gain should accelerate movement beyond the default dodge model.");
         }
@@ -695,7 +711,10 @@ namespace Multitask.Tests.EditMode
             module.StartGame();
 
             Assert.That(module.BowPosition.x, Is.GreaterThan(0f), "Bow should sit on the right.");
-            Assert.That(module.TargetPosition.x, Is.LessThan(0f), "Target should spawn on the left.");
+            // 과녁은 세 열 중 하나에 무작위로 선다. 가장 오른쪽 열은 화면 중앙을 넘으므로
+            // 고정 좌표가 아니라 활보다 왼쪽이라는 불변조건을 단언한다.
+            Assert.That(module.TargetPosition.x, Is.LessThan(module.BowPosition.x),
+                "Target should spawn left of the bow in every column.");
             Assert.That(module.ArrowRestingOnBow, Is.True);
 
             module.TickGame(0.2f, true, false);
@@ -1245,7 +1264,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(58));
+            Assert.That(svgPaths, Has.Length.EqualTo(63));
 
             foreach (string svgPath in svgPaths)
             {
