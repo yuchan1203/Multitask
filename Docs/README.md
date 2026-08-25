@@ -9,6 +9,7 @@
 - [`SourceAudit/Generated/`](SourceAudit/Generated/): Scratch 원본에서 자동 생성한 상세 목록 (`Tools/ScratchAudit/audit-scratch.mjs`가 덮어씀)
 - [`Worklogs/`](Worklogs/): 에이전트가 작업 종료 때마다 추가하는 날짜·시간별 작업 내역서
 - [`Evidence/<Feature>_<YYYY-MM-DD>/`](Evidence/): Unity MCP·수동 검증 스크린샷과 `VERIFICATION.md` (저장소 루트 `Docs/` 아래만 사용)
+- [`Phase8/`](Phase8/): **진행 중.** 웹 배포와 버전 1 릴리스 (itch.io WebGL, 1280 × 720, Jump/Balance 파스텔 재색). 실행 계획은 `PHASE8_DETAILED_PLAN.md`
 
 Unity에서 실행할 씬은 `Assets/Multitask/Scenes/Main.unity` 하나다. 이식판 조작키는 WASD, 방향키, 오른쪽 Shift, Space다. Space와 오른쪽 Shift는 별도 변형·별도 대역이다.
 

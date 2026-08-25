@@ -836,7 +836,8 @@ namespace Multitask.Tests.EditMode
                     MinigameThemeColors.ToHsv(color, out float hueDegrees, out float saturation, out _);
                     Assert.That(hueDegrees <= 12f || hueDegrees >= 350f, Is.False,
                         $"{kind} idle hue {hueDegrees:0} overlaps the damage-flash red band.");
-                    Assert.That(saturation, Is.GreaterThan(0.22f), $"{kind} is too gray to read as a theme.");
+                    Assert.That(saturation, Is.GreaterThan(0.10f),
+                        $"{kind} is too gray to read as a pastel theme.");
                     hues.Add(hueDegrees);
                 }
 
