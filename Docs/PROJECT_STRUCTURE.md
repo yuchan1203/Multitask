@@ -6,8 +6,10 @@
 Assets/Multitask/
 ├─ Audio/
 │  ├─ BGM/               배경음 6개
-│  └─ SFX/               효과음 (spawn/miss/shoot/reward 등)
+│  └─ SFX/               효과음 (받기 reward, 쏘기 shoot, timer-warning, bind-fail, session-clear 등)
 ├─ Data/
+│  ├─ Catalog.asset      도감 11페이지 설명 (에디터에서 수정)
+│  ├─ MinigameThemePalette.asset  미니게임 슬롯 배경색 (Inspector HEX)
 │  ├─ Difficulties/      난이도 6개
 │  ├─ Minigames/         미니게임 가족 11개
 │  ├─ Variants/          legacy ID 기반 조합 후보 30개 (Space 41~44 + Right Shift 33~36 분리)
@@ -25,6 +27,9 @@ Assets/Multitask/
 
 - 난이도 수치: `Data/Difficulties`
 - 게임 이름과 입력 정의: `Data/Minigames`, `Data/Variants`
+- 도감 설명: `Data/Catalog.asset` (Inspector에서 페이지별 텍스트 수정. `{ACTION_KEYS}`는 현재 동작 A/B 키 이름)
+- 미니게임 슬롯 배경색: `Data/MinigameThemePalette.asset` (Inspector 색 칸에서 HEX 입력)
+- 메뉴 지그재그 배경: `Resources/UI/menu-zigzag-stripes.svg` (인게임 세션에는 쓰지 않음)
 - 화면과 버튼 배치: `Runtime/UI/M3UiFactory.cs`
 - 화면 조립 facade: `Runtime/UI/M3GameController.cs`
 - 모듈 생성: `Runtime/Gameplay/MinigameModuleFactory.cs`

@@ -71,6 +71,9 @@ namespace Multitask.UI
         internal static readonly Color Panel = Hex(0x151D34FF);
         internal static readonly Color PanelLight = Hex(0x202B49FF);
         internal static readonly Color ButtonSecondary = Hex(0x3A4D78FF);
+        internal static readonly Color SlotTitle = Color.black;
+        internal static readonly Color MenuInk = Hex(0x16324CFF);
+        internal static readonly Color MenuTitle = Hex(0x0A5C8CFF);
         internal static readonly Color Cyan = Hex(0x58E1FFFF);
         internal static readonly Color Magenta = Hex(0xFF4FA3FF);
         internal static readonly Color Lime = Hex(0xA7F432FF);
@@ -78,9 +81,12 @@ namespace Multitask.UI
         internal static readonly Color Muted = Hex(0xA9B3CEFF);
 
         private const float ButtonCornerRadius = 18f;
+        private const float ButtonBorderPixels = 5f;
         private const float CardCornerRadius = 26f;
         private const float CompactCornerRadius = 14f;
-
+        private const string MenuZigzagResource = "UI/menu-zigzag-stripes";
+        private static readonly Color ButtonBorder = Hex(0x1A4E78FF);
+        private static Texture menuZigzagTexture;
         private static Sprite uiWhiteSprite;
 
         public static Sprite GetUiWhiteSprite()
@@ -109,21 +115,21 @@ namespace Multitask.UI
             view.Root = canvas.gameObject;
             EnsureEventSystem(owner);
 
-            view.IntroScreen = CreateScreen("IntroScreen", canvas);
+            view.IntroScreen = CreateScreen("IntroScreen", canvas, menuBackdrop: true);
             CreateText("LogoMulti", view.IntroScreen.transform, "MULTI", 116, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.60f), new Vector2(0.8f, 0.78f), Cyan);
+                new Vector2(0.2f, 0.60f), new Vector2(0.8f, 0.78f), MenuTitle);
             CreateText("LogoTask", view.IntroScreen.transform, "TASK", 116, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.61f), Cyan);
+                new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.61f), MenuTitle);
             CreateText("Subtitle", view.IntroScreen.transform, $"CLASSIC REMAKE  |  {milestoneLabel}", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), Muted);
+                new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), MenuInk);
             view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | RIGHT SHIFT | SPACE로 시작", 26,
                 new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
 
-            view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas);
+            view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas, menuBackdrop: true);
             CreateText("MenuTitle", view.MainMenuScreen.transform, "MULTI TASK", 76, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.7f), new Vector2(0.8f, 0.88f), Cyan);
+                new Vector2(0.2f, 0.7f), new Vector2(0.8f, 0.88f), MenuTitle);
             CreateText("MenuSubtitle", view.MainMenuScreen.transform, "네 개의 규칙을 동시에 버텨 보세요", 28, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.61f), new Vector2(0.8f, 0.69f), Muted);
+                new Vector2(0.2f, 0.61f), new Vector2(0.8f, 0.69f), MenuInk);
             view.StartButton = CreateButton("StartButton", view.MainMenuScreen.transform, "게임 시작", 38,
                 new Vector2(0.35f, 0.42f), new Vector2(0.65f, 0.54f), Cyan);
             view.CatalogButton = CreateButton("CatalogButton", view.MainMenuScreen.transform, "게임 도감", 30,
@@ -132,11 +138,11 @@ namespace Multitask.UI
                 new Vector2(0.41f, 0.17f), new Vector2(0.59f, 0.25f), ButtonSecondary);
             view.SettingsButton.gameObject.SetActive(phase2Mode);
             CreateText("MenuHint", view.MainMenuScreen.transform, "난이도를 고른 뒤 게임별 표시 조작키를 사용하세요", 24, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.18f, 0.055f), new Vector2(0.82f, 0.135f), Muted);
+                new Vector2(0.18f, 0.055f), new Vector2(0.82f, 0.135f), MenuInk);
 
-            view.DifficultyScreen = CreateScreen("DifficultyScreen", canvas);
+            view.DifficultyScreen = CreateScreen("DifficultyScreen", canvas, menuBackdrop: true);
             CreateText("DifficultyTitle", view.DifficultyScreen.transform, "난이도 선택", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.25f, 0.83f), new Vector2(0.75f, 0.95f), Color.white);
+                new Vector2(0.25f, 0.83f), new Vector2(0.75f, 0.95f), MenuInk);
             view.DifficultyBackButton = CreateButton("DifficultyBack", view.DifficultyScreen.transform, "뒤로", 24,
                 new Vector2(0.03f, 0.88f), new Vector2(0.15f, 0.95f), ButtonSecondary);
             view.DifficultyButtons = new Button[6];
@@ -159,7 +165,7 @@ namespace Multitask.UI
             }
             view.CombinationText = CreateText("CombinationPreview", view.DifficultyScreen.transform,
                 phase2Mode ? "조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.19f, 0.08f), new Vector2(0.81f, 0.15f), Cyan);
+                new Vector2(0.19f, 0.08f), new Vector2(0.81f, 0.15f), MenuTitle);
 
             view.SessionScreen = CreateScreen("SessionScreen", canvas);
             GameObject header = CreatePanel("HudHeader", view.SessionScreen.transform,
@@ -199,7 +205,7 @@ namespace Multitask.UI
                 playAreaFill.color = slotColors[index];
                 playAreaFill.raycastTarget = false;
                 view.SlotTitles[index] = CreateText("Title", slot.transform, $"SLOT {index + 1}", 23, FontStyle.Bold, TextAnchor.MiddleLeft,
-                    new Vector2(0.035f, 0.87f), new Vector2(0.965f, 0.98f), Color.white);
+                    new Vector2(0.035f, 0.87f), new Vector2(0.965f, 0.98f), SlotTitle);
                 view.SlotTitles[index].raycastTarget = false;
                 view.SlotTitles[index].transform.SetAsLastSibling();
                 view.SlotCovers[index] = CreatePanel($"SlotCover{index + 1}", slot.transform,
@@ -217,27 +223,27 @@ namespace Multitask.UI
             view.InstructionKeyText = CreateText("Key", instructionKeycap.transform, "R SHIFT", 26, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f), Cyan);
 
-            view.ResultScreen = CreateScreen("ResultScreen", canvas);
+            view.ResultScreen = CreateScreen("ResultScreen", canvas, menuBackdrop: true);
             view.ResultTitle = CreateText("ResultTitle", view.ResultScreen.transform, "성공!", 82, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.58f), new Vector2(0.8f, 0.78f), Lime);
             view.ResultSummary = CreateText("ResultSummary", view.ResultScreen.transform, "멀티태스킹 완료", 27, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.45f), new Vector2(0.8f, 0.58f), Muted);
+                new Vector2(0.2f, 0.45f), new Vector2(0.8f, 0.58f), MenuInk);
             view.RetryButton = CreateButton("Retry", view.ResultScreen.transform, "다시 도전", 30,
                 new Vector2(0.31f, 0.27f), new Vector2(0.49f, 0.38f), Cyan);
             view.NewCombinationButton = null;
             view.ResultMenuButton = CreateButton("ResultMenu", view.ResultScreen.transform, "메인 메뉴", 30,
                 new Vector2(0.51f, 0.27f), new Vector2(0.69f, 0.38f), ButtonSecondary);
 
-            view.CatalogScreen = CreateScreen("CatalogScreen", canvas);
+            view.CatalogScreen = CreateScreen("CatalogScreen", canvas, menuBackdrop: true);
             CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), Color.white);
+                new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), MenuInk);
             view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "메인 메뉴", 22,
                 new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), ButtonSecondary);
             string catalogBody = implementedFamilyCount >= 11
                 ? "01 / 11  피하기\n\n조작  방향키 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다"
                 : $"구현 완료 | {implementedFamilyCount}/11\n\n피하기 | 클릭 | 칸피하기 | 점프 | 날기 | 칸피하기XY\n\n나머지 게임은 다음 구현 파동에서 추가됩니다";
             view.CatalogDetailText = CreateText("CatalogDetail", view.CatalogScreen.transform, catalogBody,
-                31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), Muted);
+                31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), MenuInk);
             view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "이전", 23,
                 new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), ButtonSecondary);
             view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음", 23,
@@ -245,15 +251,15 @@ namespace Multitask.UI
             view.CatalogPreviousButton.gameObject.SetActive(phase2Mode);
             view.CatalogNextButton.gameObject.SetActive(phase2Mode);
             CreateText("CatalogBadge", view.CatalogScreen.transform, $"{implementedFamilyCount} / 11 IMPLEMENTED", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.38f, 0.08f), new Vector2(0.62f, 0.15f), Cyan);
+                new Vector2(0.38f, 0.08f), new Vector2(0.62f, 0.15f), MenuTitle);
 
-            view.SettingsScreen = CreateScreen("SettingsScreen", canvas);
+            view.SettingsScreen = CreateScreen("SettingsScreen", canvas, menuBackdrop: true);
             CreateText("SettingsTitle", view.SettingsScreen.transform, "설정", 44, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.3f, 0.91f), new Vector2(0.7f, 0.98f), Color.white);
+                new Vector2(0.3f, 0.91f), new Vector2(0.7f, 0.98f), MenuInk);
             view.SettingsBackButton = CreateButton("SettingsBack", view.SettingsScreen.transform, "메인 메뉴", 20,
                 new Vector2(0.03f, 0.90f), new Vector2(0.17f, 0.97f), ButtonSecondary);
             view.SettingsSummary = CreateText("SettingsSummary", view.SettingsScreen.transform, "효과음 100%", 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.22f, 0.84f), new Vector2(0.78f, 0.90f), Cyan);
+                new Vector2(0.22f, 0.84f), new Vector2(0.78f, 0.90f), MenuTitle);
             view.VolumeDownButton = CreateButton("VolumeDown", view.SettingsScreen.transform, "효과음 -", 22,
                 new Vector2(0.27f, 0.77f), new Vector2(0.47f, 0.83f), ButtonSecondary);
             view.VolumeUpButton = CreateButton("VolumeUp", view.SettingsScreen.transform, "효과음 +", 22,
@@ -271,7 +277,7 @@ namespace Multitask.UI
             view.ActionSpaceButton = CreateButton("ActionSpace", view.SettingsScreen.transform, "동작 B | SPACE", 18,
                 new Vector2(0.52f, 0.52f), new Vector2(0.86f, 0.58f), Cyan);
             CreateText("AccountCodeLabel", view.SettingsScreen.transform, "계정 코드", 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.24f, 0.47f), new Vector2(0.76f, 0.51f), Color.white);
+                new Vector2(0.24f, 0.47f), new Vector2(0.76f, 0.51f), MenuInk);
             view.AccountCodeInput = CreateAccountCodeField("AccountCodeInput", view.SettingsScreen.transform,
                 new Vector2(0.12f, 0.28f), new Vector2(0.88f, 0.47f));
             view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", view.SettingsScreen.transform, "복사", 20,
@@ -283,7 +289,7 @@ namespace Multitask.UI
             view.AccountCodeFeedback = CreateText("AccountCodeFeedback", view.SettingsScreen.transform, string.Empty, 18, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.12f, 0.13f), new Vector2(0.88f, 0.19f), Orange);
             CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 | ESC로 돌아가기", 16, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.18f, 0.02f), new Vector2(0.82f, 0.07f), Muted);
+                new Vector2(0.18f, 0.02f), new Vector2(0.82f, 0.07f), MenuInk);
             view.SettingsScreen.SetActive(false);
             return view;
         }
@@ -333,9 +339,60 @@ namespace Multitask.UI
             eventSystem.transform.SetParent(owner, false);
         }
 
-        private static GameObject CreateScreen(string name, Transform parent)
+        private static GameObject CreateScreen(string name, Transform parent, bool menuBackdrop = false)
         {
-            return CreatePanel(name, parent, Vector2.zero, Vector2.one, Background);
+            GameObject screen = CreatePanel(name, parent, Vector2.zero, Vector2.one, menuBackdrop ? Color.clear : Background);
+            if (menuBackdrop)
+            {
+                AddMenuZigzag(screen.transform);
+            }
+
+            return screen;
+        }
+
+        private static Texture LoadMenuZigzagTexture()
+        {
+            if (menuZigzagTexture != null)
+            {
+                return menuZigzagTexture;
+            }
+
+            Sprite sprite = Resources.Load<Sprite>(MenuZigzagResource);
+            Texture loaded = sprite != null ? sprite.texture : Resources.Load<Texture2D>(MenuZigzagResource);
+            if (loaded == null)
+            {
+                return null;
+            }
+
+            Texture runtime = Object.Instantiate(loaded);
+            runtime.wrapMode = TextureWrapMode.Repeat;
+            runtime.filterMode = FilterMode.Bilinear;
+            runtime.hideFlags = HideFlags.HideAndDontSave;
+            runtime.name = loaded.name + "-repeat";
+            menuZigzagTexture = runtime;
+            return menuZigzagTexture;
+        }
+
+        private static void AddMenuZigzag(Transform screen)
+        {
+            RectTransform rect = CreateRect("MenuZigzag", screen, Vector2.zero, Vector2.one);
+            rect.SetAsFirstSibling();
+            RawImage image = rect.gameObject.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            image.color = Color.white;
+            Texture texture = LoadMenuZigzagTexture();
+            if (texture != null)
+            {
+                image.texture = texture;
+            }
+            else
+            {
+                image.color = Hex(0xA8E5F7FF);
+            }
+
+            image.uvRect = new Rect(0f, 0f, 7f, 7f);
+            MenuZigzagMotion motion = rect.gameObject.AddComponent<MenuZigzagMotion>();
+            motion.Bind(image);
         }
 
         private static GameObject CreatePanel(
@@ -391,14 +448,21 @@ namespace Multitask.UI
 
         private static Button CreateButton(string name, Transform parent, string label, int fontSize, Vector2 minimum, Vector2 maximum, Color color)
         {
-            GameObject root = CreatePanel(name, parent, minimum, maximum, color, ButtonCornerRadius);
-            Image image = root.GetComponent<Image>();
+            GameObject root = CreatePanel(name, parent, minimum, maximum, ButtonBorder, ButtonCornerRadius);
+            RectTransform fillRect = CreateRect("Fill", root.transform, Vector2.zero, Vector2.one);
+            fillRect.offsetMin = new Vector2(ButtonBorderPixels, ButtonBorderPixels);
+            fillRect.offsetMax = new Vector2(-ButtonBorderPixels, -ButtonBorderPixels);
+            Image fill = fillRect.gameObject.AddComponent<Image>();
+            fill.sprite = GetUiWhiteSprite();
+            fill.color = color;
+            fill.raycastTarget = false;
+            AddRoundedCorners(fill, Mathf.Max(8f, ButtonCornerRadius - ButtonBorderPixels * 1.4f));
             Button button = root.AddComponent<Button>();
-            button.targetGraphic = image;
+            button.targetGraphic = fill;
             ColorBlock colors = button.colors;
-            colors.normalColor = color;
-            colors.highlightedColor = Color.Lerp(color, Color.white, 0.2f);
-            colors.pressedColor = Color.Lerp(color, Color.black, 0.2f);
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(0.88f, 0.96f, 1f, 1f);
+            colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
             colors.selectedColor = colors.highlightedColor;
             button.colors = colors;
             CreateText("Label", root.transform, label, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,

@@ -95,9 +95,17 @@ namespace Multitask.Tests.EditMode
 
                 Assert.That(definition.ControlHint, Is.Not.Null.And.Not.Empty, definition.name);
                 string resolvedHint = MinigameControlUtility.ResolvedControlHint(definition);
+                string resolvedName = MinigameControlUtility.ResolvedDisplayName(definition);
                 if (definition.ControlScheme == MinigameControlScheme.SpaceAction)
                 {
                     Assert.That(resolvedHint.ToUpperInvariant(), Does.Contain(ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)), definition.name);
+                    Assert.That(resolvedName.ToUpperInvariant(), Does.Contain(ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)), definition.name);
+                }
+                else if (definition.ControlScheme == MinigameControlScheme.RightShiftAction)
+                {
+                    Assert.That(resolvedHint.ToUpperInvariant(), Does.Contain(ActionKeyMap.DisplayName(ActionKeyMap.RightShiftKey)), definition.name);
+                    Assert.That(resolvedName.ToUpperInvariant(), Does.Contain(ActionKeyMap.DisplayName(ActionKeyMap.RightShiftKey)), definition.name);
+                    Assert.That(resolvedName.ToUpperInvariant(), Does.Not.Contain(ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)), definition.name);
                 }
                 else
                 {

@@ -114,7 +114,7 @@ namespace Multitask.Gameplay
                 if (!item.MissResolved && UiCollision.Overlaps(catcher, item.Rect, 0.84f))
                 {
                     caught++;
-                    audioService?.PlayTargetObjectHit();
+                    audioService?.PlayCatchReward();
                     ReturnItem(index);
                     continue;
                 }

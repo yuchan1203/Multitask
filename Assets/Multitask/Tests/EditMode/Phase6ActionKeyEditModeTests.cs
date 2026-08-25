@@ -97,5 +97,21 @@ namespace Multitask.Tests.EditMode
             Assert.That(hint.ToUpperInvariant(), Does.Not.Contain("SPACE"));
             UnityEngine.Object.DestroyImmediate(definition);
         }
+
+        [Test]
+        public void ResolvedDisplayName_ReplacesSerializedRightShiftTokenAfterRemap()
+        {
+            var definition = UnityEngine.ScriptableObject.CreateInstance<MinigameDefinition>();
+            definition.ConfigureLegacyVariant("jump-right-shift", "점프 · RIGHT SHIFT", "jump", MinigameModuleKind.Jump,
+                MinigameControlScheme.RightShiftAction, 36, "RIGHT SHIFT로 장애물을 뛰어넘으세요");
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            Assert.That(store.TryBindAction(true, Key.Enter, out string error), Is.True, error);
+
+            Assert.That(MinigameControlUtility.ResolvedDisplayName(definition), Is.EqualTo("점프 · ENTER"));
+            Assert.That(MinigameControlUtility.ResolvedControlHint(definition), Does.Contain("ENTER"));
+            Assert.That(MinigameControlUtility.ResolvedControlHint(definition).ToUpperInvariant(), Does.Not.Contain("RIGHT SHIFT"));
+            Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.RightShiftAction), Is.EqualTo("ENTER"));
+            UnityEngine.Object.DestroyImmediate(definition);
+        }
     }
 }

@@ -78,7 +78,7 @@ namespace Multitask.UI
 
             MinigameDefinition definition = activeDefinitions[nextGameIndex];
             string controlHint = ControlHintFor(definition);
-            string instruction = $"게임 {nextGameIndex + 1} 추가\n{definition.DisplayName}\n{controlHint}\n표시된 조작 키를 누르고 시작하세요";
+            string instruction = $"게임 {nextGameIndex + 1} 추가\n{MinigameControlUtility.ResolvedDisplayName(definition)}\n{controlHint}\n표시된 조작 키를 누르고 시작하세요";
             view.InstructionText.text = RuntimeFontProvider.FormatForDisplay(instruction);
             if (view.InstructionKeyText != null)
             {
@@ -152,18 +152,24 @@ namespace Multitask.UI
                 bool revealed = !intro && index < activeCount &&
                     definitions != null && index < definitions.Count && definitions[index] != null;
                 title.text = revealed
-                    ? RuntimeFontProvider.FormatForDisplay(definitions[index].DisplayName)
+                    ? RuntimeFontProvider.FormatForDisplay(MinigameControlUtility.ResolvedDisplayName(definitions[index]))
                     : RuntimeFontProvider.FormatForDisplay($"게임 {index + 1}");
             }
         }
 
         public void UpdateSlotFocus()
         {
+            if (view.SlotTitles == null)
+            {
+                return;
+            }
+
             for (int index = 0; index < view.SlotTitles.Length; index++)
             {
-                bool focused = index < bootstrap.Session.ActiveGameCount ||
-                    (bootstrap.AppFlow.CurrentState == AppFlowState.StageIntroduction && index == bootstrap.Session.NextGameIndex);
-                view.SlotTitles[index].color = focused ? M3UiFactory.Cyan : M3UiFactory.Muted;
+                if (view.SlotTitles[index] != null)
+                {
+                    view.SlotTitles[index].color = M3UiFactory.SlotTitle;
+                }
             }
         }
 

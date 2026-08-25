@@ -13,8 +13,9 @@ namespace Multitask.Gameplay
         private const float PlayerInputGain = 2f;
         private const float BeamFireInterval = 0.4f;
         private const float BeamSpawnOffset = 36f;
-        private const float BeamSpeed = 360f;
-        private const float MeteorSpeed = 60f;
+        private const float TravelSpeedScale = 1.5f;
+        private const float BeamSpeed = 360f * TravelSpeedScale;
+        private const float MeteorSpeed = 60f * TravelSpeedScale;
         private const float MeteorTelegraphSeconds = 0.72f;
         private const float MeteorSpawnOffset = 12f;
         private const float PlayerEdgeInset = 0.5f;
@@ -129,7 +130,7 @@ namespace Multitask.Gameplay
                 float beamRotation = verticalControl ? BeamLeftZDegrees : BeamUpZDegrees;
                 Spawn(shotTemplate, shots, player.anchoredPosition + direction * BeamSpawnOffset, direction * BeamSpeed, beamRotation);
                 shotTimer = BeamFireInterval;
-                audioService?.PlayPlayerAction();
+                audioService?.PlayShootLaser();
             }
             if (targetTimer <= 0f)
             {

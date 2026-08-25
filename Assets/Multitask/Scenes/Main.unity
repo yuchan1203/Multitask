@@ -216,6 +216,8 @@ MonoBehaviour:
   randomizedSession: 1
   useFixedSeedForTesting: 0
   initialSeed: 1
+  catalog: {fileID: 11400000, guid: 9f3c2a1e8b764d0c9a5e4f1b7c8d2e60, type: 2}
+  themePalette: {fileID: 11400000, guid: d1e8c4a07b934f2ea6c9d5f0b1a7382e, type: 2}
 --- !u!114 &264454401
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -242,12 +244,16 @@ MonoBehaviour:
   targetObjectHitClip: {fileID: 8300000, guid: 2fcfb12c68ca4fdda6628294f3b67389, type: 3}
   targetObjectPlayerHitClip: {fileID: 8300000, guid: 9232a29f4b774914bf9cf9a5523da134, type: 3}
   missionSuccessClip: {fileID: 8300000, guid: 4042271c0e7b4449964c9935d48d1179, type: 3}
-  stageClearClip: {fileID: 8300000, guid: aa127be5a6364b4ea48cf8adca9b6724, type: 3}
+  stageClearClip: {fileID: 8300000, guid: 1e9b47c0d5a84f2e9c6b3a8d04715e72, type: 3}
   stageFailClip: {fileID: 8300000, guid: cd51f421649c4dcdb0a8db05a5e1032e, type: 3}
   catalogPageClip: {fileID: 8300000, guid: 10ccdabdc73e4ccbaa8a859a6b1360fe, type: 3}
   screenTransitionClip: {fileID: 8300000, guid: bbec4cf95b6f4b299d28b06a260f0cdb, type: 3}
   buttonClickClip: {fileID: 8300000, guid: b50d7a205a7041a4bc1a35f4d7011df2, type: 3}
   playerActionClip: {fileID: 8300000, guid: 0b30b157067b448fbd423eb627239d88, type: 3}
+  timerWarningClip: {fileID: 8300000, guid: 3c8e1a7b5d924f6aa0c4e8b2d176590f, type: 3}
+  bindFailClip: {fileID: 8300000, guid: 8f21d6c4a9b047e3b7c5e0d1928463a1, type: 3}
+  catchRewardClip: {fileID: 8300000, guid: 4c129b3d25c48554d84e09a13db064f8, type: 3}
+  shootLaserClip: {fileID: 8300000, guid: 0f4887578a587ca40ab0a11e9ea75635, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

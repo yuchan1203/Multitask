@@ -94,6 +94,7 @@ namespace Multitask.UI
 
         public void UpdateStageFlow()
         {
+            TickTimerWarning();
             if (bootstrap.AppFlow.CurrentState != AppFlowState.StageRunning || bootstrap.Session.Phase != RunPhase.Ready)
             {
                 return;
@@ -101,6 +102,15 @@ namespace Multitask.UI
 
             audioService.PlayMissionSuccess();
             PrepareNextStageIntroduction();
+        }
+
+        private void TickTimerWarning()
+        {
+            RunSession session = bootstrap.Session;
+            bool running = bootstrap.AppFlow.CurrentState == AppFlowState.StageRunning
+                && session != null
+                && session.Phase == RunPhase.StageRunning;
+            audioService.TickTimerWarning(running ? session.RemainingTime : float.PositiveInfinity);
         }
 
         public void StartCurrentStage()

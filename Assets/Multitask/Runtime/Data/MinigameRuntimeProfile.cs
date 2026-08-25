@@ -111,6 +111,16 @@ namespace Multitask.Data
             };
         }
 
+        public static string ResolvedDisplayName(MinigameDefinition definition)
+        {
+            if (definition == null)
+            {
+                return "-";
+            }
+
+            return ResolveActionKeyTokens(definition, definition.DisplayName);
+        }
+
         public static string ResolvedControlHint(MinigameDefinition definition)
         {
             if (definition == null)
@@ -118,14 +128,17 @@ namespace Multitask.Data
                 return "-";
             }
 
-            string hint = definition.ControlHint;
+            return ResolveActionKeyTokens(definition, definition.ControlHint);
+        }
+
+        private static string ResolveActionKeyTokens(MinigameDefinition definition, string text)
+        {
             if (definition.ControlScheme is not (MinigameControlScheme.RightShiftAction or MinigameControlScheme.SpaceAction))
             {
-                return hint;
+                return string.IsNullOrEmpty(text) ? "-" : text;
             }
 
-            string display = DefaultHint(definition.ControlScheme);
-            return ReplaceActionKeyTokens(hint, display);
+            return ReplaceActionKeyTokens(text, DefaultHint(definition.ControlScheme));
         }
 
         private static string ReplaceActionKeyTokens(string hint, string display)

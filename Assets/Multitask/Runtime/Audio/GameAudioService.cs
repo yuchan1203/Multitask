@@ -38,6 +38,10 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip screenTransitionClip;
         [SerializeField] private AudioClip buttonClickClip;
         [SerializeField] private AudioClip playerActionClip;
+        [SerializeField] private AudioClip timerWarningClip;
+        [SerializeField] private AudioClip bindFailClip;
+        [SerializeField] private AudioClip catchRewardClip;
+        [SerializeField] private AudioClip shootLaserClip;
 
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
@@ -48,9 +52,11 @@ namespace Multitask.Audio
         private readonly List<IDisposable> subscriptions = new();
         private AudioSource effectsSource;
         private AudioSource musicSource;
+        private AudioSource outcomeSource;
         private MultitaskBootstrap bootstrap;
         private Coroutine musicFadeRoutine;
         private bool musicPaused;
+        private bool timerWarningPlayed;
 
         public AudioClip MainMusic => mainMusic;
         public AudioClip VeryEasyMusic => veryEasyMusic;
@@ -72,9 +78,14 @@ namespace Multitask.Audio
         public AudioClip ScreenTransitionClip => screenTransitionClip;
         public AudioClip ButtonClickClip => buttonClickClip;
         public AudioClip PlayerActionClip => playerActionClip;
+        public AudioClip TimerWarningClip => timerWarningClip;
+        public AudioClip BindFailClip => bindFailClip;
+        public AudioClip CatchRewardClip => catchRewardClip;
+        public AudioClip ShootLaserClip => shootLaserClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
+        public bool IsOutcomePlaying => outcomeSource != null && outcomeSource.isPlaying;
         public float MusicPlaybackTime => musicSource != null ? musicSource.time : 0f;
         public float CurrentMusicVolume => musicSource != null ? musicSource.volume : 0f;
         public float TargetMusicVolume => musicVolume;
@@ -85,15 +96,18 @@ namespace Multitask.Audio
         public int AssignedEffectCount => CountAssigned(
             avoidObjectSpawnClip, jumpRockRollClip, avoidObjectHitClip, targetObjectSpawnClip, targetObjectHitClip,
             targetObjectPlayerHitClip, missionSuccessClip, stageClearClip, stageFailClip,
-            catalogPageClip, screenTransitionClip, buttonClickClip, playerActionClip);
+            catalogPageClip, screenTransitionClip, buttonClickClip, playerActionClip,
+            timerWarningClip, bindFailClip, catchRewardClip, shootLaserClip);
 
         private void Awake()
         {
             AudioSource[] sources = GetComponents<AudioSource>();
             effectsSource = sources.Length > 0 ? sources[0] : gameObject.AddComponent<AudioSource>();
             musicSource = sources.Length > 1 ? sources[1] : gameObject.AddComponent<AudioSource>();
+            outcomeSource = sources.Length > 2 ? sources[2] : gameObject.AddComponent<AudioSource>();
             ConfigureSource(effectsSource, false, effectsVolume);
             ConfigureSource(musicSource, true, musicVolume);
+            ConfigureSource(outcomeSource, false, effectsVolume);
         }
 
         private void OnDestroy()
@@ -161,13 +175,39 @@ namespace Multitask.Audio
         public void PlayTargetObjectHit() => PlayEffect(targetObjectHitClip, 0.75f);
         public void PlayTargetObjectPlayerHit() => PlayEffect(targetObjectPlayerHitClip, 0.42f);
         public void PlayMissionSuccess() => PlayEffect(missionSuccessClip, 0.72f);
-        public void PlayStageClear() => PlayEffect(stageClearClip, 0.92f);
-        public void PlayStageFail() => PlayEffect(stageFailClip, 0.72f);
+        public void PlayStageClear() => PlayOutcome(stageClearClip, 0.92f);
+        public void PlayStageFail() => PlayOutcome(stageFailClip, 0.72f);
         public void PlayCatalogPage() => PlayEffect(catalogPageClip, 0.72f);
         public void PlayScreenTransition() => PlayEffect(screenTransitionClip, 0.34f);
         public void PlayButtonClick() => PlayEffect(buttonClickClip, 0.72f);
         public void PlayPlayerAction() => PlayEffect(playerActionClip, 0.34f);
         public void PlayPlayerMove() => PlayEffect(buttonClickClip, 0.14f, 0.82f);
+        public void PlayTimerWarning() => PlayEffect(timerWarningClip, 0.62f);
+        public void PlayBindFail() => PlayEffect(bindFailClip, 0.78f);
+        public void PlayCatchReward() => PlayEffect(catchRewardClip, 0.72f);
+        public void PlayShootLaser() => PlayEffect(shootLaserClip, 0.48f);
+
+        public void TickTimerWarning(float remainingTime)
+        {
+            if (!TimerWarningCue.ShouldPlay(remainingTime))
+            {
+                timerWarningPlayed = false;
+                return;
+            }
+
+            if (!timerWarningPlayed)
+            {
+                PlayTimerWarning();
+                timerWarningPlayed = true;
+            }
+        }
+
+        public void StopOutcome()
+        {
+            EnsureSources();
+            outcomeSource.Stop();
+            outcomeSource.clip = null;
+        }
 
         public void PlayClick(float normalizedGauge)
         {
@@ -176,6 +216,11 @@ namespace Multitask.Audio
 
         private void HandleStateChanged(AppFlowState previous, AppFlowState current)
         {
+            if (previous == AppFlowState.Success || previous == AppFlowState.Failure)
+            {
+                StopOutcome();
+            }
+
             if (previous != AppFlowState.Boot)
             {
                 PlayScreenTransition();
@@ -367,9 +412,24 @@ namespace Multitask.Audio
             effectsSource.pitch = 1f;
         }
 
+        private void PlayOutcome(AudioClip clip, float volumeScale)
+        {
+            if (clip == null)
+            {
+                return;
+            }
+
+            EnsureSources();
+            outcomeSource.Stop();
+            outcomeSource.clip = clip;
+            outcomeSource.pitch = 1f;
+            outcomeSource.volume = effectsVolume * Mathf.Clamp01(volumeScale);
+            outcomeSource.Play();
+        }
+
         private void EnsureSources()
         {
-            if (effectsSource == null || musicSource == null)
+            if (effectsSource == null || musicSource == null || outcomeSource == null)
             {
                 Awake();
             }

@@ -45,6 +45,8 @@ namespace Multitask.UI
         [Tooltip("When enabled, Initial Seed is used for reproducible play/tests. Product builds leave this off so start and retry roll a random seed.")]
         [SerializeField] private bool useFixedSeedForTesting;
         [SerializeField] private int initialSeed = DefaultSessionSeed;
+        [SerializeField] private CatalogDefinition catalog;
+        [SerializeField] private MinigameThemePalette themePalette;
 
         private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
         private readonly CombinationGenerator combinationGenerator = new();
@@ -78,11 +80,14 @@ namespace Multitask.UI
         public int CurrentSeed => currentSeed;
         public bool RandomizedSession => randomizedSession;
         public bool UseFixedSeedForTesting => useFixedSeedForTesting;
+        public CatalogDefinition Catalog => catalog;
+        public MinigameThemePalette ThemePalette => themePalette;
         public Phase2SpriteLibrary Phase2Sprites => phase2SpriteLibrary;
         public PlayerAccountStore AccountStore => accountStore;
 
         private void Awake()
         {
+            MinigameThemeColors.Bind(themePalette);
             bootstrap = GetComponent<MultitaskBootstrap>();
             audioService = GetComponent<GameAudioService>();
             settingsService = GetComponent<GameSettingsService>();
@@ -110,7 +115,7 @@ namespace Multitask.UI
             ConfigureModuleRegistry();
             uiPresenter = new GameUiPresenter(View, settingsService, accountStore);
             hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart, () => activeDefinitions);
-            catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, uiPresenter, randomizedSession);
+            catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, uiPresenter, randomizedSession, catalog);
             sessionFlow = new SessionFlowController(
                 bootstrap,
                 audioService,
@@ -594,6 +599,7 @@ namespace Multitask.UI
                 return true;
             }
 
+            audioService.PlayBindFail();
             uiPresenter.RefreshActionKeyLabels(waitingRightShift: rightShiftSlot, waitingSpace: !rightShiftSlot);
             uiPresenter.SetAccountCodeFeedback(error);
             return true;

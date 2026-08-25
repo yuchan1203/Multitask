@@ -224,7 +224,7 @@ namespace Multitask.UI
             Transform current = graphic.transform;
             while (current != null)
             {
-                if (current.name == "HitFlash")
+                if (current.name == "HitFlash" || current.name == "MenuZigzag")
                 {
                     return true;
                 }

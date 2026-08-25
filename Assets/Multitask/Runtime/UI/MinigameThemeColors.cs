@@ -6,10 +6,29 @@ namespace Multitask.UI
     /// <summary>
     /// Idle slot/play-area fills. Damage flash keeps a reserved bright red overlay
     /// (hue ~0°); these fills stay on other hues so a hit never looks like the theme.
+    /// Colors come from <see cref="MinigameThemePalette"/> when bound, else the built-in defaults.
     /// </summary>
     public static class MinigameThemeColors
     {
+        private static MinigameThemePalette palette;
+
+        public static void Bind(MinigameThemePalette value)
+        {
+            palette = value;
+        }
+
         public static Color SlotBackground(MinigameModuleKind kind)
+        {
+            return palette != null ? palette.ColorFor(kind) : Fallback(kind);
+        }
+
+        public static void ToHsv(Color color, out float hueDegrees, out float saturation, out float value)
+        {
+            Color.RGBToHSV(color, out float hue, out saturation, out value);
+            hueDegrees = hue * 360f;
+        }
+
+        private static Color Fallback(MinigameModuleKind kind)
         {
             return kind switch
             {
@@ -26,12 +45,6 @@ namespace Multitask.UI
                 MinigameModuleKind.EnterTarget => Hex(0x457A22FF),
                 _ => Hex(0x17243CFF)
             };
-        }
-
-        public static void ToHsv(Color color, out float hueDegrees, out float saturation, out float value)
-        {
-            Color.RGBToHSV(color, out float hue, out saturation, out value);
-            hueDegrees = hue * 360f;
         }
 
         private static Color Hex(uint value)

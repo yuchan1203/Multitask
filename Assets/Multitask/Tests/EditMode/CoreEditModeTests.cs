@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Multitask.Audio;
 using Multitask.Compatibility;
 using Multitask.Core;
 using Multitask.Data;
@@ -104,6 +105,14 @@ namespace Multitask.Tests.EditMode
             Assert.That(session.DurationForActiveGameCount(2), Is.EqualTo(15f));
             Assert.That(session.DurationForActiveGameCount(3), Is.EqualTo(20f));
             Assert.That(session.DurationForActiveGameCount(4), Is.EqualTo(37f));
+        }
+
+        [Test]
+        public void TimerWarningCue_PlaysOnceWhenThreeSecondsRemain()
+        {
+            Assert.That(TimerWarningCue.ShouldPlay(3.01f), Is.False);
+            Assert.That(TimerWarningCue.ShouldPlay(3f), Is.True);
+            Assert.That(TimerWarningCue.ShouldPlay(0f), Is.True);
         }
 
         [Test]
@@ -791,29 +800,40 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void MinigameThemeColors_SpreadHuesAwayFromDamageRed()
         {
-            MinigameModuleKind[] kinds = Enum.GetValues(typeof(MinigameModuleKind))
-                .Cast<MinigameModuleKind>()
-                .Where(kind => kind != MinigameModuleKind.Unknown)
-                .ToArray();
-            var hues = new List<float>(kinds.Length);
-            foreach (MinigameModuleKind kind in kinds)
+            MinigameThemePalette themePalette = AssetDatabase.LoadAssetAtPath<MinigameThemePalette>(
+                "Assets/Multitask/Data/MinigameThemePalette.asset");
+            Assert.That(themePalette, Is.Not.Null);
+            MinigameThemeColors.Bind(themePalette);
+            try
             {
-                Color color = MinigameThemeColors.SlotBackground(kind);
-                MinigameThemeColors.ToHsv(color, out float hueDegrees, out float saturation, out _);
-                Assert.That(hueDegrees <= 12f || hueDegrees >= 350f, Is.False,
-                    $"{kind} idle hue {hueDegrees:0} overlaps the damage-flash red band.");
-                Assert.That(saturation, Is.GreaterThan(0.22f), $"{kind} is too gray to read as a theme.");
-                hues.Add(hueDegrees);
-            }
-
-            for (int left = 0; left < hues.Count; left++)
-            {
-                for (int right = left + 1; right < hues.Count; right++)
+                MinigameModuleKind[] kinds = Enum.GetValues(typeof(MinigameModuleKind))
+                    .Cast<MinigameModuleKind>()
+                    .Where(kind => kind != MinigameModuleKind.Unknown)
+                    .ToArray();
+                var hues = new List<float>(kinds.Length);
+                foreach (MinigameModuleKind kind in kinds)
                 {
-                    float separation = Mathf.Abs(Mathf.DeltaAngle(hues[left], hues[right]));
-                    Assert.That(separation, Is.GreaterThan(12f),
-                        $"{kinds[left]} ({hues[left]:0}°) is too close to {kinds[right]} ({hues[right]:0}°).");
+                    Color color = MinigameThemeColors.SlotBackground(kind);
+                    MinigameThemeColors.ToHsv(color, out float hueDegrees, out float saturation, out _);
+                    Assert.That(hueDegrees <= 12f || hueDegrees >= 350f, Is.False,
+                        $"{kind} idle hue {hueDegrees:0} overlaps the damage-flash red band.");
+                    Assert.That(saturation, Is.GreaterThan(0.22f), $"{kind} is too gray to read as a theme.");
+                    hues.Add(hueDegrees);
                 }
+
+                for (int left = 0; left < hues.Count; left++)
+                {
+                    for (int right = left + 1; right < hues.Count; right++)
+                    {
+                        float separation = Mathf.Abs(Mathf.DeltaAngle(hues[left], hues[right]));
+                        Assert.That(separation, Is.GreaterThan(12f),
+                            $"{kinds[left]} ({hues[left]:0}°) is too close to {kinds[right]} ({hues[right]:0}°).");
+                    }
+                }
+            }
+            finally
+            {
+                MinigameThemeColors.Bind(null);
             }
         }
 
@@ -1166,7 +1186,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(AssetDatabase.FindAssets("t:MinigameDefinition", new[] { MinigameFolder }), Has.Length.EqualTo(11));
             Assert.That(LoadVariants(), Has.Length.EqualTo(30));
             Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(63));
-            Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(24));
+            Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(27));
             Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Multitask/Scenes" }), Has.Length.EqualTo(1));
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath), Is.Not.Null);
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(new[] { MainScenePath }));
@@ -1180,6 +1200,10 @@ namespace Multitask.Tests.EditMode
             Assert.That(spriteLibrary.LaneBackground, Is.Not.Null);
             Assert.That(spriteLibrary.LanePlayer, Is.Not.Null);
             Assert.That(spriteLibrary.LanePlayerHit, Is.Not.Null);
+            CatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<CatalogDefinition>("Assets/Multitask/Data/Catalog.asset");
+            Assert.That(catalog, Is.Not.Null);
+            Assert.That(catalog.PageCount, Is.EqualTo(CatalogDefinition.RequiredPageCount));
+            Assert.That(catalog.GetDescription(1), Does.Contain("{ACTION_KEYS}"));
 
             Scene scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Additive);
             try
@@ -1187,9 +1211,26 @@ namespace Multitask.Tests.EditMode
                 M3GameController controller = scene.GetRootGameObjects().Single(value => value.name == "MultitaskCore").GetComponent<M3GameController>();
                 Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(30));
                 Assert.That(controller.Difficulties.Count, Is.EqualTo(6));
+                Assert.That(controller.Catalog, Is.EqualTo(catalog));
+                Assert.That(controller.ThemePalette, Is.Not.Null);
+                Assert.That(controller.ThemePalette, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<MinigameThemePalette>("Assets/Multitask/Data/MinigameThemePalette.asset")));
                 Assert.That(controller.RandomizedSession, Is.True);
                 Assert.That(controller.UseFixedSeedForTesting, Is.False);
                 Assert.That(controller.GetComponent<GameSettingsService>(), Is.Not.Null);
+                GameAudioService audio = controller.GetComponent<GameAudioService>();
+                Assert.That(audio.AssignedMusicCount, Is.EqualTo(7));
+                Assert.That(audio.AssignedEffectCount, Is.EqualTo(17));
+                Assert.That(audio.TimerWarningClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/timer-warning.wav")));
+                Assert.That(audio.BindFailClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/bind-fail.wav")));
+                Assert.That(audio.StageClearClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/session-clear.mp3")));
+                Assert.That(audio.CatchRewardClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/reward.wav")));
+                Assert.That(audio.ShootLaserClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/shoot.wav")));
             }
             finally
             {
