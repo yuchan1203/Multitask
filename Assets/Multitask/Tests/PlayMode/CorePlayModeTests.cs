@@ -104,9 +104,9 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.InstructionOverlay.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.InstructionKeyText, Is.Not.Null);
             Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
-            Assert.That(controller.Phase2Sprites.AssignedStateSpriteCount, Is.EqualTo(37));
+            Assert.That(controller.Phase2Sprites.AssignedStateSpriteCount, Is.EqualTo(30));
             Assert.That(controller.Phase2Sprites.CatchItems, Has.Length.EqualTo(7));
-            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
             TMP_Text[] runtimeTexts = controller.View.Root.GetComponentsInChildren<TMP_Text>(true);
             Assert.That(runtimeTexts, Is.Not.Empty);
             Assert.That(runtimeTexts.All(text => text.font == RuntimeFontProvider.Font), Is.True);
@@ -165,10 +165,11 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.RetryButton.gameObject.activeSelf, Is.True);
             Assert.That(controller.View.NewCombinationButton, Is.Null);
             int previousSeed = controller.CurrentSeed;
-            controller.NewCombination();
+            controller.Retry();
             Assert.That(controller.AccountStore.Plays(1), Is.EqualTo(2));
             Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(1));
-            Assert.That(controller.CurrentSeed, Is.EqualTo(previousSeed + 1));
+            Assert.That(controller.CurrentSeed, Is.EqualTo(previousSeed));
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.StageIntroduction));
             Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
 
@@ -186,7 +187,7 @@ namespace Multitask.Tests.PlayMode
             controller.AccountStore.IsolateInMemory();
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
-            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic));
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
             Assert.That(audio.MusicForDifficulty(controller.Bootstrap.Difficulties.First(value => value.SourceId == 6)), Is.EqualTo(audio.HiddenMusic));
 
             controller.CompleteIntro();

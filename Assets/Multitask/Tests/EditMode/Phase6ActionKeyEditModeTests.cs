@@ -31,17 +31,41 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void ActionKeyMap_RejectsDigit0WasdEscapeAndDuplicateKeys()
+        public void ActionKeyMap_RemapSpaceToDigit0UpdatesHintStartKeyAndKeycap()
         {
             PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
-            Assert.That(store.TryBindAction(true, Key.Digit0, out _), Is.False);
-            Assert.That(store.TryBindAction(true, Key.Numpad0, out _), Is.False);
+            Assert.That(store.TryBindAction(rightShiftSlot: false, Key.Digit0, out string error), Is.True, error);
+
+            Assert.That(ActionKeyMap.SpaceKey, Is.EqualTo(Key.Digit0));
+            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.RightShift));
+            Assert.That(MinigameControlUtility.StartKey(MinigameControlScheme.SpaceAction), Is.EqualTo(Key.Digit0));
+            Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.SpaceAction), Is.EqualTo(new[] { Key.Digit0 }));
+            Assert.That(MinigameControlUtility.DefaultHint(MinigameControlScheme.SpaceAction), Is.EqualTo("0"));
+            Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.SpaceAction), Is.EqualTo("0"));
+            Assert.That(ActionKeyMap.ActionPairHint(), Does.Contain("0").And.Contain("RIGHT SHIFT"));
+        }
+
+        [Test]
+        public void ActionKeyMap_RejectsWasdArrowsEscapeAndDuplicateKeys()
+        {
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
             Assert.That(store.TryBindAction(true, Key.W, out _), Is.False);
             Assert.That(store.TryBindAction(false, Key.LeftArrow, out _), Is.False);
             Assert.That(store.TryBindAction(true, Key.Escape, out _), Is.False);
             Assert.That(store.TryBindAction(true, Key.Space, out _), Is.False);
             Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.RightShift));
             Assert.That(ActionKeyMap.SpaceKey, Is.EqualTo(Key.Space));
+        }
+
+        [Test]
+        public void ActionKeyMap_AcceptsLettersDigitsAndNumpadOutsideReservedSet()
+        {
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            Assert.That(store.TryBindAction(true, Key.G, out _), Is.True);
+            Assert.That(store.TryBindAction(false, Key.Numpad0, out _), Is.True);
+            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.G));
+            Assert.That(ActionKeyMap.SpaceKey, Is.EqualTo(Key.Numpad0));
+            Assert.That(ActionKeyMap.DisplayName(Key.Numpad0), Is.EqualTo("NUMPAD 0"));
         }
 
         [Test]

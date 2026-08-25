@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using UnityEngine.InputSystem;
 
 namespace Multitask.Progress
@@ -27,8 +28,7 @@ namespace Multitask.Progress
 
             Key right = ParseOrDefault(state.actionRightShift, Key.RightShift);
             Key space = ParseOrDefault(state.actionSpace, Key.Space);
-            if (right == space || !AccountCodeCodec.IsAllowedActionKey(CanonicalName(right)) ||
-                !AccountCodeCodec.IsAllowedActionKey(CanonicalName(space)))
+            if (right == space || !IsAllowedActionKey(right) || !IsAllowedActionKey(space))
             {
                 ResetToDefaults();
                 return;
@@ -41,7 +41,7 @@ namespace Multitask.Progress
         public static bool TryAssign(bool rightShiftSlot, Key key, PlayerAccountState state, out string error)
         {
             error = RejectedFeedback;
-            if (state == null || !AccountCodeCodec.IsAllowedActionKey(CanonicalName(key)))
+            if (state == null || !IsAllowedActionKey(key))
             {
                 return false;
             }
@@ -67,22 +67,65 @@ namespace Multitask.Progress
             return true;
         }
 
+        public static bool IsAllowedActionKey(string keyName)
+        {
+            return !string.IsNullOrWhiteSpace(keyName) &&
+                   Enum.TryParse(keyName.Trim(), ignoreCase: true, out Key key) &&
+                   IsAllowedActionKey(key);
+        }
+
+        public static bool IsAllowedActionKey(Key key)
+        {
+            if (!Enum.IsDefined(typeof(Key), key))
+            {
+                return false;
+            }
+
+            switch (key)
+            {
+                case Key.None:
+                case Key.IMESelected:
+                case Key.W:
+                case Key.A:
+                case Key.S:
+                case Key.D:
+                case Key.UpArrow:
+                case Key.DownArrow:
+                case Key.LeftArrow:
+                case Key.RightArrow:
+                case Key.Escape:
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
         public static string DisplayName(Key key)
         {
-            return key switch
+            switch (key)
             {
-                Key.RightShift => "RIGHT SHIFT",
-                Key.LeftShift => "LEFT SHIFT",
-                Key.LeftCtrl => "LEFT CTRL",
-                Key.RightCtrl => "RIGHT CTRL",
-                Key.Space => "SPACE",
-                Key.Enter => "ENTER",
-                Key.Tab => "TAB",
-                Key.Q => "Q",
-                Key.E => "E",
-                Key.F => "F",
-                _ => key.ToString().ToUpperInvariant()
-            };
+                case Key.Digit0: return "0";
+                case Key.Digit1: return "1";
+                case Key.Digit2: return "2";
+                case Key.Digit3: return "3";
+                case Key.Digit4: return "4";
+                case Key.Digit5: return "5";
+                case Key.Digit6: return "6";
+                case Key.Digit7: return "7";
+                case Key.Digit8: return "8";
+                case Key.Digit9: return "9";
+                case Key.RightShift: return "RIGHT SHIFT";
+                case Key.LeftShift: return "LEFT SHIFT";
+                case Key.LeftCtrl: return "LEFT CTRL";
+                case Key.RightCtrl: return "RIGHT CTRL";
+                case Key.LeftAlt: return "LEFT ALT";
+                case Key.RightAlt: return "RIGHT ALT";
+                case Key.Space: return "SPACE";
+                case Key.Enter: return "ENTER";
+                case Key.Tab: return "TAB";
+                default:
+                    return Humanize(key.ToString());
+            }
         }
 
         public static string CanonicalName(Key key) => key.ToString();
@@ -100,6 +143,28 @@ namespace Multitask.Progress
             }
 
             return key;
+        }
+
+        private static string Humanize(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                return name;
+            }
+
+            var builder = new StringBuilder(name.Length + 8);
+            for (int index = 0; index < name.Length; index++)
+            {
+                char character = name[index];
+                if (index > 0 && (char.IsUpper(character) || char.IsDigit(character)) && !char.IsDigit(name[index - 1]))
+                {
+                    builder.Append(' ');
+                }
+
+                builder.Append(char.ToUpperInvariant(character));
+            }
+
+            return builder.ToString();
         }
     }
 }

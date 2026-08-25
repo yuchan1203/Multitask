@@ -118,23 +118,30 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void AccountCode_Digit0AndDuplicateKeysAreRejected()
+        public void AccountCode_Digit0RoundTripsAndDuplicateKeysAreRejected()
         {
             PlayerAccountState digit = PlayerAccountState.CreateDefault();
             digit.actionRightShift = "Digit0";
-            Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(digit), out _, out AccountCodeError digitError), Is.False);
-            Assert.That(digitError, Is.EqualTo(AccountCodeError.Bindings));
+            Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(digit), out PlayerAccountState restored, out AccountCodeError digitError), Is.True);
+            Assert.That(digitError, Is.EqualTo(AccountCodeError.None));
+            Assert.That(restored.actionRightShift, Is.EqualTo("Digit0"));
 
             PlayerAccountState numpad = PlayerAccountState.CreateDefault();
             numpad.actionSpace = "Numpad0";
-            Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(numpad), out _, out AccountCodeError numpadError), Is.False);
-            Assert.That(numpadError, Is.EqualTo(AccountCodeError.Bindings));
+            Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(numpad), out PlayerAccountState numpadRestored, out AccountCodeError numpadError), Is.True);
+            Assert.That(numpadError, Is.EqualTo(AccountCodeError.None));
+            Assert.That(numpadRestored.actionSpace, Is.EqualTo("Numpad0"));
 
             PlayerAccountState duplicate = PlayerAccountState.CreateDefault();
             duplicate.actionRightShift = "Space";
             duplicate.actionSpace = "Space";
             Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(duplicate), out _, out AccountCodeError duplicateError), Is.False);
             Assert.That(duplicateError, Is.EqualTo(AccountCodeError.Bindings));
+
+            PlayerAccountState reserved = PlayerAccountState.CreateDefault();
+            reserved.actionRightShift = "W";
+            Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(reserved), out _, out AccountCodeError reservedError), Is.False);
+            Assert.That(reservedError, Is.EqualTo(AccountCodeError.Bindings));
         }
 
         [Test]

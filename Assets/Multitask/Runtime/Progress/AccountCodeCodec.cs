@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Multitask.Progress
 {
@@ -22,13 +21,6 @@ namespace Multitask.Progress
     {
         public const string Prefix = "MT6-";
         public const int MaxCodeLength = 1024;
-
-        public static readonly string[] AllowedActionKeys =
-        {
-            "RightShift", "Space", "LeftShift", "LeftCtrl", "RightCtrl", "Enter", "Tab", "Q", "E", "F"
-        };
-
-        private static readonly HashSet<string> AllowedActionKeySet = new(AllowedActionKeys, StringComparer.OrdinalIgnoreCase);
 
         public static string Encode(PlayerAccountState state)
         {
@@ -129,20 +121,7 @@ namespace Multitask.Progress
             return true;
         }
 
-        public static bool IsAllowedActionKey(string keyName)
-        {
-            if (string.IsNullOrWhiteSpace(keyName) || !AllowedActionKeySet.Contains(keyName.Trim()))
-            {
-                return false;
-            }
-
-            if (!Enum.TryParse(keyName.Trim(), ignoreCase: true, out Key key))
-            {
-                return false;
-            }
-
-            return key != Key.Digit0 && key != Key.Numpad0;
-        }
+        public static bool IsAllowedActionKey(string keyName) => ActionKeyMap.IsAllowedActionKey(keyName);
 
         public static string FeedbackFor(AccountCodeError error)
         {

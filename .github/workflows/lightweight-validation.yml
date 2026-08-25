@@ -17,7 +17,3 @@ jobs:
         run: |
           ./Tools/Validation/Invoke-Phase4CombinationEvidence.ps1 `
             -EvidenceDir ValidationArtifacts/ci
-
-      - name: Forbid Digit0 in runtime
-        shell: pwsh
-        run: ./Tools/Validation/Assert-NoDigit0.ps1

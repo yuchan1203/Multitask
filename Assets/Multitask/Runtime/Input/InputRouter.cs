@@ -76,7 +76,8 @@ namespace Multitask.Input
             };
             foreach (Key key in allowedKeys)
             {
-                if (keyboard[key].wasPressedThisFrame)
+                KeyControl control = keyboard[key];
+                if (control != null && control.wasPressedThisFrame)
                 {
                     return true;
                 }
@@ -107,20 +108,20 @@ namespace Multitask.Input
 
         public bool WasKeyPressedThisFrame(Key key)
         {
-            Keyboard keyboard = Keyboard.current;
-            return keyboard != null && keyboard[key].wasPressedThisFrame;
+            KeyControl control = ControlFor(key);
+            return control != null && control.wasPressedThisFrame;
         }
 
         public bool WasKeyReleasedThisFrame(Key key)
         {
-            Keyboard keyboard = Keyboard.current;
-            return keyboard != null && keyboard[key].wasReleasedThisFrame;
+            KeyControl control = ControlFor(key);
+            return control != null && control.wasReleasedThisFrame;
         }
 
         public bool IsKeyHeld(Key key)
         {
-            Keyboard keyboard = Keyboard.current;
-            return keyboard != null && keyboard[key].isPressed;
+            KeyControl control = ControlFor(key);
+            return control != null && control.isPressed;
         }
 
         public bool IsAnyKeyHeld(Key[] keys)
@@ -138,6 +139,12 @@ namespace Multitask.Input
                 }
             }
             return false;
+        }
+
+        private static KeyControl ControlFor(Key key)
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard == null ? null : keyboard[key];
         }
     }
 }

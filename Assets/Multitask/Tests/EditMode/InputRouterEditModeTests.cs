@@ -1,4 +1,5 @@
 using Multitask.Input;
+using Multitask.Progress;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,6 +8,13 @@ namespace Multitask.Tests.EditMode
 {
     public sealed class InputRouterEditModeTests : InputTestFixture
     {
+        [TearDown]
+        public override void TearDown()
+        {
+            ActionKeyMap.ResetToDefaults();
+            base.TearDown();
+        }
+
         [Test]
         public void AllowedGameplayKey_RecognizesRightShiftAndSpaceSeparately()
         {
@@ -26,7 +34,7 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void AllowedGameplayKey_RejectsForbiddenKeyboardInputs()
+        public void AllowedGameplayKey_IgnoresUnboundKeysUntilRemapped()
         {
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             var root = new GameObject("InputRouterTest");
@@ -37,6 +45,12 @@ namespace Multitask.Tests.EditMode
             Release(keyboard.digit0Key);
             Press(keyboard.leftShiftKey);
             Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.False);
+            Release(keyboard.leftShiftKey);
+
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            Assert.That(store.TryBindAction(rightShiftSlot: false, Key.Digit0, out _), Is.True);
+            Press(keyboard.digit0Key);
+            Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.True);
 
             Object.DestroyImmediate(root);
         }
