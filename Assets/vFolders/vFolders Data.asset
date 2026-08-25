@@ -42,7 +42,7 @@ MonoBehaviour:
       colorIndex: 3
       isIconRecursive: 0
       isColorRecursive: 0
-    - iconNameOrGuid: 
+    - iconNameOrGuid: RawImage Icon
       colorIndex: 6
       isIconRecursive: 0
       isColorRecursive: 0
