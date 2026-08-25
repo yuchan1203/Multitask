@@ -19,6 +19,12 @@ namespace Multitask.Core
             new(2560, 1440)
         };
 
+        /// <summary>
+        /// 브라우저에서 <see cref="Screen.SetResolution"/>은 게임 캔버스 엘리먼트 크기를 바꿔 페이지 레이아웃과 충돌한다.
+        /// 웹에서는 창/전체 화면과 해상도를 게임이 다루지 않고 브라우저에 맡긴다.
+        /// </summary>
+        public static bool ScreenControlsSupported => Application.platform != RuntimePlatform.WebGLPlayer;
+
         public float EffectsVolume { get; private set; } = 0.65f;
         public bool EffectsEnabled { get; private set; } = true;
         public bool HighContrast { get; private set; }
@@ -112,12 +118,14 @@ namespace Multitask.Core
         private void Apply()
         {
             AudioListener.volume = EffectsEnabled ? EffectsVolume : 0f;
-            if (!Application.isBatchMode)
+            if (Application.isBatchMode || !ScreenControlsSupported)
             {
-                Vector2Int resolution = SupportedResolutions[ResolutionIndex];
-                Screen.SetResolution(resolution.x, resolution.y,
-                    Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+                return;
             }
+
+            Vector2Int resolution = SupportedResolutions[ResolutionIndex];
+            Screen.SetResolution(resolution.x, resolution.y,
+                Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
         }
 
         private static int ClosestResolutionIndex(int width, int height)

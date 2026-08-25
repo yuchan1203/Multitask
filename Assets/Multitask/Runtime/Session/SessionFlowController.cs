@@ -224,7 +224,7 @@ namespace Multitask.UI
                 RecordClear(completedDifficulty);
             }
             view.ResultTitle.text = success ? "성공!" : "다시 도전!";
-            view.ResultTitle.color = success ? M3UiFactory.Lime : M3UiFactory.Magenta;
+            view.ResultTitle.color = success ? M3UiFactory.ResultSuccessInk : M3UiFactory.Magenta;
             view.ResultSummary.text = success
                 ? $"{completedDifficulty.DisplayName} 완료 | 남은 HP {Mathf.CeilToInt(bootstrap.Session.Health)}"
                 : "한 가지씩 보지 말고 화면 전체의 리듬을 읽어 보세요";

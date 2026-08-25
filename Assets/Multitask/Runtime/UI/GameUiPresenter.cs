@@ -116,10 +116,7 @@ namespace Multitask.UI
         public void RefreshSettingsUi()
         {
             if (view.SettingsSummary == null || settingsService == null) return;
-            view.SettingsSummary.text =
-                $"효과음 {Mathf.RoundToInt(settingsService.EffectsVolume * 100f)}% | {(settingsService.EffectsEnabled ? "켜짐" : "꺼짐")}\n" +
-                $"고대비 보조 {(settingsService.HighContrast ? "켜짐" : "꺼짐")}\n" +
-                $"화면 {(settingsService.Fullscreen ? "전체 화면" : "창 모드")} | {settingsService.ResolutionLabel}";
+            view.SettingsSummary.text = $"효과음 {Mathf.RoundToInt(settingsService.EffectsVolume * 100f)}%";
 
             if (accountStore != null)
             {

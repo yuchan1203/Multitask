@@ -1,3 +1,4 @@
+using Multitask.Core;
 using Multitask.Progress;
 using Nobi.UiRoundedCorners;
 using TMPro;
@@ -72,6 +73,7 @@ namespace Multitask.UI
         internal static readonly Color PanelLight = Hex(0x202B49FF);
         internal static readonly Color ButtonSecondary = Hex(0x3A4D78FF);
         internal static readonly Color SlotTitle = Color.black;
+        internal static readonly Color ResultSuccessInk = Color.black;
         internal static readonly Color MenuInk = Hex(0x16324CFF);
         internal static readonly Color MenuTitle = Hex(0x0A5C8CFF);
         internal static readonly Color Cyan = Hex(0x58E1FFFF);
@@ -86,6 +88,20 @@ namespace Multitask.UI
         private const float CompactCornerRadius = 14f;
         private const string MenuZigzagResource = "UI/menu-zigzag-stripes";
         private static readonly Color ButtonBorder = Hex(0x1A4E78FF);
+        private static readonly Color CardFill = Hex(0xF2FAFFF2);
+
+        private const float SettingsCardLeft = 0.13f;
+        private const float SettingsCardRight = 0.87f;
+        private const float SettingsCardTop = 0.88f;
+        private const float SettingsCardPadding = 0.025f;
+        private const float SettingsSectionHeight = 0.032f;
+        private const float SettingsRowHeight = 0.052f;
+        private const float SettingsCodeHeight = 0.105f;
+        private const float SettingsFeedbackHeight = 0.036f;
+        private const float SettingsLabelGap = 0.008f;
+        private const float SettingsRowGap = 0.010f;
+        private const float SettingsSectionGap = 0.020f;
+
         private static Texture menuZigzagTexture;
         private static Sprite uiWhiteSprite;
 
@@ -225,7 +241,7 @@ namespace Multitask.UI
 
             view.ResultScreen = CreateScreen("ResultScreen", canvas, menuBackdrop: true);
             view.ResultTitle = CreateText("ResultTitle", view.ResultScreen.transform, "성공!", 82, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.58f), new Vector2(0.8f, 0.78f), Lime);
+                new Vector2(0.2f, 0.58f), new Vector2(0.8f, 0.78f), ResultSuccessInk);
             view.ResultSummary = CreateText("ResultSummary", view.ResultScreen.transform, "멀티태스킹 완료", 27, FontStyle.Normal, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.45f), new Vector2(0.8f, 0.58f), MenuInk);
             view.RetryButton = CreateButton("Retry", view.ResultScreen.transform, "다시 도전", 30,
@@ -253,45 +269,108 @@ namespace Multitask.UI
             CreateText("CatalogBadge", view.CatalogScreen.transform, $"{implementedFamilyCount} / 11 IMPLEMENTED", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.38f, 0.08f), new Vector2(0.62f, 0.15f), MenuTitle);
 
-            view.SettingsScreen = CreateScreen("SettingsScreen", canvas, menuBackdrop: true);
-            CreateText("SettingsTitle", view.SettingsScreen.transform, "설정", 44, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.3f, 0.91f), new Vector2(0.7f, 0.98f), MenuInk);
-            view.SettingsBackButton = CreateButton("SettingsBack", view.SettingsScreen.transform, "메인 메뉴", 20,
-                new Vector2(0.03f, 0.90f), new Vector2(0.17f, 0.97f), ButtonSecondary);
-            view.SettingsSummary = CreateText("SettingsSummary", view.SettingsScreen.transform, "효과음 100%", 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.22f, 0.84f), new Vector2(0.78f, 0.90f), MenuTitle);
-            view.VolumeDownButton = CreateButton("VolumeDown", view.SettingsScreen.transform, "효과음 -", 22,
-                new Vector2(0.27f, 0.77f), new Vector2(0.47f, 0.83f), ButtonSecondary);
-            view.VolumeUpButton = CreateButton("VolumeUp", view.SettingsScreen.transform, "효과음 +", 22,
-                new Vector2(0.53f, 0.77f), new Vector2(0.73f, 0.83f), ButtonSecondary);
-            view.EffectsToggleButton = CreateButton("EffectsToggle", view.SettingsScreen.transform, "효과음 켜기/끄기", 22,
-                new Vector2(0.34f, 0.71f), new Vector2(0.66f, 0.76f), Magenta);
-            view.ContrastToggleButton = CreateButton("ContrastToggle", view.SettingsScreen.transform, "고대비 모드", 22,
-                new Vector2(0.34f, 0.65f), new Vector2(0.66f, 0.70f), Orange);
-            view.FullscreenToggleButton = CreateButton("FullscreenToggle", view.SettingsScreen.transform, "창 / 전체 화면", 20,
-                new Vector2(0.27f, 0.59f), new Vector2(0.48f, 0.64f), ButtonSecondary);
-            view.ResolutionButton = CreateButton("Resolution", view.SettingsScreen.transform, "해상도 변경", 20,
-                new Vector2(0.52f, 0.59f), new Vector2(0.73f, 0.64f), ButtonSecondary);
-            view.ActionRightShiftButton = CreateButton("ActionRightShift", view.SettingsScreen.transform, "동작 A | RIGHT SHIFT", 18,
-                new Vector2(0.14f, 0.52f), new Vector2(0.48f, 0.58f), Cyan);
-            view.ActionSpaceButton = CreateButton("ActionSpace", view.SettingsScreen.transform, "동작 B | SPACE", 18,
-                new Vector2(0.52f, 0.52f), new Vector2(0.86f, 0.58f), Cyan);
-            CreateText("AccountCodeLabel", view.SettingsScreen.transform, "계정 코드", 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.24f, 0.47f), new Vector2(0.76f, 0.51f), MenuInk);
-            view.AccountCodeInput = CreateAccountCodeField("AccountCodeInput", view.SettingsScreen.transform,
-                new Vector2(0.12f, 0.28f), new Vector2(0.88f, 0.47f));
-            view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", view.SettingsScreen.transform, "복사", 20,
-                new Vector2(0.14f, 0.20f), new Vector2(0.34f, 0.27f), Cyan);
-            view.AccountCodePasteButton = CreateButton("AccountCodePaste", view.SettingsScreen.transform, "붙여넣기", 20,
-                new Vector2(0.38f, 0.20f), new Vector2(0.62f, 0.27f), ButtonSecondary);
-            view.AccountCodeApplyButton = CreateButton("AccountCodeApply", view.SettingsScreen.transform, "적용", 20,
-                new Vector2(0.66f, 0.20f), new Vector2(0.86f, 0.27f), Lime);
-            view.AccountCodeFeedback = CreateText("AccountCodeFeedback", view.SettingsScreen.transform, string.Empty, 18, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.12f, 0.13f), new Vector2(0.88f, 0.19f), Orange);
-            CreateText("SettingsHelp", view.SettingsScreen.transform, "설정은 자동 저장됩니다 | ESC로 돌아가기", 16, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.18f, 0.02f), new Vector2(0.82f, 0.07f), MenuInk);
-            view.SettingsScreen.SetActive(false);
+            BuildSettingsScreen(view, canvas);
             return view;
+        }
+
+        private static void BuildSettingsScreen(M3UiView view, Transform canvas)
+        {
+            view.SettingsScreen = CreateScreen("SettingsScreen", canvas, menuBackdrop: true);
+            Transform screen = view.SettingsScreen.transform;
+
+            CreateText("SettingsTitle", screen, "설정", 44, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.3f, 0.91f), new Vector2(0.7f, 0.98f), MenuInk);
+            view.SettingsBackButton = CreateButton("SettingsBack", screen, "메인 메뉴", 20,
+                new Vector2(0.03f, 0.90f), new Vector2(0.17f, 0.97f), ButtonSecondary);
+
+            RowStack rows = new(SettingsCardTop - SettingsCardPadding);
+
+            CreateSectionLabel("SectionSound", screen, "소리", rows.Take(SettingsSectionHeight, SettingsLabelGap));
+
+            UiRow volumeRow = rows.Take(SettingsRowHeight, SettingsRowGap);
+            view.VolumeDownButton = CreateButton("VolumeDown", screen, "효과음 -", 22,
+                volumeRow.Min(0.19f), volumeRow.Max(0.35f), ButtonSecondary);
+            view.SettingsSummary = CreateText("SettingsSummary", screen, "효과음 100%", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
+                volumeRow.Min(0.37f), volumeRow.Max(0.63f), MenuTitle);
+            view.VolumeUpButton = CreateButton("VolumeUp", screen, "효과음 +", 22,
+                volumeRow.Min(0.65f), volumeRow.Max(0.81f), ButtonSecondary);
+
+            UiRow effectsRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
+            view.EffectsToggleButton = CreateButton("EffectsToggle", screen, "효과음 켜기/끄기", 22,
+                effectsRow.Min(0.19f), effectsRow.Max(0.81f), ButtonSecondary);
+
+            CreateSectionLabel("SectionScreen", screen, "화면", rows.Take(SettingsSectionHeight, SettingsLabelGap));
+
+            bool screenControls = GameSettingsService.ScreenControlsSupported;
+
+            UiRow contrastRow = rows.Take(SettingsRowHeight, screenControls ? SettingsRowGap : SettingsSectionGap);
+            view.ContrastToggleButton = CreateButton("ContrastToggle", screen, "고대비 모드", 22,
+                contrastRow.Min(0.19f), contrastRow.Max(0.81f), ButtonSecondary);
+
+            // 감춘 행은 자리를 소비하지 않는다. 버튼 자체는 만들어 두어 뷰 참조와 이벤트 연결이 끊기지 않게 한다.
+            UiRow displayRow = screenControls ? rows.Take(SettingsRowHeight, SettingsSectionGap) : contrastRow;
+            view.FullscreenToggleButton = CreateButton("FullscreenToggle", screen, "창 / 전체 화면", 20,
+                displayRow.Min(0.19f), displayRow.Max(0.48f), ButtonSecondary);
+            view.ResolutionButton = CreateButton("Resolution", screen, "해상도 변경", 20,
+                displayRow.Min(0.52f), displayRow.Max(0.81f), ButtonSecondary);
+            view.FullscreenToggleButton.gameObject.SetActive(screenControls);
+            view.ResolutionButton.gameObject.SetActive(screenControls);
+
+            CreateSectionLabel("SectionControl", screen, "조작", rows.Take(SettingsSectionHeight, SettingsLabelGap));
+
+            UiRow actionRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
+            view.ActionRightShiftButton = CreateButton("ActionRightShift", screen, "동작 A | RIGHT SHIFT", 18,
+                actionRow.Min(0.19f), actionRow.Max(0.48f), ButtonSecondary);
+            view.ActionSpaceButton = CreateButton("ActionSpace", screen, "동작 B | SPACE", 18,
+                actionRow.Min(0.52f), actionRow.Max(0.81f), ButtonSecondary);
+
+            CreateSectionLabel("SectionAccount", screen, "계정 코드", rows.Take(SettingsSectionHeight, SettingsLabelGap));
+
+            UiRow codeRow = rows.Take(SettingsCodeHeight, SettingsRowGap);
+            view.AccountCodeInput = CreateAccountCodeField("AccountCodeInput", screen,
+                codeRow.Min(0.19f), codeRow.Max(0.81f));
+
+            UiRow codeButtonRow = rows.Take(SettingsRowHeight, SettingsLabelGap);
+            view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", screen, "복사", 20,
+                codeButtonRow.Min(0.19f), codeButtonRow.Max(0.37f), ButtonSecondary);
+            view.AccountCodePasteButton = CreateButton("AccountCodePaste", screen, "붙여넣기", 20,
+                codeButtonRow.Min(0.41f), codeButtonRow.Max(0.59f), ButtonSecondary);
+            view.AccountCodeApplyButton = CreateButton("AccountCodeApply", screen, "적용", 20,
+                codeButtonRow.Min(0.63f), codeButtonRow.Max(0.81f), Cyan);
+
+            UiRow feedbackRow = rows.Take(SettingsFeedbackHeight, 0f);
+            view.AccountCodeFeedback = CreateText("AccountCodeFeedback", screen, string.Empty, 18, FontStyle.Normal, TextAnchor.MiddleCenter,
+                feedbackRow.Min(0.17f), feedbackRow.Max(0.83f), MenuInk);
+
+            CreateText("SettingsHelp", screen, "설정은 자동 저장됩니다 | ESC로 돌아가기", 16, FontStyle.Normal, TextAnchor.MiddleCenter,
+                new Vector2(0.18f, 0.02f), new Vector2(0.82f, 0.07f), MenuInk);
+
+            RectTransform card = CreateCard("SettingsCard", screen,
+                new Vector2(SettingsCardLeft, rows.Bottom - SettingsCardPadding),
+                new Vector2(SettingsCardRight, SettingsCardTop));
+            card.SetSiblingIndex(1);
+
+            view.SettingsScreen.SetActive(false);
+        }
+
+        private static void CreateSectionLabel(string name, Transform parent, string label, UiRow row)
+        {
+            CreateText(name, parent, label, 20, FontStyle.Bold, TextAnchor.MiddleLeft,
+                row.Min(0.17f), row.Max(0.83f), MenuTitle);
+        }
+
+        private static RectTransform CreateCard(string name, Transform parent, Vector2 minimum, Vector2 maximum)
+        {
+            GameObject root = CreatePanel(name, parent, minimum, maximum, ButtonBorder, CardCornerRadius);
+            RectTransform fillRect = CreateRect("Fill", root.transform, Vector2.zero, Vector2.one);
+            fillRect.offsetMin = new Vector2(ButtonBorderPixels, ButtonBorderPixels);
+            fillRect.offsetMax = new Vector2(-ButtonBorderPixels, -ButtonBorderPixels);
+            Image fill = fillRect.gameObject.AddComponent<Image>();
+            fill.sprite = GetUiWhiteSprite();
+            fill.color = CardFill;
+            fill.raycastTarget = false;
+            AddRoundedCorners(fill, Mathf.Max(8f, CardCornerRadius - ButtonBorderPixels * 1.4f));
+            return root.GetComponent<RectTransform>();
         }
 
         public static Image CreateRuntimeImage(string name, Transform parent, Vector2 size, Color color)
@@ -544,6 +623,47 @@ namespace Multitask.UI
         private static Color Hex(uint rgba)
         {
             return new Color32((byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba);
+        }
+
+        private readonly struct UiRow
+        {
+            private readonly float bottom;
+            private readonly float top;
+
+            public UiRow(float bottom, float top)
+            {
+                this.bottom = bottom;
+                this.top = top;
+            }
+
+            public Vector2 Min(float x) => new(x, bottom);
+
+            public Vector2 Max(float x) => new(x, top);
+        }
+
+        /// <summary>
+        /// 설정 화면의 행을 위에서 아래로 쌓는다. 건너뛴 행은 세로 자리를 소비하지 않으므로
+        /// 플랫폼에 따라 감춘 행이 빈칸으로 남지 않는다.
+        /// </summary>
+        private sealed class RowStack
+        {
+            private float cursor;
+
+            public RowStack(float top)
+            {
+                cursor = top;
+                Bottom = top;
+            }
+
+            public float Bottom { get; private set; }
+
+            public UiRow Take(float height, float gapAfter)
+            {
+                float rowTop = cursor;
+                Bottom = rowTop - height;
+                cursor = Bottom - gapAfter;
+                return new UiRow(Bottom, rowTop);
+            }
         }
     }
 }
