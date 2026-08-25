@@ -8,6 +8,7 @@ using Multitask.Events;
 using Multitask.Gameplay;
 using Multitask.Input;
 using Multitask.Minigames;
+using Multitask.Progress;
 using Multitask.Pooling;
 using Multitask.UI;
 using NUnit.Framework;
@@ -21,6 +22,12 @@ namespace Multitask.Tests.EditMode
     {
         private const string VariantFolder = "Assets/Multitask/Data/Variants";
         private readonly List<UnityEngine.Object> cleanup = new();
+
+        [SetUp]
+        public void ResetActionKeys()
+        {
+            ActionKeyMap.ResetToDefaults();
+        }
 
         [TearDown]
         public void TearDown()
@@ -69,17 +76,17 @@ namespace Multitask.Tests.EditMode
                         Assert.That(keycap, Does.Contain("W").And.Contain("S"));
                         break;
                     case MinigameControlScheme.WasdTwoAxis:
-                        Assert.That(startKey, Is.EqualTo(Key.A));
+                        Assert.That(startKey, Is.EqualTo(Key.W));
                         Assert.That(keycap, Does.Contain("W").And.Contain("A").And.Contain("S").And.Contain("D"));
                         break;
                     case MinigameControlScheme.RightShiftAction:
-                        Assert.That(startKey, Is.EqualTo(Key.RightShift));
-                        Assert.That(keycap, Does.Contain("SHIFT"));
-                        Assert.That(keycap.ToUpperInvariant(), Does.Not.Contain("SPACE"));
+                        Assert.That(startKey, Is.EqualTo(ActionKeyMap.RightShiftKey));
+                        Assert.That(keycap, Is.EqualTo(ActionKeyMap.DisplayName(ActionKeyMap.RightShiftKey)));
+                        Assert.That(keycap.ToUpperInvariant(), Does.Not.Contain(ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)));
                         break;
                     case MinigameControlScheme.SpaceAction:
-                        Assert.That(startKey, Is.EqualTo(Key.Space));
-                        Assert.That(keycap.ToUpperInvariant(), Does.Contain("SPACE"));
+                        Assert.That(startKey, Is.EqualTo(ActionKeyMap.SpaceKey));
+                        Assert.That(keycap, Is.EqualTo(ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)));
                         break;
                     default:
                         Assert.Fail($"Unexpected scheme on {definition.name}");
@@ -87,13 +94,14 @@ namespace Multitask.Tests.EditMode
                 }
 
                 Assert.That(definition.ControlHint, Is.Not.Null.And.Not.Empty, definition.name);
+                string resolvedHint = MinigameControlUtility.ResolvedControlHint(definition);
                 if (definition.ControlScheme == MinigameControlScheme.SpaceAction)
                 {
-                    Assert.That(definition.ControlHint.ToUpperInvariant(), Does.Contain("SPACE"), definition.name);
+                    Assert.That(resolvedHint.ToUpperInvariant(), Does.Contain(ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)), definition.name);
                 }
                 else
                 {
-                    Assert.That(definition.ControlHint.ToUpperInvariant(), Does.Not.Contain("SPACE"), definition.name);
+                    Assert.That(resolvedHint.ToUpperInvariant(), Does.Not.Contain(ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)), definition.name);
                 }
             }
         }

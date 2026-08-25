@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Multitask.Progress
 {
@@ -20,22 +21,26 @@ namespace Multitask.Progress
                 prefsKey = string.IsNullOrWhiteSpace(key) ? PlayerPrefsKey : key
             };
             store.State = Parse(PlayerPrefs.GetString(store.prefsKey, string.Empty));
+            ActionKeyMap.Apply(store.State);
             return store;
         }
 
         public static PlayerAccountStore CreateIsolated()
         {
-            return new PlayerAccountStore
+            var store = new PlayerAccountStore
             {
                 persistToPlayerPrefs = false,
                 State = PlayerAccountState.CreateDefault()
             };
+            ActionKeyMap.Apply(store.State);
+            return store;
         }
 
         public void IsolateInMemory()
         {
             persistToPlayerPrefs = false;
             State = PlayerAccountState.CreateDefault();
+            ActionKeyMap.Apply(State);
         }
 
         public static PlayerAccountState Parse(string json)
@@ -110,7 +115,19 @@ namespace Multitask.Progress
         {
             State = state ?? PlayerAccountState.CreateDefault();
             State.EnsureDifficultySlots();
+            ActionKeyMap.Apply(State);
             Save();
+        }
+
+        public bool TryBindAction(bool rightShiftSlot, Key key, out string error)
+        {
+            if (!ActionKeyMap.TryAssign(rightShiftSlot, key, State, out error))
+            {
+                return false;
+            }
+
+            Save();
+            return true;
         }
 
         public void Save()

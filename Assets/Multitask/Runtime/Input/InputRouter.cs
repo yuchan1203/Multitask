@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using Multitask.Progress;
 
 namespace Multitask.Input
 {
@@ -70,7 +72,7 @@ namespace Multitask.Input
             {
                 Key.W, Key.A, Key.S, Key.D,
                 Key.UpArrow, Key.LeftArrow, Key.DownArrow, Key.RightArrow,
-                Key.RightShift, Key.Space
+                ActionKeyMap.RightShiftKey, ActionKeyMap.SpaceKey
             };
             foreach (Key key in allowedKeys)
             {
@@ -79,6 +81,27 @@ namespace Multitask.Input
                     return true;
                 }
             }
+            return false;
+        }
+
+        public bool TryGetPressedKeyThisFrame(out Key key)
+        {
+            key = Key.None;
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return false;
+            }
+
+            foreach (KeyControl control in keyboard.allKeys)
+            {
+                if (control != null && control.wasPressedThisFrame)
+                {
+                    key = control.keyCode;
+                    return key != Key.None;
+                }
+            }
+
             return false;
         }
 

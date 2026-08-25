@@ -6,6 +6,12 @@ namespace Multitask.Tests.EditMode
 {
     public sealed class Phase6AccountCodeEditModeTests
     {
+        [TearDown]
+        public void TearDown()
+        {
+            ActionKeyMap.ResetToDefaults();
+        }
+
         [Test]
         public void AccountCode_DefaultStateRoundTrips()
         {

@@ -1,4 +1,5 @@
 using System;
+using Multitask.Progress;
 using UnityEngine.InputSystem;
 
 namespace Multitask.Data
@@ -81,8 +82,8 @@ namespace Multitask.Data
                 MinigameControlScheme.WasdHorizontal => "A / D",
                 MinigameControlScheme.WasdVertical => "W / S",
                 MinigameControlScheme.WasdTwoAxis => "W A S D",
-                MinigameControlScheme.RightShiftAction => "RIGHT SHIFT",
-                MinigameControlScheme.SpaceAction => "SPACE",
+                MinigameControlScheme.RightShiftAction => ActionKeyMap.DisplayName(ActionKeyMap.RightShiftKey),
+                MinigameControlScheme.SpaceAction => ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey),
                 _ => "-"
             };
         }
@@ -104,10 +105,58 @@ namespace Multitask.Data
                 MinigameControlScheme.WasdHorizontal => new[] { Key.A, Key.D },
                 MinigameControlScheme.WasdVertical => new[] { Key.W, Key.S },
                 MinigameControlScheme.WasdTwoAxis => new[] { Key.W, Key.A, Key.S, Key.D },
-                MinigameControlScheme.RightShiftAction => new[] { Key.RightShift },
-                MinigameControlScheme.SpaceAction => new[] { Key.Space },
+                MinigameControlScheme.RightShiftAction => new[] { ActionKeyMap.RightShiftKey },
+                MinigameControlScheme.SpaceAction => new[] { ActionKeyMap.SpaceKey },
                 _ => Array.Empty<Key>()
             };
+        }
+
+        public static string ResolvedControlHint(MinigameDefinition definition)
+        {
+            if (definition == null)
+            {
+                return "-";
+            }
+
+            string hint = definition.ControlHint;
+            if (definition.ControlScheme is not (MinigameControlScheme.RightShiftAction or MinigameControlScheme.SpaceAction))
+            {
+                return hint;
+            }
+
+            string display = DefaultHint(definition.ControlScheme);
+            return ReplaceActionKeyTokens(hint, display);
+        }
+
+        private static string ReplaceActionKeyTokens(string hint, string display)
+        {
+            if (string.IsNullOrEmpty(hint))
+            {
+                return display;
+            }
+
+            string replaced = ReplaceIgnoreCase(hint, "RIGHT SHIFT", display);
+            replaced = ReplaceIgnoreCase(replaced, "오른쪽 SHIFT", display);
+            replaced = ReplaceIgnoreCase(replaced, "SPACE", display);
+            return replaced;
+        }
+
+        private static string ReplaceIgnoreCase(string value, string token, string replacement)
+        {
+            int index = 0;
+            while (index <= value.Length - token.Length)
+            {
+                int found = value.IndexOf(token, index, StringComparison.OrdinalIgnoreCase);
+                if (found < 0)
+                {
+                    break;
+                }
+
+                value = value.Substring(0, found) + replacement + value.Substring(found + token.Length);
+                index = found + replacement.Length;
+            }
+
+            return value;
         }
     }
 }

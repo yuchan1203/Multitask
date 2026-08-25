@@ -32,6 +32,7 @@ Assets/Multitask/
 - 세션·스테이지 진행: `Runtime/Session/SessionFlowController.cs`
 - 난이도 플레이/클리어 저장: `Runtime/Progress/PlayerAccountStore.cs`
 - 계정 코드 인코딩: `Runtime/Progress/AccountCodeCodec.cs`
+- 동작 키 리맵: `Runtime/Progress/ActionKeyMap.cs`
 - 개별 게임 규칙: `Runtime/Gameplay`
 - 세션 시간·체력·진행: `Runtime/Session`
 - 입력 매핑: `Runtime/Input`

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Multitask.Bootstrap;
 using Multitask.Core;
 using Multitask.Data;
+using Multitask.Progress;
 using Multitask.Session;
 using TMPro;
 using UnityEngine;
@@ -170,8 +171,8 @@ namespace Multitask.UI
         {
             return scheme switch
             {
-                MinigameControlScheme.RightShiftAction => "R SHIFT",
-                MinigameControlScheme.SpaceAction => "SPACE",
+                MinigameControlScheme.RightShiftAction => ActionKeyMap.DisplayName(ActionKeyMap.RightShiftKey),
+                MinigameControlScheme.SpaceAction => ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey),
                 MinigameControlScheme.WasdHorizontal => "A     D",
                 MinigameControlScheme.WasdVertical => "W     S",
                 MinigameControlScheme.WasdTwoAxis => "W A S D",
@@ -184,7 +185,7 @@ namespace Multitask.UI
 
         private static string ControlHintFor(MinigameDefinition definition)
         {
-            return definition == null ? "-" : definition.ControlHint;
+            return definition == null ? "-" : MinigameControlUtility.ResolvedControlHint(definition);
         }
     }
 }

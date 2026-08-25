@@ -3,6 +3,7 @@ using System.Linq;
 using Multitask.Audio;
 using Multitask.Data;
 using Multitask.Minigames;
+using Multitask.Progress;
 using Multitask.UI;
 using TMPro;
 using UnityEngine;
@@ -348,8 +349,8 @@ namespace Multitask.Gameplay
         {
             return scheme switch
             {
-                MinigameControlScheme.RightShiftAction => Key.RightShift,
-                MinigameControlScheme.SpaceAction => Key.Space,
+                MinigameControlScheme.RightShiftAction => ActionKeyMap.RightShiftKey,
+                MinigameControlScheme.SpaceAction => ActionKeyMap.SpaceKey,
                 _ => Key.None
             };
         }

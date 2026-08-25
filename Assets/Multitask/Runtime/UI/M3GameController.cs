@@ -11,6 +11,7 @@ using Multitask.Minigames;
 using Multitask.Progress;
 using Multitask.Session;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Multitask.UI
@@ -59,6 +60,7 @@ namespace Multitask.UI
         private PlayerAccountStore accountStore;
         private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
         private int currentSeed;
+        private int actionBindSlot;
 
         public M3UiView View { get; private set; }
         public MultitaskBootstrap Bootstrap => bootstrap;
@@ -143,6 +145,12 @@ namespace Multitask.UI
 
         private void Update()
         {
+            if (PollActionKeyCapture())
+            {
+                hudPresenter.UpdateHud();
+                return;
+            }
+
             sessionFlow.HandleKeyboardShortcuts(CompleteIntro, BackFromDifficulty, CloseCatalog, CloseSettings);
             sessionFlow.UpdateStageFlow();
             hudPresenter.UpdateHud();
@@ -219,6 +227,7 @@ namespace Multitask.UI
             if (bootstrap.AppFlow.CurrentState != AppFlowState.MainMenu || View.SettingsScreen == null) return;
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Settings);
             uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshActionKeyLabels();
             uiPresenter.SetAccountCodeFeedback(string.Empty);
             uiPresenter.ShowOnly(View.SettingsScreen);
         }
@@ -226,6 +235,7 @@ namespace Multitask.UI
         public void CloseSettings()
         {
             if (bootstrap.AppFlow.CurrentState != AppFlowState.Settings) return;
+            CancelActionKeyCapture();
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
             uiPresenter.ShowOnly(View.MainMenuScreen);
         }
@@ -322,9 +332,15 @@ namespace Multitask.UI
             settingsService.ApplyFrom(imported);
             uiPresenter.CaptureAndApplyVisualSettings();
             uiPresenter.SetDifficultyLabels(difficultyDefinitions);
+            RebuildModules();
             uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshActionKeyLabels();
             uiPresenter.SetAccountCodeFeedback(AccountCodeCodec.FeedbackFor(AccountCodeError.None));
         }
+
+        public void BeginBindRightShiftAction() => BeginActionKeyCapture(rightShiftSlot: true);
+
+        public void BeginBindSpaceAction() => BeginActionKeyCapture(rightShiftSlot: false);
 
         public void SelectDifficulty(int index)
         {
@@ -388,6 +404,7 @@ namespace Multitask.UI
         {
             accountStore?.IsolateInMemory();
             uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
+            uiPresenter?.RefreshActionKeyLabels();
             useFixedSeedForTesting = useFixedSeed;
             initialSeed = seed;
             currentSeed = seed;
@@ -521,6 +538,65 @@ namespace Multitask.UI
         private bool IsDifficultyUnlocked(int sourceId)
         {
             return accountStore != null ? accountStore.IsUnlocked(sourceId) : sourceId <= 1;
+        }
+
+        private void BeginActionKeyCapture(bool rightShiftSlot)
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Settings)
+            {
+                return;
+            }
+
+            View.AccountCodeInput?.DeactivateInputField();
+            actionBindSlot = rightShiftSlot ? 1 : 2;
+            uiPresenter.RefreshActionKeyLabels(waitingRightShift: rightShiftSlot, waitingSpace: !rightShiftSlot);
+            uiPresenter.SetAccountCodeFeedback(ActionKeyMap.WaitingFeedback);
+        }
+
+        private void CancelActionKeyCapture()
+        {
+            if (actionBindSlot == 0)
+            {
+                return;
+            }
+
+            actionBindSlot = 0;
+            uiPresenter.RefreshActionKeyLabels();
+        }
+
+        private bool PollActionKeyCapture()
+        {
+            if (actionBindSlot == 0 || bootstrap.AppFlow.CurrentState != AppFlowState.Settings)
+            {
+                return false;
+            }
+
+            if (bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+            {
+                CancelActionKeyCapture();
+                uiPresenter.SetAccountCodeFeedback(string.Empty);
+                return true;
+            }
+
+            if (!bootstrap.Input.TryGetPressedKeyThisFrame(out Key key))
+            {
+                return true;
+            }
+
+            bool rightShiftSlot = actionBindSlot == 1;
+            if (accountStore.TryBindAction(rightShiftSlot, key, out string error))
+            {
+                actionBindSlot = 0;
+                RebuildModules();
+                uiPresenter.RefreshSettingsUi();
+                uiPresenter.RefreshActionKeyLabels();
+                uiPresenter.SetAccountCodeFeedback("동작 키를 저장했습니다");
+                return true;
+            }
+
+            uiPresenter.RefreshActionKeyLabels(waitingRightShift: rightShiftSlot, waitingSpace: !rightShiftSlot);
+            uiPresenter.SetAccountCodeFeedback(error);
+            return true;
         }
 
         private void SelectAccountCodeText()
