@@ -25,3 +25,13 @@
 최소 hue 간격: Shoot–Catch 14.9°.
 
 캡처 네 칸은 Jump idle, Balance idle, Jump 위 피격 오버레이(알파 0.36), 피격 원색이다. idle 두 칸은 빨강과 겹치지 않는다.
+
+## 8.3 Release WebGL과 캔버스
+
+- Release 빌드: `Succeeded`, 오류 0. 산출 `ValidationArtifacts/Phase8/web` (Git 제외)
+- 제품 버전: `1.0.0`. 캔버스 속성 1280 × 720. 템플릿 16:9 contain, 레터박스 `#111`
+- Playwright: 뷰포트 1280 × 800. 캔버스 CSS 적용 전후 1280 × 720. `passed: true`
+- 설정에 `창/전체 화면`·`해상도 변경` 없음. 한글 TMP 보임. page error 0
+- 캡처: `phase8-3-web-loaded.png`, `phase8-3-web-settings.png`
+- 리포트: `phase8-3-web-validation.json`
+
