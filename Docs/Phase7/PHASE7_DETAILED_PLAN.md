@@ -2,7 +2,7 @@
 
 - 문서 ID: Phase 7.1 산출물
 - 작성일: 2026-08-25 KST
-- 상태: **7.3 완료 (Gate P7-A, P7-B 통과, 2026-08-25). 7.4 대기**
+- 상태: **7.4 완료 (Gate P7-A, P7-B 통과, 2026-08-25). 7.5 대기**
 - 선행: Phase 6 종료(6.6 승인, 2026-08-25)
 - 제품 기준: `Docs/GAME_DESIGN_SPEC.md` (구현 슬라이스에서 본 문서의 확정 규칙을 반영)
 - 실행 씬: `Assets/Multitask/Scenes/Main.unity`
@@ -255,23 +255,26 @@ Phase 7은 아래가 **모두** 충족되면 종료한다.
 
 ---
 
-### 7.4 상태 표시와 라벨 단일화
+### 7.4 상태 표시와 라벨 단일화 — **완료 (`PHASE7_7_4_RESULT.md`)**
 
 **목적:** 상태를 요약 텍스트가 아니라 버튼 자신이 말하게 한다.
 
 **주요 파일**
 
+- `Assets/Multitask/Runtime/UI/SettingsLabelPresentation.cs` 신규
+  - 4.3 표의 포맷을 순수 정적 함수로 모아 생성 쪽과 갱신 쪽이 같은 문자열을 쓰게 한다
 - `Assets/Multitask/Runtime/UI/GameUiPresenter.cs`
-  - `RefreshSettingsUi` 재작성. 4.3 표대로 버튼 라벨을 갱신
+  - `RefreshSettingsUi`가 버튼 4개 라벨과 볼륨 텍스트를 갱신. 기존 `SetButtonLabel` 헬퍼 재사용
   - `SettingsSummary`를 볼륨 값 라벨로 사용
-  - 기존 `SetButtonLabel` 헬퍼 재사용
-- EditMode: 상태 문자열 포맷을 순수 함수로 뽑을 수 있으면 그 함수에 테스트를 건다
+- `Assets/Multitask/Runtime/UI/M3UiFactory.cs`
+  - 생성 시점 초기 라벨도 같은 함수를 참조
+- `Assets/Multitask/Tests/EditMode/Phase7SettingsLabelEditModeTests.cs` 신규 4건
 
 **완료 조건**
 
-- 효과음·고대비 토글을 누르면 버튼 글자가 즉시 바뀐다
-- 볼륨 −/+ 를 누르면 퍼센트가 바뀐다
-- 데스크톱에서 화면 제어 라벨이 현재 값을 보여 준다
+- [x] 효과음·고대비 토글을 누르면 버튼 글자가 즉시 바뀐다
+- [x] 볼륨 −/+ 를 누르면 퍼센트가 바뀐다
+- [x] 데스크톱에서 화면 제어 라벨이 현재 값을 보여 준다
 
 **의존:** 7.2 (라벨을 붙일 버튼 배치가 먼저)
 
@@ -364,7 +367,7 @@ Phase 7 승인:
 |---|---|---|
 | Gate P7-A | 본 기획(7.1) 인정 → 7.2 착수 | **통과(사용자 7.2 승인, 2026-08-25)** |
 | Gate P7-B | 골격 재구성 + 웹 분기 (7.2~7.3) | **통과(7.3 완료). 실제 WebGL 빌드 확인은 Phase 8 이월** |
-| Gate P7-C | 상태 라벨 + 통합 검증·사용자 승인 (7.4~7.5) | 미착수 |
+| Gate P7-C | 상태 라벨 + 통합 검증·사용자 승인 (7.4~7.5) | 7.4 완료. 7.5 대기 |
 
 ---
 

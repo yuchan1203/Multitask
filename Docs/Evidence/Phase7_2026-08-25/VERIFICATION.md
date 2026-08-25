@@ -94,10 +94,59 @@ end index=1 fullscreen=False
 1. 화면 제어 2개가 실제로 보이지 않는가
 2. 시작·설정 변경·계정 코드 로드 어느 경로에서도 캔버스 크기가 바뀌지 않는가
 
+## 7.4 상태 표시와 라벨 단일화
+
+Play Mode에서 `M3GameController.OpenSettings()`로 설정 화면을 연 뒤 촬영했다.
+
+### `phase7-4-settings-labels.png`
+
+로컬 세이브의 현재 값을 그대로 보여 준다.
+
+```text
+summary=효과음 40%
+effects=효과음 켜짐
+contrast=고대비 꺼짐
+fullscreen=창 모드
+resolution=해상도 1920 x 1080
+```
+
+### `phase7-4-settings-toggled.png`
+
+`ToggleEffects` / `ToggleHighContrast` / `CycleResolution` / `DecreaseVolume`을 각 1회 호출한 뒤다. 다섯 라벨이 모두 새 값으로 바뀌었다.
+
+```text
+summary=효과음 30%
+effects=효과음 꺼짐
+contrast=고대비 켜짐
+fullscreen=창 모드
+resolution=해상도 2560 x 1440
+```
+
+고대비가 켜져 카드와 버튼 채움이 밝아진 상태다. 이 색 변화는 `CaptureAndApplyVisualSettings`의 기존 동작이며 7.4 변경과 무관하다.
+
+### 전체 화면 라벨
+
+전체 화면은 에디터 게임 뷰를 건드리므로 촬영 대신 토글 왕복으로 라벨만 확인했다.
+
+```text
+afterFirstToggle=전체 화면
+afterSecondToggle=창 모드
+```
+
+### 값 복귀
+
+촬영에 쓴 값을 모두 되돌려 시작 상태와 일치시켰다. 로컬 세이브의 순 변화는 없다.
+
+```text
+volume=0.40 effects=True contrast=False fullscreen=False resolutionIndex=1
+summary=효과음 40%   effects=효과음 켜짐   contrast=고대비 꺼짐
+fullscreen=창 모드   resolution=해상도 1920 x 1080
+```
+
 ## 콘솔
 
-- `recompile`: 오류 0 (7.2, 7.3 모두)
-- `get_console_logs(types=["error"])`: 0건 (Play Mode 진입·설정 화면·결과 화면·세션 시작 이후)
+- `recompile`: 오류 0 (7.2, 7.3, 7.4 모두)
+- `get_console_logs(types=["error"])`: 0건 (Play Mode 진입·설정 화면·결과 화면·세션 시작·토글 조작 이후)
 
 ## EditMode 테스트
 
@@ -116,3 +165,5 @@ end index=1 fullscreen=False
 7.3 시점 전체 실행: 84건 중 78 통과, 6 실패. 위 5건에 `Archery_ChargesReleasesAndResolvesArrowTargetCollision`이 더해졌다. 이 테스트는 **플래키**다.
 
 `ArcheryMinigameModule.SpawnTarget()`이 `Random.Range(0, 3)`으로 세 열 중 하나를 고르는데, 테스트가 `UnityEngine.Random` 시드를 고정하지 않고 `TargetPosition.x < 0`을 단언한다. 코드를 바꾸지 않은 채 같은 테스트를 연속 실행해 실패 → 실패 → 통과를 관측했다. 7.3 변경과 무관하며 시드 미고정이 원인이다. Phase 7 범위 밖이다.
+
+7.4 시점 전체 실행: 88건 중 83 통과, 5 실패. 7.4에서 추가한 `Phase7SettingsLabelEditModeTests` 4건이 전부 통과해 총계가 84에서 88로 늘었다. 실패 5건은 7.2에서 기록한 것과 같은 항목이다. `Archery_...`는 이번 실행에서 통과해 플래키 판정이 다시 확인됐다.

@@ -290,13 +290,13 @@ namespace Multitask.UI
             UiRow volumeRow = rows.Take(SettingsRowHeight, SettingsRowGap);
             view.VolumeDownButton = CreateButton("VolumeDown", screen, "효과음 -", 22,
                 volumeRow.Min(0.19f), volumeRow.Max(0.35f), ButtonSecondary);
-            view.SettingsSummary = CreateText("SettingsSummary", screen, "효과음 100%", 22, FontStyle.Bold, TextAnchor.MiddleCenter,
+            view.SettingsSummary = CreateText("SettingsSummary", screen, SettingsLabelPresentation.Volume(1f), 22, FontStyle.Bold, TextAnchor.MiddleCenter,
                 volumeRow.Min(0.37f), volumeRow.Max(0.63f), MenuTitle);
             view.VolumeUpButton = CreateButton("VolumeUp", screen, "효과음 +", 22,
                 volumeRow.Min(0.65f), volumeRow.Max(0.81f), ButtonSecondary);
 
             UiRow effectsRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
-            view.EffectsToggleButton = CreateButton("EffectsToggle", screen, "효과음 켜기/끄기", 22,
+            view.EffectsToggleButton = CreateButton("EffectsToggle", screen, SettingsLabelPresentation.Effects(true), 22,
                 effectsRow.Min(0.19f), effectsRow.Max(0.81f), ButtonSecondary);
 
             CreateSectionLabel("SectionScreen", screen, "화면", rows.Take(SettingsSectionHeight, SettingsLabelGap));
@@ -304,14 +304,15 @@ namespace Multitask.UI
             bool screenControls = GameSettingsService.ScreenControlsSupported;
 
             UiRow contrastRow = rows.Take(SettingsRowHeight, screenControls ? SettingsRowGap : SettingsSectionGap);
-            view.ContrastToggleButton = CreateButton("ContrastToggle", screen, "고대비 모드", 22,
+            view.ContrastToggleButton = CreateButton("ContrastToggle", screen, SettingsLabelPresentation.Contrast(false), 22,
                 contrastRow.Min(0.19f), contrastRow.Max(0.81f), ButtonSecondary);
 
             // 감춘 행은 자리를 소비하지 않는다. 버튼 자체는 만들어 두어 뷰 참조와 이벤트 연결이 끊기지 않게 한다.
             UiRow displayRow = screenControls ? rows.Take(SettingsRowHeight, SettingsSectionGap) : contrastRow;
-            view.FullscreenToggleButton = CreateButton("FullscreenToggle", screen, "창 / 전체 화면", 20,
+            view.FullscreenToggleButton = CreateButton("FullscreenToggle", screen, SettingsLabelPresentation.Fullscreen(false), 20,
                 displayRow.Min(0.19f), displayRow.Max(0.48f), ButtonSecondary);
-            view.ResolutionButton = CreateButton("Resolution", screen, "해상도 변경", 20,
+            view.ResolutionButton = CreateButton("Resolution", screen,
+                SettingsLabelPresentation.Resolution(SettingsLabelPresentation.DefaultResolutionLabel), 20,
                 displayRow.Min(0.52f), displayRow.Max(0.81f), ButtonSecondary);
             view.FullscreenToggleButton.gameObject.SetActive(screenControls);
             view.ResolutionButton.gameObject.SetActive(screenControls);

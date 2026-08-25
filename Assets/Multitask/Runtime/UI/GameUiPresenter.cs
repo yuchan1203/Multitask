@@ -115,8 +115,18 @@ namespace Multitask.UI
 
         public void RefreshSettingsUi()
         {
-            if (view.SettingsSummary == null || settingsService == null) return;
-            view.SettingsSummary.text = $"효과음 {Mathf.RoundToInt(settingsService.EffectsVolume * 100f)}%";
+            if (settingsService == null) return;
+
+            if (view.SettingsSummary != null)
+            {
+                view.SettingsSummary.text = RuntimeFontProvider.FormatForDisplay(
+                    SettingsLabelPresentation.Volume(settingsService.EffectsVolume));
+            }
+
+            SetButtonLabel(view.EffectsToggleButton, SettingsLabelPresentation.Effects(settingsService.EffectsEnabled));
+            SetButtonLabel(view.ContrastToggleButton, SettingsLabelPresentation.Contrast(settingsService.HighContrast));
+            SetButtonLabel(view.FullscreenToggleButton, SettingsLabelPresentation.Fullscreen(settingsService.Fullscreen));
+            SetButtonLabel(view.ResolutionButton, SettingsLabelPresentation.Resolution(settingsService.ResolutionLabel));
 
             if (accountStore != null)
             {
