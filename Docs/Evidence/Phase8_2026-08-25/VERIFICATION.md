@@ -35,3 +35,11 @@
 - 캡처: `phase8-3-web-loaded.png`, `phase8-3-web-settings.png`
 - 리포트: `phase8-3-web-validation.json`
 
+## 8.4 itch zip과 경고 분류
+
+- zip: `ValidationArtifacts/Phase8/multitask-1.0.0-webgl.zip` (40.7 MB, 루트에 `index.html`)
+- 페이지 초안: `Docs/Phase8/ITCH_PAGE.md` (Title Multitask, 임베드 1280 × 720)
+- 경고 분류: `Docs/Phase8/PHASE8_8_4_RESULT.md`. page error 0. 플레이 차단 없음
+- 업로드는 사용자
+
+
