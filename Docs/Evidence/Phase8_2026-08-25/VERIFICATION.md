@@ -41,5 +41,15 @@
 - 페이지 초안: `Docs/Phase8/ITCH_PAGE.md` (Title Multitask, 임베드 1280 × 720)
 - 경고 분류: `Docs/Phase8/PHASE8_8_4_RESULT.md`. page error 0. 플레이 차단 없음
 - 업로드는 사용자
+- 릴리스 노트: `Docs/Phase8/RELEASE_NOTES.md`
+
+## 8.5 고대비와 승인
+
+- EditMode: 88/88
+- 동작 키 기본값 Right Shift / Space
+- 고대비 on/off 캡처: `phase8-5-menu-contrast-off.png`, `phase8-5-menu-contrast-on.png`, `phase8-5-settings-contrast-off.png`, `phase8-5-settings-contrast-on.png`
+- 고대비 켬: 강조 `게임 시작`이 밝은 파랑으로 올라가 기본 버튼과 구분이 줄어든다. 알려진 문제로 남김
+- 사용자 8.5 승인: 2026-08-26
+
 
 

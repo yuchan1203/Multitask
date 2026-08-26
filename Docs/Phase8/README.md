@@ -1,11 +1,11 @@
 # Phase 8 문서 안내
 
-> **진행 중인 Phase입니다.** **제품 규칙은 항상 `GAME_DESIGN_SPEC.md`가 우선**한다.
-> 구현 슬라이스에서 본 폴더의 확정 규칙을 SPEC에 병합한다.
-> Phase 8은 웹 배포와 버전 1 릴리스다. itch.io WebGL, 1280 × 720 16:9 레터박스, Jump/Balance 파스텔 재색이다.
+> **종료된 Phase입니다.** **제품 규칙은 항상 `GAME_DESIGN_SPEC.md`가 우선**한다.
+> 웹 배포와 버전 1 릴리스. itch.io WebGL, 1280 × 720 16:9 레터박스, Jump/Balance 파스텔 재색.
+> 종료 보고: `PHASE8_COMPLETION_REPORT.md`
 
-- 기준일: 2026-08-25
-- 상태: **8.4 완료. 8.5 대기. Gate P8-A·P8-B 통과. Gate P8-C는 8.5 승인 대기**
+- 기준일: 2026-08-26
+- 상태: **완료 (8.5 승인 2026-08-26). Gate P8-A·P8-B·P8-C 통과**
 - 실행 씬: `Assets/Multitask/Scenes/Main.unity`
 - Unity: `6000.3.15f1`
 
@@ -16,6 +16,9 @@
 - `PHASE8_8_3_RESULT.md`: Release WebGL, 16:9 템플릿, 브라우저에서 화면 제어·캔버스 확인
 - `PHASE8_8_4_RESULT.md`: itch zip·페이지 초안, WebGL 경고 분류
 - `ITCH_PAGE.md`: itch.io 업로드 칸에 옮길 문구와 임베드 설정
+- `PHASE8_8_5_RESULT.md`: 고대비 캡처, 버전 `1.0.0`, 사용자 승인
+- `RELEASE_NOTES.md`: 버전 1 릴리스 노트
+- `PHASE8_COMPLETION_REPORT.md`: 종료 보고
 
 ## 단계 번호
 
@@ -25,7 +28,7 @@
 | **8.2** | 개발 | Jump/Balance 파스텔 재색, 채도 하한, EditMode 88/88 | **완료** |
 | **8.3** | 개발·검증 | Release WebGL, 16:9 템플릿, 실제 브라우저에서 화면 제어·캔버스 확인 | **완료** |
 | **8.4** | 배포 준비 | itch zip·페이지 초안, WebGL 경고 분류 | **완료** |
-| **8.5** | 개발·승인 | 고대비 캡처, 릴리스 노트, 버전 `1.0.0`, 사용자 승인 | 미착수 |
+| **8.5** | 개발·승인 | 고대비 캡처, 릴리스 노트, 버전 `1.0.0`, 사용자 승인 | **완료** |
 
 ## 범위 밖
 
