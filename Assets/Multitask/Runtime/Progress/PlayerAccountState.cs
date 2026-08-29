@@ -20,11 +20,16 @@ namespace Multitask.Progress
         public const int CurrentSchemaVersion = 1;
         public const int DifficultyCount = 6;
 
+        public const float DefaultEffectsVolume = 0.65f;
+        public const string DefaultRightShiftKey = "RightShift";
+        public const string DefaultSpaceKey = "Space";
+
         public int v = CurrentSchemaVersion;
+        public long clientUpdatedAt;
         public DifficultyCountRecord[] difficulties = Array.Empty<DifficultyCountRecord>();
-        public string actionRightShift = "RightShift";
-        public string actionSpace = "Space";
-        public float effectsVolume = 0.65f;
+        public string actionRightShift = DefaultRightShiftKey;
+        public string actionSpace = DefaultSpaceKey;
+        public float effectsVolume = DefaultEffectsVolume;
         public bool effectsEnabled = true;
         public bool highContrast;
         public bool fullscreen;
@@ -70,6 +75,40 @@ namespace Multitask.Progress
             EnsureDifficultySlots();
             int clamped = Mathf.Clamp(sourceId, 1, DifficultyCount);
             return difficulties[clamped - 1];
+        }
+
+        /// <summary>
+        /// 클라우드 newer-wins용 기본값. 화면 필드(fullscreen/resolutionIndex)는 넣지 않는다.
+        /// </summary>
+        public bool IsCloudDefault()
+        {
+            EnsureDifficultySlots();
+            if (clientUpdatedAt != 0)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < difficulties.Length; index++)
+            {
+                DifficultyCountRecord row = difficulties[index];
+                if (row != null && (row.plays != 0 || row.clears != 0))
+                {
+                    return false;
+                }
+            }
+
+            if (!string.Equals(actionRightShift, DefaultRightShiftKey, StringComparison.Ordinal) ||
+                !string.Equals(actionSpace, DefaultSpaceKey, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (Mathf.Abs(effectsVolume - DefaultEffectsVolume) > 0.001f || !effectsEnabled || highContrast)
+            {
+                return false;
+            }
+
+            return true;
         }
     }
 }

@@ -26,6 +26,11 @@
 /[Aa]ssets/_Recovery/
 /[Aa]ssets/_Recovery.meta
 .cursor/mcp.json
+# Local Supabase anon key (never commit a filled copy)
+/Assets/Multitask/Data/Local/SupabaseSecrets.asset
+/Assets/Multitask/Data/Local/SupabaseSecrets.asset.meta
+/Assets/Multitask/Resources/SupabaseSecrets.asset
+/Assets/Multitask/Resources/SupabaseSecrets.asset.meta
 
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be committed to version control.
 *.blend1

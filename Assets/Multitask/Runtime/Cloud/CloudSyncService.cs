@@ -1,0 +1,293 @@
+using System;
+using Multitask.Progress;
+using UnityEngine;
+
+namespace Multitask.Cloud
+{
+    [DisallowMultipleComponent]
+    public sealed class CloudSyncService : MonoBehaviour
+    {
+        [SerializeField] private SupabaseConfig config;
+
+        private ICloudSaveBackend backend;
+        private PlayerAccountStore accountStore;
+        private GameSettingsServiceHook settingsApply;
+        private Action<string> onFeedback;
+        private CloudAuthSession session;
+        private bool uploadQueued;
+        private bool uploadInFlight;
+        private bool syncInFlight;
+
+        public bool HasSession => session != null && !string.IsNullOrEmpty(session.AccessToken);
+        public string SignedInEmail => HasSession ? session.Email : string.Empty;
+        public string LastFeedback { get; private set; } = string.Empty;
+        public string LastSyncLabel { get; private set; } = string.Empty;
+        public ICloudSaveBackend Backend => backend;
+
+        public delegate void GameSettingsServiceHook(PlayerAccountState state);
+
+        public void Bind(
+            PlayerAccountStore store,
+            GameSettingsServiceHook applySettings,
+            Action<string> feedback,
+            ICloudSaveBackend injected = null)
+        {
+            if (accountStore != null)
+            {
+                accountStore.SavedForCloud -= NotifyLocalSave;
+            }
+
+            accountStore = store;
+            settingsApply = applySettings;
+            onFeedback = feedback;
+            backend = injected ?? CreateBackend();
+            if (accountStore != null)
+            {
+                accountStore.SavedForCloud += NotifyLocalSave;
+            }
+
+            session = CloudSessionStore.Load();
+            if (HasSession && backend != null && backend.IsConfigured)
+            {
+                SyncFromCloud();
+            }
+            else
+            {
+                SetFeedback(string.Empty);
+            }
+        }
+
+        private ICloudSaveBackend CreateBackend()
+        {
+            if (config == null)
+            {
+                config = Resources.Load<SupabaseConfig>("SupabaseSecrets");
+            }
+
+            if (config == null)
+            {
+                config = Resources.Load<SupabaseConfig>("SupabaseConfig");
+            }
+
+            return new SupabaseRestBackend(this, config);
+        }
+
+        public void Login(string email, string password)
+        {
+            if (backend == null || accountStore == null)
+            {
+                SetFeedback(CloudUserMessages.For(CloudKind.NotConfigured));
+                return;
+            }
+
+            if (syncInFlight)
+            {
+                return;
+            }
+
+            syncInFlight = true;
+            backend.Login(email, password, result =>
+            {
+                syncInFlight = false;
+                if (!result.Ok)
+                {
+                    SetFeedback(CloudUserMessages.For(result.Kind));
+                    return;
+                }
+
+                session = result.Value;
+                CloudSessionStore.Save(session);
+                SetFeedback(CloudUserMessages.LoggedIn);
+                SyncFromCloud();
+            });
+        }
+
+        public void Logout()
+        {
+            if (backend != null && HasSession)
+            {
+                backend.Logout(session.AccessToken);
+            }
+
+            session = null;
+            CloudSessionStore.Clear();
+            LastSyncLabel = string.Empty;
+            SetFeedback(CloudUserMessages.LoggedOut);
+        }
+
+        public void NotifyLocalSave()
+        {
+            if (!HasSession || accountStore == null)
+            {
+                return;
+            }
+
+            uploadQueued = true;
+            TryDrainUpload();
+        }
+
+        public void SyncFromCloud()
+        {
+            if (!HasSession || backend == null || accountStore == null || syncInFlight)
+            {
+                return;
+            }
+
+            syncInFlight = true;
+            WithFreshToken(token =>
+            {
+                backend.GetSave(token, CloudGameIds.Multitask1, get =>
+                {
+                    syncInFlight = false;
+                    if (!get.Ok)
+                    {
+                        SetFeedback(CloudUserMessages.For(get.Kind));
+                        if (get.Kind == CloudKind.SessionExpired)
+                        {
+                            Logout();
+                        }
+
+                        return;
+                    }
+
+                    ApplyDecision(CloudConflictResolver.Resolve(accountStore.State, get.Value));
+                });
+            });
+        }
+
+        private void ApplyDecision(CloudConflictDecision decision)
+        {
+            switch (decision.Action)
+            {
+                case CloudConflictAction.NoOp:
+                    LastSyncLabel = decision.Cloud != null
+                        ? FormatSync(decision.Cloud.UpdatedAtUnixMs)
+                        : CloudUserMessages.NoCloudRow;
+                    onFeedback?.Invoke(LastFeedback);
+                    break;
+                case CloudConflictAction.UploadLocal:
+                    NotifyLocalSave();
+                    break;
+                case CloudConflictAction.ApplyCloud:
+                    ApplyCloudBlob(decision.Cloud);
+                    break;
+            }
+        }
+
+        private void ApplyCloudBlob(CloudSaveRecord cloud)
+        {
+            if (cloud?.SaveData == null || accountStore == null)
+            {
+                return;
+            }
+
+            PlayerAccountState incoming = cloud.SaveData;
+            incoming.EnsureDifficultySlots();
+            incoming.clientUpdatedAt = cloud.UpdatedAtUnixMs;
+            accountStore.ReplaceState(incoming, AccountSaveKind.LocalOnly);
+            settingsApply?.Invoke(incoming);
+            LastSyncLabel = FormatSync(cloud.UpdatedAtUnixMs);
+            SetFeedback(CloudUserMessages.LoggedIn);
+        }
+
+        private void TryDrainUpload()
+        {
+            if (!uploadQueued || uploadInFlight || !HasSession || accountStore == null)
+            {
+                return;
+            }
+
+            uploadQueued = false;
+            uploadInFlight = true;
+            PlayerAccountState snapshot = PlayerAccountStore.Parse(accountStore.ToJson());
+            WithFreshToken(token =>
+            {
+                backend.UpsertSave(token, CloudGameIds.Multitask1, snapshot, result =>
+                {
+                    uploadInFlight = false;
+                    if (!result.Ok)
+                    {
+                        SetFeedback(CloudUserMessages.For(result.Kind));
+                        if (result.Kind == CloudKind.SessionExpired)
+                        {
+                            Logout();
+                        }
+
+                        TryDrainUpload();
+                        return;
+                    }
+
+                    if (result.Value != null)
+                    {
+                        accountStore.AdoptCloudTimestamp(result.Value.UpdatedAtUnixMs);
+                        LastSyncLabel = FormatSync(result.Value.UpdatedAtUnixMs);
+                    }
+
+                    SetFeedback(LastFeedback);
+                    TryDrainUpload();
+                });
+            });
+        }
+
+        private void WithFreshToken(Action<string> then)
+        {
+            if (session == null)
+            {
+                then(null);
+                return;
+            }
+
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (session.AccessExpiresAtUnixMs - 30_000 > now || string.IsNullOrEmpty(session.RefreshToken))
+            {
+                then(session.AccessToken);
+                return;
+            }
+
+            backend.Refresh(session.RefreshToken, result =>
+            {
+                if (!result.Ok)
+                {
+                    SetFeedback(CloudUserMessages.For(result.Kind));
+                    if (result.Kind == CloudKind.SessionExpired || result.Kind == CloudKind.InvalidCredentials)
+                    {
+                        Logout();
+                    }
+
+                    uploadInFlight = false;
+                    syncInFlight = false;
+                    return;
+                }
+
+                session = result.Value;
+                CloudSessionStore.Save(session);
+                then(session.AccessToken);
+            });
+        }
+
+        private static string FormatSync(long unixMs)
+        {
+            if (unixMs <= 0)
+            {
+                return CloudUserMessages.NoCloudRow;
+            }
+
+            DateTimeOffset time = DateTimeOffset.FromUnixTimeMilliseconds(unixMs).ToLocalTime();
+            return time.ToString("yyyy-MM-dd HH:mm");
+        }
+
+        private void SetFeedback(string message)
+        {
+            LastFeedback = message ?? string.Empty;
+            onFeedback?.Invoke(LastFeedback);
+        }
+
+        private void OnDestroy()
+        {
+            if (accountStore != null)
+            {
+                accountStore.SavedForCloud -= NotifyLocalSave;
+            }
+        }
+    }
+}

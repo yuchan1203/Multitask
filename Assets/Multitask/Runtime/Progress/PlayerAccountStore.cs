@@ -4,14 +4,32 @@ using UnityEngine.InputSystem;
 
 namespace Multitask.Progress
 {
+    public enum AccountSaveKind
+    {
+        LocalOnly,
+        StampAndUpload
+    }
+
     public sealed class PlayerAccountStore
     {
         public const string PlayerPrefsKey = "multitask.account.v1";
+
+        private static readonly Func<long> DefaultClock =
+            () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        public static Func<long> ClockMs = DefaultClock;
 
         private bool persistToPlayerPrefs;
         private string prefsKey = PlayerPrefsKey;
 
         public PlayerAccountState State { get; private set; } = PlayerAccountState.CreateDefault();
+
+        public event Action SavedForCloud;
+
+        public static void ResetClockForTests()
+        {
+            ClockMs = DefaultClock;
+        }
 
         public static PlayerAccountStore LoadPersistent(string key = PlayerPrefsKey)
         {
@@ -20,7 +38,9 @@ namespace Multitask.Progress
                 persistToPlayerPrefs = true,
                 prefsKey = string.IsNullOrWhiteSpace(key) ? PlayerPrefsKey : key
             };
-            store.State = Parse(PlayerPrefs.GetString(store.prefsKey, string.Empty));
+            string raw = PlayerPrefs.GetString(store.prefsKey, string.Empty);
+            store.State = Parse(raw);
+            store.MigrateClientTimestampIfNeeded(!string.IsNullOrWhiteSpace(raw));
             ActionKeyMap.Apply(store.State);
             return store;
         }
@@ -97,7 +117,7 @@ namespace Multitask.Progress
             }
 
             State.Get(sourceId).plays++;
-            Save();
+            Save(AccountSaveKind.StampAndUpload);
         }
 
         public void RecordClear(int sourceId)
@@ -108,15 +128,15 @@ namespace Multitask.Progress
             }
 
             State.Get(sourceId).clears++;
-            Save();
+            Save(AccountSaveKind.StampAndUpload);
         }
 
-        public void ReplaceState(PlayerAccountState state)
+        public void ReplaceState(PlayerAccountState state, AccountSaveKind kind = AccountSaveKind.StampAndUpload)
         {
             State = state ?? PlayerAccountState.CreateDefault();
             State.EnsureDifficultySlots();
             ActionKeyMap.Apply(State);
-            Save();
+            Save(kind);
         }
 
         public bool TryBindAction(bool rightShiftSlot, Key key, out string error)
@@ -126,19 +146,44 @@ namespace Multitask.Progress
                 return false;
             }
 
-            Save();
+            Save(AccountSaveKind.StampAndUpload);
             return true;
         }
 
-        public void Save()
+        public void Save(AccountSaveKind kind = AccountSaveKind.LocalOnly)
         {
-            if (!persistToPlayerPrefs)
+            if (kind == AccountSaveKind.StampAndUpload)
+            {
+                State.clientUpdatedAt = ClockMs();
+            }
+
+            if (persistToPlayerPrefs)
+            {
+                PlayerPrefs.SetString(prefsKey, ToJson());
+                PlayerPrefs.Save();
+            }
+
+            if (kind == AccountSaveKind.StampAndUpload)
+            {
+                SavedForCloud?.Invoke();
+            }
+        }
+
+        public void AdoptCloudTimestamp(long updatedAtUnixMs)
+        {
+            State.clientUpdatedAt = Math.Max(0L, updatedAtUnixMs);
+            Save(AccountSaveKind.LocalOnly);
+        }
+
+        private void MigrateClientTimestampIfNeeded(bool hadExistingJson)
+        {
+            if (!hadExistingJson || State.clientUpdatedAt != 0 || State.IsCloudDefault())
             {
                 return;
             }
 
-            PlayerPrefs.SetString(prefsKey, ToJson());
-            PlayerPrefs.Save();
+            State.clientUpdatedAt = ClockMs();
+            Save(AccountSaveKind.LocalOnly);
         }
 
         private static bool IsKnown(int sourceId) =>

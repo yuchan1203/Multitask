@@ -210,6 +210,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(actual.highContrast, Is.EqualTo(expected.highContrast));
             Assert.That(actual.fullscreen, Is.EqualTo(expected.fullscreen));
             Assert.That(actual.resolutionIndex, Is.EqualTo(expected.resolutionIndex));
+            Assert.That(actual.clientUpdatedAt, Is.EqualTo(expected.clientUpdatedAt));
         }
     }
 }

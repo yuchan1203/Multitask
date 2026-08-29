@@ -1,3 +1,4 @@
+using Multitask.Cloud;
 using Multitask.Core;
 using Multitask.Progress;
 using Nobi.UiRoundedCorners;
@@ -64,6 +65,12 @@ namespace Multitask.UI
         public Button AccountCodePasteButton { get; internal set; }
         public Button AccountCodeApplyButton { get; internal set; }
         public TMP_Text AccountCodeFeedback { get; internal set; }
+        public TMP_Text CloudAccountStatus { get; internal set; }
+        public TMP_InputField CloudEmailInput { get; internal set; }
+        public TMP_InputField CloudPasswordInput { get; internal set; }
+        public Button CloudLoginButton { get; internal set; }
+        public Button CloudLogoutButton { get; internal set; }
+        public TMP_Text CloudAccountFeedback { get; internal set; }
     }
 
     internal static class M3UiFactory
@@ -103,15 +110,15 @@ namespace Multitask.UI
 
         private const float SettingsCardLeft = 0.13f;
         private const float SettingsCardRight = 0.87f;
-        private const float SettingsCardTop = 0.88f;
-        private const float SettingsCardPadding = 0.025f;
-        private const float SettingsSectionHeight = 0.032f;
-        private const float SettingsRowHeight = 0.052f;
-        private const float SettingsCodeHeight = 0.105f;
-        private const float SettingsFeedbackHeight = 0.036f;
-        private const float SettingsLabelGap = 0.008f;
-        private const float SettingsRowGap = 0.010f;
-        private const float SettingsSectionGap = 0.020f;
+        private const float SettingsCardTop = 0.90f;
+        private const float SettingsCardPadding = 0.018f;
+        private const float SettingsSectionHeight = 0.026f;
+        private const float SettingsRowHeight = 0.044f;
+        private const float SettingsCodeHeight = 0.072f;
+        private const float SettingsFeedbackHeight = 0.028f;
+        private const float SettingsLabelGap = 0.005f;
+        private const float SettingsRowGap = 0.006f;
+        private const float SettingsSectionGap = 0.012f;
 
         private static Texture menuZigzagTexture;
         private static Sprite uiWhiteSprite;
@@ -343,19 +350,43 @@ namespace Multitask.UI
                 codeRow.Min(0.19f), codeRow.Max(0.81f));
 
             UiRow codeButtonRow = rows.Take(SettingsRowHeight, SettingsLabelGap);
-            view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", screen, "복사", 20,
+            view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", screen, "복사", 18,
                 codeButtonRow.Min(0.19f), codeButtonRow.Max(0.37f), MenuButtonFill);
-            view.AccountCodePasteButton = CreateButton("AccountCodePaste", screen, "붙여넣기", 20,
+            view.AccountCodePasteButton = CreateButton("AccountCodePaste", screen, "붙여넣기", 18,
                 codeButtonRow.Min(0.41f), codeButtonRow.Max(0.59f), MenuButtonFill);
-            view.AccountCodeApplyButton = CreateButton("AccountCodeApply", screen, "적용", 20,
+            view.AccountCodeApplyButton = CreateButton("AccountCodeApply", screen, "적용", 18,
                 codeButtonRow.Min(0.63f), codeButtonRow.Max(0.81f), MenuButtonAccent);
 
-            UiRow feedbackRow = rows.Take(SettingsFeedbackHeight, 0f);
-            view.AccountCodeFeedback = CreateText("AccountCodeFeedback", screen, string.Empty, 18, FontStyle.Normal, TextAnchor.MiddleCenter,
+            UiRow feedbackRow = rows.Take(SettingsFeedbackHeight, SettingsSectionGap);
+            view.AccountCodeFeedback = CreateText("AccountCodeFeedback", screen, string.Empty, 16, FontStyle.Normal, TextAnchor.MiddleCenter,
                 feedbackRow.Min(0.17f), feedbackRow.Max(0.83f), MenuInk);
 
+            CreateSectionLabel("SectionCloud", screen, "bluepixel 계정", rows.Take(SettingsSectionHeight, SettingsLabelGap));
+
+            UiRow cloudStatusRow = rows.Take(SettingsFeedbackHeight, SettingsRowGap);
+            view.CloudAccountStatus = CreateText("CloudAccountStatus", screen, CloudUserMessages.Guest, 16, FontStyle.Normal, TextAnchor.MiddleCenter,
+                cloudStatusRow.Min(0.17f), cloudStatusRow.Max(0.83f), MenuInk);
+
+            UiRow emailRow = rows.Take(SettingsRowHeight, SettingsRowGap);
+            view.CloudEmailInput = CreateSingleLineField("CloudEmailInput", screen, "이메일",
+                emailRow.Min(0.19f), emailRow.Max(0.81f), TMP_InputField.ContentType.EmailAddress);
+
+            UiRow passwordRow = rows.Take(SettingsRowHeight, SettingsRowGap);
+            view.CloudPasswordInput = CreateSingleLineField("CloudPasswordInput", screen, "비밀번호",
+                passwordRow.Min(0.19f), passwordRow.Max(0.81f), TMP_InputField.ContentType.Password);
+
+            UiRow cloudButtonRow = rows.Take(SettingsRowHeight, SettingsLabelGap);
+            view.CloudLoginButton = CreateButton("CloudLogin", screen, "로그인", 18,
+                cloudButtonRow.Min(0.19f), cloudButtonRow.Max(0.48f), MenuButtonFill);
+            view.CloudLogoutButton = CreateButton("CloudLogout", screen, "로그아웃", 18,
+                cloudButtonRow.Min(0.52f), cloudButtonRow.Max(0.81f), MenuButtonFill);
+
+            UiRow cloudFeedbackRow = rows.Take(SettingsFeedbackHeight, 0f);
+            view.CloudAccountFeedback = CreateText("CloudAccountFeedback", screen, string.Empty, 16, FontStyle.Normal, TextAnchor.MiddleCenter,
+                cloudFeedbackRow.Min(0.17f), cloudFeedbackRow.Max(0.83f), MenuInk);
+
             CreateText("SettingsHelp", screen, "설정은 자동 저장됩니다 | ESC로 돌아가기", 16, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.18f, 0.02f), new Vector2(0.82f, 0.07f), MenuInk);
+                new Vector2(0.18f, 0.005f), new Vector2(0.82f, 0.045f), MenuInk);
 
             RectTransform card = CreateCard("SettingsCard", screen,
                 new Vector2(SettingsCardLeft, rows.Bottom - SettingsCardPadding),
@@ -578,6 +609,31 @@ namespace Multitask.UI
             input.lineType = TMP_InputField.LineType.MultiLineNewline;
             input.characterLimit = AccountCodeCodec.MaxCodeLength;
             input.contentType = TMP_InputField.ContentType.Standard;
+            return input;
+        }
+
+        private static TMP_InputField CreateSingleLineField(
+            string name,
+            Transform parent,
+            string placeholder,
+            Vector2 minimum,
+            Vector2 maximum,
+            TMP_InputField.ContentType contentType)
+        {
+            GameObject root = CreatePanel(name, parent, minimum, maximum, PanelLight, CompactCornerRadius);
+            TMP_InputField input = root.AddComponent<TMP_InputField>();
+            TMP_Text text = CreateText("Text", root.transform, string.Empty, 18, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), Color.white);
+            text.enableWordWrapping = false;
+            text.overflowMode = TextOverflowModes.Overflow;
+            TMP_Text placeholderText = CreateText("Placeholder", root.transform, placeholder, 18, FontStyle.Normal, TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), Muted);
+            input.textViewport = text.rectTransform;
+            input.textComponent = text;
+            input.placeholder = placeholderText;
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            input.characterLimit = 128;
+            input.contentType = contentType;
             return input;
         }
 

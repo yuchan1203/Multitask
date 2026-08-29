@@ -1,0 +1,254 @@
+using System;
+using Multitask.Cloud;
+using Multitask.Progress;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Multitask.Tests.EditMode
+{
+    public sealed class CloudSaveEditModeTests
+    {
+        private GameObject host;
+
+        [SetUp]
+        public void SetUp()
+        {
+            CloudSessionStore.Clear();
+            PlayerAccountStore.ResetClockForTests();
+            ActionKeyMap.ResetToDefaults();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            CloudSessionStore.Clear();
+            PlayerAccountStore.ResetClockForTests();
+            ActionKeyMap.ResetToDefaults();
+            if (host != null)
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void PlayerAccountState_DefaultIsCloudDefaultEvenIfScreenFieldsDiffer()
+        {
+            PlayerAccountState state = PlayerAccountState.CreateDefault();
+            state.fullscreen = true;
+            state.resolutionIndex = 2;
+            Assert.That(state.IsCloudDefault(), Is.True);
+            state.Get(1).plays = 1;
+            Assert.That(state.IsCloudDefault(), Is.False);
+        }
+
+        [Test]
+        public void PlayerAccountStore_LocalOnlySaveDoesNotRaiseCloudEvent()
+        {
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            int uploads = 0;
+            store.SavedForCloud += () => uploads++;
+            store.Save(AccountSaveKind.LocalOnly);
+            Assert.That(uploads, Is.EqualTo(0));
+            store.RecordPlay(1);
+            Assert.That(uploads, Is.EqualTo(1));
+            Assert.That(store.State.clientUpdatedAt, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void PlayerAccountStore_MigratesLegacyJsonWithoutClientUpdatedAt()
+        {
+            string key = "multitask.account.test." + Guid.NewGuid().ToString("N");
+            PlayerPrefs.DeleteKey(key);
+            try
+            {
+                const string legacy =
+                    "{\"v\":1,\"difficulties\":[{\"sourceId\":1,\"plays\":4,\"clears\":1}],\"actionRightShift\":\"RightShift\",\"actionSpace\":\"Space\",\"effectsVolume\":0.65,\"effectsEnabled\":true}";
+                PlayerPrefs.SetString(key, legacy);
+                PlayerPrefs.Save();
+
+                PlayerAccountStore store = PlayerAccountStore.LoadPersistent(key);
+                Assert.That(store.Plays(1), Is.EqualTo(4));
+                Assert.That(store.Clears(1), Is.EqualTo(1));
+                Assert.That(store.State.clientUpdatedAt, Is.GreaterThan(0));
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
+        public void PlayerAccountStore_DoesNotMigrateEmptyDefault()
+        {
+            string key = "multitask.account.test." + Guid.NewGuid().ToString("N");
+            PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.Save();
+            try
+            {
+                PlayerAccountStore store = PlayerAccountStore.LoadPersistent(key);
+                Assert.That(store.State.IsCloudDefault(), Is.True);
+                Assert.That(store.State.clientUpdatedAt, Is.EqualTo(0));
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
+        public void CloudConflict_DefaultLocalDoesNotUploadWhenCloudMissing()
+        {
+            CloudConflictDecision decision = CloudConflictResolver.Resolve(PlayerAccountState.CreateDefault(), null);
+            Assert.That(decision.Action, Is.EqualTo(CloudConflictAction.NoOp));
+        }
+
+        [Test]
+        public void CloudConflict_RealLocalUploadsWhenCloudMissing()
+        {
+            PlayerAccountState local = PlayerAccountState.CreateDefault();
+            local.Get(2).plays = 1;
+            local.clientUpdatedAt = 50;
+            CloudConflictDecision decision = CloudConflictResolver.Resolve(local, null);
+            Assert.That(decision.Action, Is.EqualTo(CloudConflictAction.UploadLocal));
+        }
+
+        [Test]
+        public void CloudConflict_DefaultLocalAppliesCloud()
+        {
+            CloudSaveRecord cloud = Record(100);
+            CloudConflictDecision decision = CloudConflictResolver.Resolve(PlayerAccountState.CreateDefault(), cloud);
+            Assert.That(decision.Action, Is.EqualTo(CloudConflictAction.ApplyCloud));
+            Assert.That(decision.Cloud, Is.SameAs(cloud));
+        }
+
+        [Test]
+        public void CloudConflict_NewerLocalUploads_NewerCloudApplies_TieIsNoOp()
+        {
+            PlayerAccountState local = PlayerAccountState.CreateDefault();
+            local.Get(1).plays = 1;
+            local.clientUpdatedAt = 5_000;
+            Assert.That(CloudConflictResolver.Resolve(local, Record(1_000)).Action, Is.EqualTo(CloudConflictAction.UploadLocal));
+            Assert.That(CloudConflictResolver.Resolve(local, Record(9_000)).Action, Is.EqualTo(CloudConflictAction.ApplyCloud));
+            Assert.That(CloudConflictResolver.Resolve(local, Record(5_400)).Action, Is.EqualTo(CloudConflictAction.NoOp));
+        }
+
+        [Test]
+        public void CloudConflict_ParsesSupabaseTimestamps()
+        {
+            Assert.That(CloudConflictResolver.TryParseUtcMs("2026-08-29T12:00:00.000Z", out long ms), Is.True);
+            Assert.That(ms, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void GuestPlay_DoesNotCallBackend()
+        {
+            MockCloudSaveBackend mock = new();
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, mock);
+            store.RecordPlay(1);
+            store.RecordClear(1);
+            Assert.That(mock.LoginCount, Is.EqualTo(0));
+            Assert.That(mock.GetCount, Is.EqualTo(0));
+            Assert.That(mock.UpsertCount, Is.EqualTo(0));
+            Assert.That(sync.HasSession, Is.False);
+        }
+
+        [Test]
+        public void Login_DefaultLocalAndEmptyCloud_DoesNotUpsert()
+        {
+            MockCloudSaveBackend mock = new();
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, mock);
+            sync.Login(mock.ExpectedEmail, mock.ExpectedPassword);
+            Assert.That(sync.HasSession, Is.True);
+            Assert.That(mock.GetCount, Is.EqualTo(1));
+            Assert.That(mock.UpsertCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Login_DefaultLocalAppliesCloudWithoutReupload()
+        {
+            MockCloudSaveBackend mock = new();
+            PlayerAccountState cloudState = PlayerAccountState.CreateDefault();
+            cloudState.Get(1).plays = 9;
+            cloudState.Get(1).clears = 2;
+            mock.Stored = Record(8_000, cloudState);
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, mock);
+            sync.Login(mock.ExpectedEmail, mock.ExpectedPassword);
+            Assert.That(store.Plays(1), Is.EqualTo(9));
+            Assert.That(store.Clears(1), Is.EqualTo(2));
+            Assert.That(store.State.clientUpdatedAt, Is.EqualTo(8_000));
+            Assert.That(mock.UpsertCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void SignedIn_RecordPlayUpserts()
+        {
+            MockCloudSaveBackend mock = new();
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, mock);
+            sync.Login(mock.ExpectedEmail, mock.ExpectedPassword);
+            int getsAfterLogin = mock.GetCount;
+            store.RecordPlay(3);
+            Assert.That(mock.GetCount, Is.EqualTo(getsAfterLogin));
+            Assert.That(mock.UpsertCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LocalOnlySave_DoesNotUpsertWhileSignedIn()
+        {
+            MockCloudSaveBackend mock = new();
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CreateSync(store, mock);
+            host.GetComponent<CloudSyncService>().Login(mock.ExpectedEmail, mock.ExpectedPassword);
+            int upserts = mock.UpsertCount;
+            store.Save(AccountSaveKind.LocalOnly);
+            Assert.That(mock.UpsertCount, Is.EqualTo(upserts));
+        }
+
+        [Test]
+        public void WrongPassword_DoesNotCreateSession()
+        {
+            MockCloudSaveBackend mock = new();
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, mock);
+            sync.Login("nope@example.com", "nope");
+            Assert.That(sync.HasSession, Is.False);
+            Assert.That(mock.GetCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void CloudUserMessages_StayNonTechnical()
+        {
+            Assert.That(CloudUserMessages.Guest, Is.EqualTo("로그인하지 않음"));
+            Assert.That(CloudUserMessages.For(CloudKind.InvalidCredentials), Does.Contain("이메일"));
+            Assert.That(CloudUserMessages.For(CloudKind.Network), Does.Contain("클라우드"));
+            Assert.That(CloudUserMessages.Status(false, "a@b.c", "x"), Is.EqualTo(CloudUserMessages.Guest));
+            Assert.That(CloudUserMessages.Status(true, "a@b.c", "t"), Is.EqualTo("a@b.c | t"));
+        }
+
+        private CloudSyncService CreateSync(PlayerAccountStore store, MockCloudSaveBackend mock)
+        {
+            host = new GameObject("CloudSyncTestHost");
+            CloudSyncService sync = host.AddComponent<CloudSyncService>();
+            sync.Bind(store, _ => { }, _ => { }, mock);
+            return sync;
+        }
+
+        private static CloudSaveRecord Record(long updatedAt, PlayerAccountState state = null)
+        {
+            PlayerAccountState data = state ?? PlayerAccountState.CreateDefault();
+            data.EnsureDifficultySlots();
+            return new CloudSaveRecord
+            {
+                SaveData = data,
+                UpdatedAtUnixMs = updatedAt,
+                UpdatedAtRaw = DateTimeOffset.FromUnixTimeMilliseconds(updatedAt).ToString("o")
+            };
+        }
+    }
+}

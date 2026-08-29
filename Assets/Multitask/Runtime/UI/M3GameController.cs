@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Multitask.Audio;
 using Multitask.Bootstrap;
+using Multitask.Cloud;
 using Multitask.Feedback;
 using Multitask.Core;
 using Multitask.Data;
@@ -60,6 +61,7 @@ namespace Multitask.UI
         private CatalogPresenter catalogPresenter;
         private SessionFlowController sessionFlow;
         private PlayerAccountStore accountStore;
+        private CloudSyncService cloudSync;
         private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
         private int currentSeed;
         private int actionBindSlot;
@@ -114,6 +116,13 @@ namespace Multitask.UI
                 jumpObstacleSprite);
             ConfigureModuleRegistry();
             uiPresenter = new GameUiPresenter(View, settingsService, accountStore);
+            cloudSync = GetComponent<CloudSyncService>();
+            if (cloudSync == null)
+            {
+                cloudSync = gameObject.AddComponent<CloudSyncService>();
+            }
+
+            cloudSync.Bind(accountStore, ApplyCloudSettings, HandleCloudFeedback);
             hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart, () => activeDefinitions);
             catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, uiPresenter, randomizedSession, catalog);
             sessionFlow = new SessionFlowController(
@@ -137,6 +146,7 @@ namespace Multitask.UI
             bootstrap.AppFlow.StateChanged += sessionFlow.HandleStateChanged;
             uiPresenter.SetDifficultyLabels(difficultyDefinitions);
             uiPresenter.CaptureAndApplyVisualSettings();
+            RefreshCloudAccountUi();
             uiPresenter.ShowOnly(View.MainMenuScreen);
         }
 
@@ -234,6 +244,7 @@ namespace Multitask.UI
             uiPresenter.RefreshSettingsUi();
             uiPresenter.RefreshActionKeyLabels();
             uiPresenter.SetAccountCodeFeedback(string.Empty);
+            RefreshCloudAccountUi();
             uiPresenter.ShowOnly(View.SettingsScreen);
         }
 
@@ -248,38 +259,38 @@ namespace Multitask.UI
         public void DecreaseVolume()
         {
             settingsService.SetEffectsVolume(settingsService.EffectsVolume - 0.1f);
-            uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
         }
 
         public void IncreaseVolume()
         {
             settingsService.SetEffectsVolume(settingsService.EffectsVolume + 0.1f);
-            uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
         }
 
         public void ToggleEffects()
         {
             settingsService.ToggleEffects();
-            uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
         }
 
         public void ToggleHighContrast()
         {
             settingsService.ToggleHighContrast();
             uiPresenter.CaptureAndApplyVisualSettings();
-            uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
         }
 
         public void ToggleFullscreen()
         {
             settingsService.ToggleFullscreen();
-            uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
         }
 
         public void CycleResolution()
         {
             settingsService.CycleResolution();
-            uiPresenter.RefreshSettingsUi();
+            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
         }
 
         public void CopyAccountCode()
@@ -341,6 +352,60 @@ namespace Multitask.UI
             uiPresenter.RefreshSettingsUi();
             uiPresenter.RefreshActionKeyLabels();
             uiPresenter.SetAccountCodeFeedback(AccountCodeCodec.FeedbackFor(AccountCodeError.None));
+        }
+
+        public void SubmitCloudLogin()
+        {
+            if (cloudSync == null || View.CloudEmailInput == null)
+            {
+                return;
+            }
+
+            string password = View.CloudPasswordInput != null ? View.CloudPasswordInput.text : string.Empty;
+            cloudSync.Login(View.CloudEmailInput.text, password);
+            if (View.CloudPasswordInput != null)
+            {
+                View.CloudPasswordInput.text = string.Empty;
+            }
+        }
+
+        public void SubmitCloudLogout()
+        {
+            cloudSync?.Logout();
+            RefreshCloudAccountUi();
+        }
+
+        private void ApplyCloudSettings(PlayerAccountState state)
+        {
+            if (settingsService == null || state == null)
+            {
+                return;
+            }
+
+            settingsService.ApplyFrom(state);
+            uiPresenter?.CaptureAndApplyVisualSettings();
+            uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
+            RebuildModules();
+            uiPresenter?.RefreshSettingsUi();
+            uiPresenter?.RefreshActionKeyLabels();
+            RefreshCloudAccountUi();
+        }
+
+        private void HandleCloudFeedback(string _)
+        {
+            RefreshCloudAccountUi();
+        }
+
+        private void RefreshCloudAccountUi()
+        {
+            if (uiPresenter == null || cloudSync == null)
+            {
+                return;
+            }
+
+            uiPresenter.SetCloudAccount(
+                CloudUserMessages.Status(cloudSync.HasSession, cloudSync.SignedInEmail, cloudSync.LastSyncLabel),
+                cloudSync.LastFeedback);
         }
 
         public void BeginBindRightShiftAction() => BeginActionKeyCapture(rightShiftSlot: true);

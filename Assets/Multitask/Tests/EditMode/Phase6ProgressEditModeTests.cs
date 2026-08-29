@@ -50,6 +50,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(restored.actionSpace, Is.EqualTo("Space"));
             Assert.That(restored.effectsVolume, Is.EqualTo(0.65f).Within(0.001f));
             Assert.That(restored.effectsEnabled, Is.True);
+            Assert.That(restored.clientUpdatedAt, Is.GreaterThan(0));
         }
 
         [Test]

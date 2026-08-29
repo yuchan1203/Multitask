@@ -52,6 +52,8 @@ namespace Multitask.UI
             view.AccountCodeCopyButton?.onClick.AddListener(host.CopyAccountCode);
             view.AccountCodePasteButton?.onClick.AddListener(host.PasteAccountCode);
             view.AccountCodeApplyButton?.onClick.AddListener(host.ApplyAccountCode);
+            view.CloudLoginButton?.onClick.AddListener(host.SubmitCloudLogin);
+            view.CloudLogoutButton?.onClick.AddListener(host.SubmitCloudLogout);
             view.ActionRightShiftButton?.onClick.AddListener(host.BeginBindRightShiftAction);
             view.ActionSpaceButton?.onClick.AddListener(host.BeginBindSpaceAction);
 
@@ -113,7 +115,7 @@ namespace Multitask.UI
             }
         }
 
-        public void RefreshSettingsUi()
+        public void RefreshSettingsUi(bool stampAndUpload = false)
         {
             if (settingsService == null) return;
 
@@ -131,12 +133,25 @@ namespace Multitask.UI
             if (accountStore != null)
             {
                 settingsService.CopyTo(accountStore.State);
-                accountStore.Save();
+                accountStore.Save(stampAndUpload ? AccountSaveKind.StampAndUpload : AccountSaveKind.LocalOnly);
             }
 
             if (view.AccountCodeInput != null && accountStore != null)
             {
                 view.AccountCodeInput.text = AccountCodeCodec.Encode(accountStore.State);
+            }
+        }
+
+        public void SetCloudAccount(string status, string feedback)
+        {
+            if (view.CloudAccountStatus != null)
+            {
+                view.CloudAccountStatus.text = RuntimeFontProvider.FormatForDisplay(status ?? string.Empty);
+            }
+
+            if (view.CloudAccountFeedback != null)
+            {
+                view.CloudAccountFeedback.text = RuntimeFontProvider.FormatForDisplay(feedback ?? string.Empty);
             }
         }
 
