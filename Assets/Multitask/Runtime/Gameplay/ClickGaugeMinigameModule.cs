@@ -28,7 +28,7 @@ namespace Multitask.Gameplay
         private TMP_Text status;
         private GameObject confettiTemplate;
         private GameAudioService audioService;
-        private Key actionKey = Key.RightShift;
+        private Key actionKey = Key.Numpad0;
         private float pulse;
 
         public float Gauge => gauge.Current;

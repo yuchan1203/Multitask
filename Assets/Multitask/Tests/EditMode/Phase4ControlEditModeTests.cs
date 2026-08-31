@@ -51,7 +51,10 @@ namespace Multitask.Tests.EditMode
                 string keycap = SessionHudPresenter.KeycapLabelFor(definition.ControlScheme);
                 Assert.That(startKey, Is.Not.EqualTo(Key.None), definition.name);
                 Assert.That(startKey, Is.Not.EqualTo(Key.Digit0), definition.name);
-                Assert.That(keycap, Does.Not.Contain("0"), definition.name);
+                if (definition.ControlScheme != MinigameControlScheme.RightShiftAction)
+                {
+                    Assert.That(keycap, Does.Not.Contain("0"), definition.name);
+                }
 
                 switch (definition.ControlScheme)
                 {

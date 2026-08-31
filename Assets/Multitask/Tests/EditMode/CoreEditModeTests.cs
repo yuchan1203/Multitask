@@ -772,7 +772,7 @@ namespace Multitask.Tests.EditMode
             {
                 UnityEngine.InputSystem.Key.A, UnityEngine.InputSystem.Key.W,
                 UnityEngine.InputSystem.Key.LeftArrow, UnityEngine.InputSystem.Key.UpArrow,
-                UnityEngine.InputSystem.Key.RightShift, UnityEngine.InputSystem.Key.Space
+                UnityEngine.InputSystem.Key.Numpad0, UnityEngine.InputSystem.Key.Space
             };
             Assert.That(variants.All(value => allowedKeys.Contains(MinigameControlUtility.StartKey(value.ControlScheme))), Is.True);
         }
@@ -935,7 +935,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.SpaceAction),
                 Is.EquivalentTo(new[] { Key.Space }));
             Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.RightShiftAction),
-                Is.EquivalentTo(new[] { Key.RightShift }));
+                Is.EquivalentTo(new[] { Key.Numpad0 }));
         }
 
         [Test]

@@ -21,13 +21,13 @@ namespace Multitask.Tests.EditMode
             Assert.That(store.TryBindAction(rightShiftSlot: false, Key.Enter, out string error), Is.True, error);
 
             Assert.That(ActionKeyMap.SpaceKey, Is.EqualTo(Key.Enter));
-            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.RightShift));
+            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.Numpad0));
             Assert.That(MinigameControlUtility.StartKey(MinigameControlScheme.SpaceAction), Is.EqualTo(Key.Enter));
             Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.SpaceAction), Is.EqualTo(new[] { Key.Enter }));
             Assert.That(MinigameControlUtility.DefaultHint(MinigameControlScheme.SpaceAction), Is.EqualTo("ENTER"));
             Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.SpaceAction), Is.EqualTo("ENTER"));
-            Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.RightShiftAction), Is.EqualTo("RIGHT SHIFT"));
-            Assert.That(ActionKeyMap.ActionPairHint(), Does.Contain("ENTER").And.Contain("RIGHT SHIFT"));
+            Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.RightShiftAction), Is.EqualTo("NUMPAD 0"));
+            Assert.That(ActionKeyMap.ActionPairHint(), Does.Contain("ENTER").And.Contain("NUMPAD 0"));
         }
 
         [Test]
@@ -37,12 +37,12 @@ namespace Multitask.Tests.EditMode
             Assert.That(store.TryBindAction(rightShiftSlot: false, Key.Digit0, out string error), Is.True, error);
 
             Assert.That(ActionKeyMap.SpaceKey, Is.EqualTo(Key.Digit0));
-            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.RightShift));
+            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.Numpad0));
             Assert.That(MinigameControlUtility.StartKey(MinigameControlScheme.SpaceAction), Is.EqualTo(Key.Digit0));
             Assert.That(MinigameControlUtility.GameplayKeys(MinigameControlScheme.SpaceAction), Is.EqualTo(new[] { Key.Digit0 }));
             Assert.That(MinigameControlUtility.DefaultHint(MinigameControlScheme.SpaceAction), Is.EqualTo("0"));
             Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.SpaceAction), Is.EqualTo("0"));
-            Assert.That(ActionKeyMap.ActionPairHint(), Does.Contain("0").And.Contain("RIGHT SHIFT"));
+            Assert.That(ActionKeyMap.ActionPairHint(), Does.Contain("0").And.Contain("NUMPAD 0"));
         }
 
         [Test]
@@ -53,8 +53,22 @@ namespace Multitask.Tests.EditMode
             Assert.That(store.TryBindAction(false, Key.LeftArrow, out _), Is.False);
             Assert.That(store.TryBindAction(true, Key.Escape, out _), Is.False);
             Assert.That(store.TryBindAction(true, Key.Space, out _), Is.False);
-            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.RightShift));
+            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.Numpad0));
             Assert.That(ActionKeyMap.SpaceKey, Is.EqualTo(Key.Space));
+        }
+
+        [Test]
+        public void ActionKeyMap_DefaultActionAIsNumpad0AndCanRemapBackToRightShift()
+        {
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            Assert.That(store.State.actionRightShift, Is.EqualTo("Numpad0"));
+            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.Numpad0));
+            Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.RightShiftAction), Is.EqualTo("NUMPAD 0"));
+
+            Assert.That(store.TryBindAction(true, Key.RightShift, out string error), Is.True, error);
+            Assert.That(store.State.actionRightShift, Is.EqualTo("RightShift"));
+            Assert.That(ActionKeyMap.RightShiftKey, Is.EqualTo(Key.RightShift));
+            Assert.That(SessionHudPresenter.KeycapLabelFor(MinigameControlScheme.RightShiftAction), Is.EqualTo("RIGHT SHIFT"));
         }
 
         [Test]

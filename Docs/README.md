@@ -2,7 +2,7 @@
 
 ## 현재 기준 (이것을 따른다)
 
-- [`GAME_DESIGN_SPEC.md`](GAME_DESIGN_SPEC.md): **현재 제품 규칙의 단일 기준.** 리플레이성, 입력, 11개 가족, 30개 변형, Space와 오른쪽 Shift 분리
+- [`GAME_DESIGN_SPEC.md`](GAME_DESIGN_SPEC.md): **현재 제품 규칙의 단일 기준.** 리플레이성, 입력, 11개 가족, 30개 변형, Space와 동작 A 대역 분리
 - [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md): Unity 프로젝트의 현재 폴더 구조와 수정 위치
 - [`USER_TEST_GUIDE.md`](USER_TEST_GUIDE.md): 현재 메인 씬 실행 및 점검 절차
 - [`SourceAudit/ORIGINAL_GAME_UNDERSTANDING_2026-08-09.md`](SourceAudit/ORIGINAL_GAME_UNDERSTANDING_2026-08-09.md): 원본 Scratch 게임 분석과 보존 기준
@@ -10,7 +10,7 @@
 - [`Worklogs/`](Worklogs/): 에이전트가 작업 종료 때마다 추가하는 날짜·시간별 작업 내역서
 - [`Evidence/<Feature>_<YYYY-MM-DD>/`](Evidence/): Unity MCP·수동 검증 스크린샷과 `VERIFICATION.md` (저장소 루트 `Docs/` 아래만 사용)
 
-Unity에서 실행할 씬은 `Assets/Multitask/Scenes/Main.unity` 하나다. 이식판 조작키는 WASD, 방향키, 오른쪽 Shift, Space다. Space와 오른쪽 Shift는 별도 변형·별도 대역이다.
+Unity에서 실행할 씬은 `Assets/Multitask/Scenes/Main.unity` 하나다. 이식판 기본 조작키는 WASD, 방향키, 넘버패드 0, Space다. Space와 동작 A(논리 `RightShiftAction`)는 별도 변형·별도 대역이다.
 
 ## 레거시 스냅샷 (당시 기록, 현재 규칙 아님)
 

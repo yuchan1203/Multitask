@@ -156,7 +156,7 @@ namespace Multitask.UI
                 new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.61f), MenuTitle);
             CreateText("Subtitle", view.IntroScreen.transform, $"CLASSIC REMAKE  |  {milestoneLabel}", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), MenuInk);
-            view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | RIGHT SHIFT | SPACE로 시작", 26,
+            view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | NUMPAD 0 | SPACE로 시작", 26,
                 new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
 
             view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas, menuBackdrop: true);
@@ -254,7 +254,7 @@ namespace Multitask.UI
                 new Vector2(0.06f, 0.31f), new Vector2(0.94f, 0.94f), Color.white);
             GameObject instructionKeycap = CreatePanel("InstructionKeycap", view.InstructionOverlay.transform,
                 new Vector2(0.34f, 0.07f), new Vector2(0.66f, 0.30f), ButtonSecondary, CompactCornerRadius);
-            view.InstructionKeyText = CreateText("Key", instructionKeycap.transform, "R SHIFT", 26, FontStyle.Bold, TextAnchor.MiddleCenter,
+            view.InstructionKeyText = CreateText("Key", instructionKeycap.transform, "NUMPAD 0", 26, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f), Cyan);
 
             view.ResultScreen = CreateScreen("ResultScreen", canvas, menuBackdrop: true);
@@ -338,7 +338,7 @@ namespace Multitask.UI
             CreateSectionLabel("SectionControl", screen, "조작", rows.Take(SettingsSectionHeight, SettingsLabelGap));
 
             UiRow actionRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
-            view.ActionRightShiftButton = CreateButton("ActionRightShift", screen, "동작 A | RIGHT SHIFT", 18,
+            view.ActionRightShiftButton = CreateButton("ActionRightShift", screen, "동작 A | NUMPAD 0", 18,
                 actionRow.Min(0.19f), actionRow.Max(0.48f), MenuButtonFill);
             view.ActionSpaceButton = CreateButton("ActionSpace", screen, "동작 B | SPACE", 18,
                 actionRow.Min(0.52f), actionRow.Max(0.81f), MenuButtonFill);

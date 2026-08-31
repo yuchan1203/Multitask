@@ -9,12 +9,14 @@ namespace Multitask.Progress
         public const string RejectedFeedback = "그 키는 쓸 수 없습니다";
         public const string WaitingFeedback = "키를 누르세요";
 
-        public static Key RightShiftKey { get; private set; } = Key.RightShift;
+        public const Key DefaultRightHandActionKey = Key.Numpad0;
+
+        public static Key RightShiftKey { get; private set; } = DefaultRightHandActionKey;
         public static Key SpaceKey { get; private set; } = Key.Space;
 
         public static void ResetToDefaults()
         {
-            RightShiftKey = Key.RightShift;
+            RightShiftKey = DefaultRightHandActionKey;
             SpaceKey = Key.Space;
         }
 
@@ -26,7 +28,7 @@ namespace Multitask.Progress
                 return;
             }
 
-            Key right = ParseOrDefault(state.actionRightShift, Key.RightShift);
+            Key right = ParseOrDefault(state.actionRightShift, DefaultRightHandActionKey);
             Key space = ParseOrDefault(state.actionSpace, Key.Space);
             if (right == space || !IsAllowedActionKey(right) || !IsAllowedActionKey(space))
             {
@@ -47,7 +49,7 @@ namespace Multitask.Progress
             }
 
             Key other = ParseOrDefault(rightShiftSlot ? state.actionSpace : state.actionRightShift,
-                rightShiftSlot ? Key.Space : Key.RightShift);
+                rightShiftSlot ? Key.Space : DefaultRightHandActionKey);
             if (key == other)
             {
                 return false;
@@ -104,6 +106,7 @@ namespace Multitask.Progress
         {
             switch (key)
             {
+                case Key.Numpad0: return "NUMPAD 0";
                 case Key.Digit0: return "0";
                 case Key.Digit1: return "1";
                 case Key.Digit2: return "2";

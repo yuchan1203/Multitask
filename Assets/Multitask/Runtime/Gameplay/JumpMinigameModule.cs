@@ -29,7 +29,7 @@ namespace Multitask.Gameplay
         private Image playerImage;
         private GameObject obstacleTemplate;
         private GameAudioService audioService;
-        private Key jumpKey = Key.RightShift;
+        private Key jumpKey = Key.Numpad0;
         private Sprite normalPlayerSprite;
         private Sprite hitPlayerSprite;
         private float spawnTimer;

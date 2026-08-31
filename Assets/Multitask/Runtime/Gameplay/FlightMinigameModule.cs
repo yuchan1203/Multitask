@@ -28,7 +28,7 @@ namespace Multitask.Gameplay
         private Image playerImage;
         private GameObject obstacleTemplate;
         private GameAudioService audioService;
-        private Key flapKey = Key.RightShift;
+        private Key flapKey = Key.Numpad0;
         private Sprite normalPlayerSprite;
         private Sprite hitPlayerSprite;
         private Sprite warningSprite;

@@ -21,7 +21,7 @@ namespace Multitask.Progress
         public const int DifficultyCount = 6;
 
         public const float DefaultEffectsVolume = 0.65f;
-        public const string DefaultRightShiftKey = "RightShift";
+        public const string DefaultRightShiftKey = "Numpad0";
         public const string DefaultSpaceKey = "Space";
 
         public int v = CurrentSchemaVersion;

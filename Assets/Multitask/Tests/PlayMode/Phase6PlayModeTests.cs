@@ -47,7 +47,7 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.CloudLoginButton, Is.Not.Null);
             Assert.That(controller.View.CloudLogoutButton, Is.Not.Null);
             Assert.That(controller.View.CloudAccountStatus.text, Does.Contain("로그인하지"));
-            Assert.That(ButtonLabel(controller.View.ActionRightShiftButton), Does.Contain("RIGHT SHIFT"));
+            Assert.That(ButtonLabel(controller.View.ActionRightShiftButton), Does.Contain("NUMPAD 0"));
             Assert.That(ButtonLabel(controller.View.ActionSpaceButton), Does.Contain("SPACE"));
             Assert.That(controller.View.AccountCodeInput.text, Does.Not.Contain("1203"));
 

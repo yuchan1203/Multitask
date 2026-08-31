@@ -154,7 +154,7 @@ Multitask 1 (`game_id = multitask_1`)이 넣는 형태는 참고용이다. 필�
     { "sourceId": 5, "plays": 0, "clears": 0 },
     { "sourceId": 6, "plays": 0, "clears": 0 }
   ],
-  "actionRightShift": "RightShift",
+  "actionRightShift": "Numpad0",
   "actionSpace": "Space",
   "effectsVolume": 0.65,
   "effectsEnabled": true,

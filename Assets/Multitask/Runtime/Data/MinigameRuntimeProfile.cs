@@ -150,6 +150,7 @@ namespace Multitask.Data
 
             string replaced = ReplaceIgnoreCase(hint, "RIGHT SHIFT", display);
             replaced = ReplaceIgnoreCase(replaced, "오른쪽 SHIFT", display);
+            replaced = ReplaceIgnoreCase(replaced, "NUMPAD 0", display);
             replaced = ReplaceIgnoreCase(replaced, "SPACE", display);
             return replaced;
         }

@@ -153,7 +153,7 @@ namespace Multitask.Tests.PlayMode
             controller.SelectDifficulty(0);
             Assert.That(controller.View.InstructionKeyText.text, Is.Not.Empty);
             Assert.That(controller.View.InstructionKeyText.text.ToUpperInvariant(), Does.Not.Contain("SPACE"));
-            Assert.That(controller.View.InstructionKeyText.text, Does.Not.Contain("0"));
+            Assert.That(controller.View.InstructionKeyText.text, Is.Not.EqualTo("0"));
             Assert.That(RuntimeFontProvider.SupportsText(controller.View.InstructionText.text, out uint instructionMissingUnicode), Is.True,
                 $"Instruction is missing U+{instructionMissingUnicode:X4}: {controller.View.InstructionText.text}");
 

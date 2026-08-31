@@ -47,7 +47,7 @@ Assets/Multitask/
 - 효과음·BGM 교체: `Audio/BGM`, `Audio/SFX`
 - 게임 Sprite 교체: `Sprites`, `Data/SpriteLibrary.asset`
 
-이식판의 허용 게임 입력은 WASD, 방향키, 오른쪽 Shift, Space다. Space와 오른쪽 Shift는 별도 변형이다. 상세 규칙은 `Docs/GAME_DESIGN_SPEC.md`를 따른다.
+이식판의 기본 게임 입력은 WASD, 방향키, 넘버패드 0, Space다. Space와 동작 A(논리 `RightShiftAction`)는 별도 변형이다. 상세 규칙은 `Docs/GAME_DESIGN_SPEC.md`를 따른다.
 
 ## 제3자 에셋
 

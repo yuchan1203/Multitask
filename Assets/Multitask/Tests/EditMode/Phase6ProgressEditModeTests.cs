@@ -46,7 +46,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(restored.Get(1).plays, Is.EqualTo(1));
             Assert.That(restored.Get(1).clears, Is.EqualTo(1));
             Assert.That(restored.Get(6).plays, Is.EqualTo(1));
-            Assert.That(restored.actionRightShift, Is.EqualTo("RightShift"));
+            Assert.That(restored.actionRightShift, Is.EqualTo("Numpad0"));
             Assert.That(restored.actionSpace, Is.EqualTo("Space"));
             Assert.That(restored.effectsVolume, Is.EqualTo(0.65f).Within(0.001f));
             Assert.That(restored.effectsEnabled, Is.True);
