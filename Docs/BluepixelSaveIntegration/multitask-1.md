@@ -202,7 +202,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 
 `Packages/manifest.json`에 Supabase SDK 없음. Newtonsoft는 직접 의존이 아니다. 계정 JSON은 `JsonUtility`만 쓴다.
 
-WebGL(itch.io, 임베드 1280×720, `GAME_DESIGN_SPEC` §16)이 배포 대상이므로 [`game-client-common.md`](game-client-common.md)대로 **`UnityWebRequest` REST를 기본**으로 한다.
+WebGL(독립 호스트/임베드 1280×720, `GAME_DESIGN_SPEC` §16)이 배포 대상이므로 [`game-client-common.md`](game-client-common.md)대로 **`UnityWebRequest` REST를 기본**으로 한다.
 
 클라우드 코드 위치 제안 (기존 폴더 관례):
 
@@ -264,7 +264,7 @@ Verifier가 `StartGame()` 후 Input 없이 Update하면 NRE가 날 수 있다. I
 - 회원가입 UI
 - `user_id`를 다른 사람 UUID로 전송
 - service role 키를 클라이언트에 넣기
-- anon key를 git·Worklogs에 기록
+- publishable/public key를 git·Worklogs에 기록
 - `Docs/SourceAudit/Generated` 직접 수정
 - 레거시 `1203` 해금 부활
 - 설정 강조 버튼을 로그인과 `적용`에 동시에 사용

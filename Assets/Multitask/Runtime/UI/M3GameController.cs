@@ -258,39 +258,45 @@ namespace Multitask.UI
 
         public void DecreaseVolume()
         {
-            settingsService.SetEffectsVolume(settingsService.EffectsVolume - 0.1f);
-            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
+            bool changed = settingsService.SetEffectsVolume(settingsService.EffectsVolume - 0.1f);
+            uiPresenter.RefreshSettingsUi();
+            if (changed) uiPresenter.SaveSettingsChange();
         }
 
         public void IncreaseVolume()
         {
-            settingsService.SetEffectsVolume(settingsService.EffectsVolume + 0.1f);
-            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
+            bool changed = settingsService.SetEffectsVolume(settingsService.EffectsVolume + 0.1f);
+            uiPresenter.RefreshSettingsUi();
+            if (changed) uiPresenter.SaveSettingsChange();
         }
 
         public void ToggleEffects()
         {
             settingsService.ToggleEffects();
-            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
+            uiPresenter.RefreshSettingsUi();
+            uiPresenter.SaveSettingsChange();
         }
 
         public void ToggleHighContrast()
         {
             settingsService.ToggleHighContrast();
             uiPresenter.CaptureAndApplyVisualSettings();
-            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
+            uiPresenter.RefreshSettingsUi();
+            uiPresenter.SaveSettingsChange();
         }
 
         public void ToggleFullscreen()
         {
             settingsService.ToggleFullscreen();
-            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
+            uiPresenter.RefreshSettingsUi();
+            uiPresenter.SaveSettingsChange();
         }
 
         public void CycleResolution()
         {
             settingsService.CycleResolution();
-            uiPresenter.RefreshSettingsUi(stampAndUpload: true);
+            uiPresenter.RefreshSettingsUi();
+            uiPresenter.SaveSettingsChange();
         }
 
         public void CopyAccountCode()
@@ -362,7 +368,7 @@ namespace Multitask.UI
             }
 
             string password = View.CloudPasswordInput != null ? View.CloudPasswordInput.text : string.Empty;
-            cloudSync.Login(View.CloudEmailInput.text, password);
+            cloudSync.Login(View.CloudEmailInput.text, password, cloudSync.RememberSession);
             if (View.CloudPasswordInput != null)
             {
                 View.CloudPasswordInput.text = string.Empty;
@@ -372,6 +378,17 @@ namespace Multitask.UI
         public void SubmitCloudLogout()
         {
             cloudSync?.Logout();
+            RefreshCloudAccountUi();
+        }
+
+        public void ToggleCloudRememberSession()
+        {
+            if (cloudSync == null)
+            {
+                return;
+            }
+
+            cloudSync.SetRememberSession(!cloudSync.RememberSession);
             RefreshCloudAccountUi();
         }
 
@@ -406,6 +423,7 @@ namespace Multitask.UI
             uiPresenter.SetCloudAccount(
                 CloudUserMessages.Status(cloudSync.HasSession, cloudSync.SignedInEmail, cloudSync.LastSyncLabel),
                 cloudSync.LastFeedback);
+            uiPresenter.SetCloudRememberSession(cloudSync.RememberSession);
         }
 
         public void BeginBindRightShiftAction() => BeginActionKeyCapture(rightShiftSlot: true);

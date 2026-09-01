@@ -70,6 +70,7 @@ namespace Multitask.UI
         public TMP_InputField CloudPasswordInput { get; internal set; }
         public Button CloudLoginButton { get; internal set; }
         public Button CloudLogoutButton { get; internal set; }
+        public Button CloudRememberSessionButton { get; internal set; }
         public TMP_Text CloudAccountFeedback { get; internal set; }
     }
 
@@ -377,9 +378,12 @@ namespace Multitask.UI
 
             UiRow cloudButtonRow = rows.Take(SettingsRowHeight, SettingsLabelGap);
             view.CloudLoginButton = CreateButton("CloudLogin", screen, "로그인", 18,
-                cloudButtonRow.Min(0.19f), cloudButtonRow.Max(0.48f), MenuButtonFill);
+                cloudButtonRow.Min(0.19f), cloudButtonRow.Max(0.39f), MenuButtonFill);
             view.CloudLogoutButton = CreateButton("CloudLogout", screen, "로그아웃", 18,
-                cloudButtonRow.Min(0.52f), cloudButtonRow.Max(0.81f), MenuButtonFill);
+                cloudButtonRow.Min(0.42f), cloudButtonRow.Max(0.61f), MenuButtonFill);
+            view.CloudRememberSessionButton = CreateButton("CloudRememberSession", screen,
+                CloudUserMessages.RememberSession(false), 18,
+                cloudButtonRow.Min(0.64f), cloudButtonRow.Max(0.81f), MenuButtonFill);
 
             UiRow cloudFeedbackRow = rows.Take(SettingsFeedbackHeight, 0f);
             view.CloudAccountFeedback = CreateText("CloudAccountFeedback", screen, string.Empty, 16, FontStyle.Normal, TextAnchor.MiddleCenter,

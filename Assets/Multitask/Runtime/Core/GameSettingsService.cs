@@ -73,34 +73,45 @@ namespace Multitask.Core
             SaveAndApply();
         }
 
-        public void SetEffectsVolume(float value)
+        public bool SetEffectsVolume(float value)
         {
-            EffectsVolume = Mathf.Clamp01(value);
+            float next = Mathf.Clamp01(value);
+            if (Mathf.Approximately(EffectsVolume, next))
+            {
+                return false;
+            }
+
+            EffectsVolume = next;
             SaveAndApply();
+            return true;
         }
 
-        public void ToggleEffects()
+        public bool ToggleEffects()
         {
             EffectsEnabled = !EffectsEnabled;
             SaveAndApply();
+            return true;
         }
 
-        public void ToggleHighContrast()
+        public bool ToggleHighContrast()
         {
             HighContrast = !HighContrast;
             SaveAndApply();
+            return true;
         }
 
-        public void ToggleFullscreen()
+        public bool ToggleFullscreen()
         {
             Fullscreen = !Fullscreen;
             SaveAndApply();
+            return true;
         }
 
-        public void CycleResolution()
+        public bool CycleResolution()
         {
             ResolutionIndex = (ResolutionIndex + 1) % SupportedResolutions.Length;
             SaveAndApply();
+            return true;
         }
 
         private void SaveAndApply()

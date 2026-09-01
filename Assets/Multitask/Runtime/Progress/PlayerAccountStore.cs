@@ -141,9 +141,16 @@ namespace Multitask.Progress
 
         public bool TryBindAction(bool rightShiftSlot, Key key, out string error)
         {
+            string previous = rightShiftSlot ? State.actionRightShift : State.actionSpace;
             if (!ActionKeyMap.TryAssign(rightShiftSlot, key, State, out error))
             {
                 return false;
+            }
+
+            string current = rightShiftSlot ? State.actionRightShift : State.actionSpace;
+            if (string.Equals(previous, current, StringComparison.Ordinal))
+            {
+                return true;
             }
 
             Save(AccountSaveKind.StampAndUpload);

@@ -42,7 +42,7 @@
 
 ## 프로젝트 개요
 
-- 유니티 게임은 bluepixel 사이트에 임베드되지 않는다. 독립 배포(Multitask 1은 itch.io WebGL 포함)다.
+- 유니티 게임은 bluepixel 사이트에 임베드되지 않는다. 독립 배포(Unity WebGL 포함)다.
 - bluepixel이 할 일은 (1) **Supabase에 `game_saves` + RLS + `updated_at` 트리거** (2) **마이페이지에 게임별 연동 시각 표시**다.
 - 새 인증 시스템을 만들지 않는다. 기존 Supabase Auth를 그대로 쓴다.
 - `save_data` JSON은 **열거나 편집하는 UI를 만들지 않는다.** 내용은 게임 전용이다.
@@ -73,14 +73,13 @@
 
 GRANT: `authenticated`에 SELECT/INSERT/UPDATE/DELETE. 게임은 유저 JWT로 호출한다.
 
-완료 후 `api-contract.md` §5를 채운다. **anon key 원문은 계약서에 적지 않는다.** 의뢰인에게 “전달 완료 여부”와, 게임 에이전트가 받을 비밀 채널을 보고한다.
+완료 후 `api-contract.md` §5를 채운다. **publishable/public key 원문은 계약서에 적지 않는다.** 의뢰인에게 “전달 완료 여부”와, 게임 에이전트가 받을 비밀 채널을 보고한다.
 
 ### 3. CORS
 
-Multitask 1 WebGL이 itch 임베드에서 GoTrue·PostgREST를 호출한다. Supabase 프로젝트에 다음을 허용한다 (실제 임베드 origin을 브라우저 개발자 도구로 한 번 확인해서 정확히 넣는다).
+Multitask 1 WebGL이 확정된 배포/임베드 origin에서 GoTrue·PostgREST를 호출한다. Supabase 프로젝트에 다음을 허용한다 (실제 origin을 브라우저 개발자 도구로 한 번 확인해서 정확히 넣는다).
 
-- itch 임베드 origin (예: `https://html-classic.itch.zone`)
-- 필요하면 `https://*.itch.io`
+- 실제 배포/임베드 origin (예: `https://example.invalid`)
 - 로컬 확인용 localhost (에디터/로컬 웹 서버를 쓸 때만)
 
 Windows 빌드는 CORS가 필요 없다. CORS를 과하게 `*`로 열지 않는다.

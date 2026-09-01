@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Multitask.Cloud
 {
@@ -8,11 +9,12 @@ namespace Multitask.Cloud
         [Tooltip("Supabase project URL. Example: https://xxxx.supabase.co")]
         public string projectUrl;
 
-        [Tooltip("anon public key. Do not commit a filled secrets asset.")]
-        public string anonKey;
+        [Tooltip("Supabase publishable/public key. Do not commit a filled secrets asset.")]
+        [FormerlySerializedAs("anonKey")]
+        public string publicApiKey;
 
         public bool HasCredentials =>
-            !string.IsNullOrWhiteSpace(projectUrl) && !string.IsNullOrWhiteSpace(anonKey);
+            !string.IsNullOrWhiteSpace(projectUrl) && !string.IsNullOrWhiteSpace(publicApiKey);
 
         public string NormalizedUrl
         {
