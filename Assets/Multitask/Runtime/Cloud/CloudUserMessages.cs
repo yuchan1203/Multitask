@@ -7,6 +7,9 @@ namespace Multitask.Cloud
         public const string LoggedOut = "로그아웃했습니다";
         public const string NoCloudRow = "클라우드에 없음";
 
+        public static string RememberSession(bool enabled) =>
+            enabled ? "로그인 유지: 켬" : "로그인 유지: 끔";
+
         public static string For(CloudKind kind)
         {
             return kind switch

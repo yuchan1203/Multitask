@@ -19,6 +19,7 @@ namespace Multitask.Cloud
         private bool syncInFlight;
 
         public bool HasSession => session != null && !string.IsNullOrEmpty(session.AccessToken);
+        public bool RememberSession => CloudSessionStore.RememberSession;
         public string SignedInEmail => HasSession ? session.Email : string.Empty;
         public string LastFeedback { get; private set; } = string.Empty;
         public string LastSyncLabel { get; private set; } = string.Empty;
@@ -72,7 +73,7 @@ namespace Multitask.Cloud
             return new SupabaseRestBackend(this, config);
         }
 
-        public void Login(string email, string password)
+        public void Login(string email, string password, bool rememberSession = false)
         {
             if (backend == null || accountStore == null)
             {
@@ -85,6 +86,7 @@ namespace Multitask.Cloud
                 return;
             }
 
+            CloudSessionStore.SetRememberSession(rememberSession);
             syncInFlight = true;
             backend.Login(email, password, result =>
             {
@@ -115,6 +117,15 @@ namespace Multitask.Cloud
             SetFeedback(CloudUserMessages.LoggedOut);
         }
 
+        public void SetRememberSession(bool enabled)
+        {
+            CloudSessionStore.SetRememberSession(enabled);
+            if (enabled && HasSession)
+            {
+                CloudSessionStore.Save(session);
+            }
+        }
+
         public void NotifyLocalSave()
         {
             if (!HasSession || accountStore == null)
@@ -134,10 +145,22 @@ namespace Multitask.Cloud
             }
 
             syncInFlight = true;
+            RequestCloudSave(retryAfterRefresh: true);
+        }
+
+        private void RequestCloudSave(bool retryAfterRefresh)
+        {
             WithFreshToken(token =>
             {
                 backend.GetSave(token, CloudGameIds.Multitask1, get =>
                 {
+                    if (!get.Ok && get.Kind == CloudKind.SessionExpired && retryAfterRefresh &&
+                        !string.IsNullOrEmpty(session?.RefreshToken))
+                    {
+                        RequestCloudSave(retryAfterRefresh: false);
+                        return;
+                    }
+
                     syncInFlight = false;
                     if (!get.Ok)
                     {
@@ -152,7 +175,7 @@ namespace Multitask.Cloud
 
                     ApplyDecision(CloudConflictResolver.Resolve(accountStore.State, get.Value));
                 });
-            });
+            }, forceRefresh: !retryAfterRefresh);
         }
 
         private void ApplyDecision(CloudConflictDecision decision)
@@ -200,10 +223,22 @@ namespace Multitask.Cloud
             uploadQueued = false;
             uploadInFlight = true;
             PlayerAccountState snapshot = PlayerAccountStore.Parse(accountStore.ToJson());
+            UploadSnapshot(snapshot, retryAfterRefresh: true);
+        }
+
+        private void UploadSnapshot(PlayerAccountState snapshot, bool retryAfterRefresh)
+        {
             WithFreshToken(token =>
             {
                 backend.UpsertSave(token, CloudGameIds.Multitask1, snapshot, result =>
                 {
+                    if (!result.Ok && result.Kind == CloudKind.SessionExpired && retryAfterRefresh &&
+                        !string.IsNullOrEmpty(session?.RefreshToken))
+                    {
+                        UploadSnapshot(snapshot, retryAfterRefresh: false);
+                        return;
+                    }
+
                     uploadInFlight = false;
                     if (!result.Ok)
                     {
@@ -226,10 +261,10 @@ namespace Multitask.Cloud
                     SetFeedback(LastFeedback);
                     TryDrainUpload();
                 });
-            });
+            }, forceRefresh: !retryAfterRefresh);
         }
 
-        private void WithFreshToken(Action<string> then)
+        private void WithFreshToken(Action<string> then, bool forceRefresh = false)
         {
             if (session == null)
             {
@@ -238,7 +273,8 @@ namespace Multitask.Cloud
             }
 
             long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            if (session.AccessExpiresAtUnixMs - 30_000 > now || string.IsNullOrEmpty(session.RefreshToken))
+            if ((!forceRefresh && session.AccessExpiresAtUnixMs - 30_000 > now) ||
+                string.IsNullOrEmpty(session.RefreshToken))
             {
                 then(session.AccessToken);
                 return;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Multitask.Audio;
+using Multitask.Cloud;
 using Multitask.Core;
 using Multitask.Data;
 using Multitask.Progress;
@@ -54,6 +55,7 @@ namespace Multitask.UI
             view.AccountCodeApplyButton?.onClick.AddListener(host.ApplyAccountCode);
             view.CloudLoginButton?.onClick.AddListener(host.SubmitCloudLogin);
             view.CloudLogoutButton?.onClick.AddListener(host.SubmitCloudLogout);
+            view.CloudRememberSessionButton?.onClick.AddListener(host.ToggleCloudRememberSession);
             view.ActionRightShiftButton?.onClick.AddListener(host.BeginBindRightShiftAction);
             view.ActionSpaceButton?.onClick.AddListener(host.BeginBindSpaceAction);
 
@@ -115,7 +117,7 @@ namespace Multitask.UI
             }
         }
 
-        public void RefreshSettingsUi(bool stampAndUpload = false)
+        public void RefreshSettingsUi()
         {
             if (settingsService == null) return;
 
@@ -133,13 +135,24 @@ namespace Multitask.UI
             if (accountStore != null)
             {
                 settingsService.CopyTo(accountStore.State);
-                accountStore.Save(stampAndUpload ? AccountSaveKind.StampAndUpload : AccountSaveKind.LocalOnly);
+                accountStore.Save(AccountSaveKind.LocalOnly);
             }
 
             if (view.AccountCodeInput != null && accountStore != null)
             {
                 view.AccountCodeInput.text = AccountCodeCodec.Encode(accountStore.State);
             }
+        }
+
+        public void SaveSettingsChange()
+        {
+            if (settingsService == null || accountStore == null)
+            {
+                return;
+            }
+
+            settingsService.CopyTo(accountStore.State);
+            accountStore.Save(AccountSaveKind.StampAndUpload);
         }
 
         public void SetCloudAccount(string status, string feedback)
@@ -153,6 +166,11 @@ namespace Multitask.UI
             {
                 view.CloudAccountFeedback.text = RuntimeFontProvider.FormatForDisplay(feedback ?? string.Empty);
             }
+        }
+
+        public void SetCloudRememberSession(bool enabled)
+        {
+            SetButtonLabel(view.CloudRememberSessionButton, CloudUserMessages.RememberSession(enabled));
         }
 
         public void SetAccountCodeFeedback(string message)

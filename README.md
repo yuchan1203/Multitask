@@ -8,4 +8,4 @@ Unity 6 (`6000.3.15f1`) 이식판. **Git과 Unity Editor는 이 폴더를 프로
 - 폴더 구조: [`Docs/PROJECT_STRUCTURE.md`](Docs/PROJECT_STRUCTURE.md)
 - 에이전트 규칙: [`AGENTS.md`](AGENTS.md)
 
-허용 게임 조작키는 `W` `A` `S` `D`, 방향키, 오른쪽 Shift, Space다. 숫자 `0`은 사용하지 않는다. Space와 오른쪽 Shift는 별도 변형·별도 대역이다.
+허용 게임 조작키는 `W` `A` `S` `D`, 방향키, 오른쪽 Shift, Space다. 숫자 `0`은 Numpad `0`으로만 사용한다. Space와 오른쪽 Shift는 별도 변형·별도 대역이다.

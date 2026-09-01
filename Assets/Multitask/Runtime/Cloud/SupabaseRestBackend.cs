@@ -33,7 +33,7 @@ namespace Multitask.Cloud
                 email = email ?? string.Empty,
                 password = password ?? string.Empty
             });
-            host.StartCoroutine(PostAuth("token?grant_type=password", config.anonKey, body, completed));
+            host.StartCoroutine(PostAuth("token?grant_type=password", body, completed));
         }
 
         public void Refresh(string refreshToken, Action<CloudResult<CloudAuthSession>> completed)
@@ -44,7 +44,7 @@ namespace Multitask.Cloud
             }
 
             string body = JsonUtility.ToJson(new RefreshGrant { refresh_token = refreshToken ?? string.Empty });
-            host.StartCoroutine(PostAuth("token?grant_type=refresh_token", config.anonKey, body, completed));
+            host.StartCoroutine(PostAuth("token?grant_type=refresh_token", body, completed));
         }
 
         public void GetSave(string accessToken, string gameId, Action<CloudResult<CloudSaveRecord>> completed)
@@ -54,7 +54,7 @@ namespace Multitask.Cloud
                 return;
             }
 
-            string url = $"{config.NormalizedUrl}/rest/v1/game_saves?select=save_data,updated_at&game_id=eq.{UnityWebRequest.EscapeURL(gameId)}";
+            string url = $"{config.NormalizedUrl}/rest/v1/game_saves?select=save_data,updated_at&game_id=eq.{UnityWebRequest.EscapeURL(gameId)}&limit=1";
             host.StartCoroutine(Send(url, "GET", accessToken, null, false, raw => ParseGet(raw, completed)));
         }
 
@@ -100,12 +100,12 @@ namespace Multitask.Cloud
             return false;
         }
 
-        private IEnumerator PostAuth(string path, string bearer, string body, Action<CloudResult<CloudAuthSession>> completed)
+        private IEnumerator PostAuth(string path, string body, Action<CloudResult<CloudAuthSession>> completed)
         {
             yield return Send(
                 $"{config.NormalizedUrl}/auth/v1/{path}",
                 "POST",
-                bearer,
+                null,
                 body,
                 false,
                 raw =>
@@ -149,8 +149,11 @@ namespace Multitask.Cloud
 
             request.downloadHandler = new DownloadHandlerBuffer();
             request.timeout = TimeoutSeconds;
-            request.SetRequestHeader("apikey", config.anonKey);
-            request.SetRequestHeader("Authorization", "Bearer " + bearer);
+            request.SetRequestHeader("apikey", config.publicApiKey);
+            if (!string.IsNullOrEmpty(bearer))
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + bearer);
+            }
             request.SetRequestHeader("Accept", "application/json");
             if (!string.IsNullOrEmpty(body))
             {
@@ -170,6 +173,7 @@ namespace Multitask.Cloud
         {
             if (request.result == UnityWebRequest.Result.ConnectionError)
             {
+                LogWebGlFailure(request, request.responseCode);
                 bool timeout = request.error != null &&
                                request.error.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0;
                 return CloudResult<string>.Fail(timeout ? CloudKind.Timeout : CloudKind.Network, request.error);
@@ -181,6 +185,8 @@ namespace Multitask.Cloud
             {
                 return CloudResult<string>.Success(text ?? string.Empty);
             }
+
+            LogWebGlFailure(request, code);
 
             if (treat400AsCredentials && (code == 400 || code == 401))
             {
@@ -203,6 +209,20 @@ namespace Multitask.Cloud
             }
 
             return CloudResult<string>.Fail(CloudKind.Network, request.error);
+        }
+
+        private static void LogWebGlFailure(UnityWebRequest request, long statusCode)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            string origin = "unknown";
+            if (Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out Uri page))
+            {
+                origin = page.GetLeftPart(UriPartial.Authority);
+            }
+
+            // Never log request headers or response bodies: they may contain credentials or tokens.
+            Debug.LogWarning($"[Multitask.Cloud] WebGL request failed: method={request.method}, status={statusCode}, origin={origin}");
+#endif
         }
 
         private static CloudResult<CloudAuthSession> ParseAuth(string json, CloudKind fallback)

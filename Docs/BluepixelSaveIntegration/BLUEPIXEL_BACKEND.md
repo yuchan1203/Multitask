@@ -2,13 +2,13 @@
 
 이 파일 **하나만** 읽으면 된다. 유니티 코드는 대상이 아니다. 다른 채팅·저장소의 에이전트에게는 이 파일을 복사해 주면 된다.
 
-의뢰인은 코드를 직접 리뷰하지 않는다. 실행·테스트하고 한국어로 보고한다. **anon key·service role·토큰 원문을 git·이 파일·채팅에 붙이지 않는다.**
+의뢰인은 코드를 직접 리뷰하지 않는다. 실행·테스트하고 한국어로 보고한다. **publishable/public key·service role·토큰 원문을 git·이 파일·채팅에 붙이지 않는다.**
 
 ---
 
 ## 누가 무엇을 하나
 
-유니티 게임(Roll Over It 2, Multitask 1)은 **별도 에이전트**가 만든다. 게임은 사이트에 임베드되지 않고 독립 배포된다(Multitask 1은 itch.io WebGL).
+유니티 게임(Roll Over It 2, Multitask 1)은 **별도 에이전트**가 만든다. 게임은 사이트에 임베드되지 않고 독립 배포된다(Multitask 1은 Unity WebGL 호스트).
 
 bluepixel이 할 일:
 
@@ -48,8 +48,8 @@ bluepixel이 할 일:
 
 - 주체: **이미 쓰는 Supabase Auth.** 커스텀 인증 서버 없음.
 - 게임은 **로그인만** 한다. 회원가입·비번 재설정은 웹에서만.
-- 게임은 같은 프로젝트 **URL + anon key**로 GoTrue `grant_type=password`와 PostgREST를 직접 친다.
-- `game_saves` 요청에는 **유저 access token**. anon만으로 읽기/쓰기 불가.
+- 게임은 같은 프로젝트 **URL + publishable/public key**로 GoTrue `grant_type=password`와 PostgREST를 직접 친다.
+- Auth 요청에는 `apikey`만 사용하고, `game_saves` 요청에는 **유저 access token**을 조건부로 보낸다. 공개 키만으로 읽기/쓰기 불가.
 
 이메일 확인(confirm)이 필수면, 미확인 계정이 게임에 로그인되는지도 보고에 적는다.
 
@@ -127,7 +127,7 @@ PostgreSQL 버전에 따라 `EXECUTE FUNCTION` 대신 `EXECUTE PROCEDURE`일 수
 
 ### 게임이 쓰는 REST
 
-- 조회: `GET /rest/v1/game_saves?select=*&game_id=eq.<game_id>`  
+- 조회: `GET /rest/v1/game_saves?select=save_data,updated_at&game_id=eq.<game_id>&limit=1`
   `user_id` 필터 불필요. RLS가 본인만. 0건 또는 1건.
 - 저장: `POST /rest/v1/game_saves?on_conflict=user_id,game_id`  
   헤더 `Prefer: resolution=merge-duplicates,return=representation`  
@@ -170,7 +170,7 @@ Roll Over It 2는 같은 테이블에 `game_id = roll_over_it_2`로 다른 JSON�
 
 ## CORS (WebGL)
 
-Multitask 1 웹은 **itch.io**. 임베드 origin은 보통 `https://html-classic.itch.zone` 및 itch.io 하위 도메인이다.
+Multitask 1 웹 호스트는 Phase 21에서 확정한다. Unity Play/로컬 웹 서버 origin을 먼저 검증하고, 실제 배포 origin만 허용한다.
 
 Supabase Authentication URL Configuration에 실제 origin을 넣는다. 브라우저로 한 번 확인한다. `*`로 열지 않는다. Windows 빌드는 CORS와 무관하다. 에디터 확인이 필요하면 localhost만 추가한다.
 
@@ -205,12 +205,12 @@ Supabase Authentication URL Configuration에 실제 origin을 넣는다. 브라�
 
 ## 작업 후 의뢰인에게 보고할 것
 
-이 표의 **채움 여부**만. anon key 원문은 비밀 채널로 게임 쪽에 넘기고, 보고에는 “전달했는지”만 적는다.
+이 표의 **채움 여부**만. publishable/public key 원문은 비밀 채널로 게임 쪽에 넘기고, 보고에는 “전달했는지”만 적는다.
 
 | 항목 | 적을 것 |
 |---|---|
 | Supabase 프로젝트 URL | |
-| anon key | 원문 금지. 게임 에이전트에게 전달했는지 예/아니오 |
+| publishable/public key | 원문 금지. 게임 에이전트에게 전달했는지 예/아니오 |
 | Auth 제공자 | 이메일+비밀번호 켜짐 여부 |
 | 이메일 확인 필수 여부 | |
 | `user_id` FK 대상 | 예: `auth.users` |

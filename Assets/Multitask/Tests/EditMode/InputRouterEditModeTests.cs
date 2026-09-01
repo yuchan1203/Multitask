@@ -22,13 +22,13 @@ namespace Multitask.Tests.EditMode
             var root = new GameObject("InputRouterTest");
             InputRouter router = root.AddComponent<InputRouter>();
 
-            Press(keyboard.rightShiftKey);
+            Press(keyboard.numpad0Key);
             Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.True);
-            Release(keyboard.rightShiftKey);
+            Release(keyboard.numpad0Key);
 
             Press(keyboard.spaceKey);
             Assert.That(router.AllowedGameplayKeyWasPressedThisFrame(), Is.True);
-            Assert.That(router.IsKeyHeld(Key.RightShift), Is.False);
+            Assert.That(router.IsKeyHeld(Key.Numpad0), Is.False);
 
             Object.DestroyImmediate(root);
         }

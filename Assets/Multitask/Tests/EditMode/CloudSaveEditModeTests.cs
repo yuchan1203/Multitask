@@ -1,8 +1,11 @@
 using System;
 using Multitask.Cloud;
+using Multitask.Core;
 using Multitask.Progress;
+using Multitask.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Object = UnityEngine.Object;
 
 namespace Multitask.Tests.EditMode
@@ -53,6 +56,29 @@ namespace Multitask.Tests.EditMode
             store.RecordPlay(1);
             Assert.That(uploads, Is.EqualTo(1));
             Assert.That(store.State.clientUpdatedAt, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void CloudSessionStore_DefaultDoesNotPersistOrRestore()
+        {
+            CloudAuthSession session = Session();
+            CloudSessionStore.SetRememberSession(false);
+            CloudSessionStore.Save(session);
+
+            Assert.That(CloudSessionStore.RememberSession, Is.False);
+            Assert.That(CloudSessionStore.Load(), Is.Null);
+        }
+
+        [Test]
+        public void CloudSessionStore_OptInRestoresSession()
+        {
+            CloudSessionStore.SetRememberSession(true);
+            CloudSessionStore.Save(Session());
+
+            CloudAuthSession restored = CloudSessionStore.Load();
+            Assert.That(restored, Is.Not.Null);
+            Assert.That(restored.AccessToken, Is.EqualTo("access-token"));
+            Assert.That(restored.RefreshToken, Is.EqualTo("refresh-token"));
         }
 
         [Test]
@@ -211,6 +237,34 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void RefreshSettingsUi_DoesNotUpsertWhileSignedIn()
+        {
+            MockCloudSaveBackend mock = new();
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, mock);
+            sync.Login(mock.ExpectedEmail, mock.ExpectedPassword);
+            int upserts = mock.UpsertCount;
+
+            GameSettingsService settings = host.AddComponent<GameSettingsService>();
+            GameUiPresenter presenter = new(new M3UiView(), settings, store);
+            presenter.RefreshSettingsUi();
+
+            Assert.That(mock.UpsertCount, Is.EqualTo(upserts));
+        }
+
+        [Test]
+        public void PlayerAccountStore_BindingSameActionKeyDoesNotRaiseCloudEvent()
+        {
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            int uploads = 0;
+            store.SavedForCloud += () => uploads++;
+
+            Assert.That(store.TryBindAction(true, Key.Numpad0, out string error), Is.True);
+            Assert.That(error, Is.Empty);
+            Assert.That(uploads, Is.EqualTo(0));
+        }
+
+        [Test]
         public void WrongPassword_DoesNotCreateSession()
         {
             MockCloudSaveBackend mock = new();
@@ -248,6 +302,17 @@ namespace Multitask.Tests.EditMode
                 SaveData = data,
                 UpdatedAtUnixMs = updatedAt,
                 UpdatedAtRaw = DateTimeOffset.FromUnixTimeMilliseconds(updatedAt).ToString("o")
+            };
+        }
+
+        private static CloudAuthSession Session()
+        {
+            return new CloudAuthSession
+            {
+                AccessToken = "access-token",
+                RefreshToken = "refresh-token",
+                Email = "test@example.com",
+                AccessExpiresAtUnixMs = 123
             };
         }
     }

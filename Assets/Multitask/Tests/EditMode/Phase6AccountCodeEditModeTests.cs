@@ -127,6 +127,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(restored.actionRightShift, Is.EqualTo("Digit0"));
 
             PlayerAccountState numpad = PlayerAccountState.CreateDefault();
+            numpad.actionRightShift = "Digit0";
             numpad.actionSpace = "Numpad0";
             Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(numpad), out PlayerAccountState numpadRestored, out AccountCodeError numpadError), Is.True);
             Assert.That(numpadError, Is.EqualTo(AccountCodeError.None));
