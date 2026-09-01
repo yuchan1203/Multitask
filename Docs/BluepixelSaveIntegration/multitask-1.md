@@ -22,7 +22,7 @@
 
 | 항목 | 현재 구현 |
 |---|---|
-| Unity | 6000.3.15f1 (`ProjectSettings/ProjectVersion.txt`) |
+| Unity | 6000.3.22f1 (`ProjectSettings/ProjectVersion.txt`) |
 | 실행 씬 | `Assets/Multitask/Scenes/Main.unity` 하나. 메뉴는 씬이 아니라 UI 상태 |
 | 로컬 세이브 JSON | `PlayerAccountState` → PlayerPrefs 키 `multitask.account.v1` |
 | 로드 | `M3GameController.Awake` → `PlayerAccountStore.LoadPersistent()` |
