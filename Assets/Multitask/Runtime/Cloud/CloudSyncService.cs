@@ -17,6 +17,7 @@ namespace Multitask.Cloud
         private bool uploadQueued;
         private bool uploadInFlight;
         private bool syncInFlight;
+        private bool cloudBaselineResolved;
 
         public bool HasSession => session != null && !string.IsNullOrEmpty(session.AccessToken);
         public bool RememberSession => CloudSessionStore.RememberSession;
@@ -42,6 +43,10 @@ namespace Multitask.Cloud
             settingsApply = applySettings;
             onFeedback = feedback;
             backend = injected ?? CreateBackend();
+            uploadQueued = false;
+            uploadInFlight = false;
+            syncInFlight = false;
+            cloudBaselineResolved = false;
             if (accountStore != null)
             {
                 accountStore.SavedForCloud += NotifyLocalSave;
@@ -87,6 +92,7 @@ namespace Multitask.Cloud
             }
 
             CloudSessionStore.SetRememberSession(rememberSession);
+            cloudBaselineResolved = false;
             syncInFlight = true;
             backend.Login(email, password, result =>
             {
@@ -112,6 +118,10 @@ namespace Multitask.Cloud
             }
 
             session = null;
+            uploadQueued = false;
+            uploadInFlight = false;
+            syncInFlight = false;
+            cloudBaselineResolved = false;
             CloudSessionStore.Clear();
             LastSyncLabel = string.Empty;
             SetFeedback(CloudUserMessages.LoggedOut);
@@ -144,6 +154,7 @@ namespace Multitask.Cloud
                 return;
             }
 
+            cloudBaselineResolved = false;
             syncInFlight = true;
             RequestCloudSave(retryAfterRefresh: true);
         }
@@ -161,9 +172,9 @@ namespace Multitask.Cloud
                         return;
                     }
 
-                    syncInFlight = false;
                     if (!get.Ok)
                     {
+                        syncInFlight = false;
                         SetFeedback(CloudUserMessages.For(get.Kind));
                         if (get.Kind == CloudKind.SessionExpired)
                         {
@@ -174,8 +185,14 @@ namespace Multitask.Cloud
                     }
 
                     ApplyDecision(CloudConflictResolver.Resolve(accountStore.State, get.Value));
+                    cloudBaselineResolved = true;
+                    syncInFlight = false;
+                    TryDrainUpload();
                 });
-            }, forceRefresh: !retryAfterRefresh);
+            }, forceRefresh: !retryAfterRefresh, failed: () =>
+            {
+                syncInFlight = false;
+            });
         }
 
         private void ApplyDecision(CloudConflictDecision decision)
@@ -192,6 +209,9 @@ namespace Multitask.Cloud
                     NotifyLocalSave();
                     break;
                 case CloudConflictAction.ApplyCloud:
+                    // Do not turn a save queued while the initial GET was pending
+                    // into a redundant upload of the cloud snapshot that just won.
+                    uploadQueued = false;
                     ApplyCloudBlob(decision.Cloud);
                     break;
             }
@@ -215,7 +235,8 @@ namespace Multitask.Cloud
 
         private void TryDrainUpload()
         {
-            if (!uploadQueued || uploadInFlight || !HasSession || accountStore == null)
+            if (!uploadQueued || uploadInFlight || syncInFlight || !cloudBaselineResolved ||
+                !HasSession || accountStore == null)
             {
                 return;
             }
@@ -248,7 +269,10 @@ namespace Multitask.Cloud
                             Logout();
                         }
 
-                        TryDrainUpload();
+                        if (HasSession)
+                        {
+                            uploadQueued = true;
+                        }
                         return;
                     }
 
@@ -261,14 +285,21 @@ namespace Multitask.Cloud
                     SetFeedback(LastFeedback);
                     TryDrainUpload();
                 });
-            }, forceRefresh: !retryAfterRefresh);
+            }, forceRefresh: !retryAfterRefresh, failed: () =>
+            {
+                uploadInFlight = false;
+                if (HasSession)
+                {
+                    uploadQueued = true;
+                }
+            });
         }
 
-        private void WithFreshToken(Action<string> then, bool forceRefresh = false)
+        private void WithFreshToken(Action<string> then, bool forceRefresh = false, Action failed = null)
         {
             if (session == null)
             {
-                then(null);
+                failed?.Invoke();
                 return;
             }
 
@@ -290,8 +321,7 @@ namespace Multitask.Cloud
                         Logout();
                     }
 
-                    uploadInFlight = false;
-                    syncInFlight = false;
+                    failed?.Invoke();
                     return;
                 }
 

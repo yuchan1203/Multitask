@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using Multitask.Cloud;
 using Multitask.Core;
 using Multitask.Progress;
@@ -169,6 +170,23 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void SupabaseResponse_InvalidTimestampIsParseFailure()
+        {
+            MethodInfo parse = typeof(SupabaseRestBackend).GetMethod(
+                "ParseGet",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(parse, Is.Not.Null);
+
+            CloudResult<CloudSaveRecord> parsed = default;
+            var completed = new Action<CloudResult<CloudSaveRecord>>(result => parsed = result);
+            const string payload = "[{\"save_data\":{\"v\":1},\"updated_at\":\"not-a-timestamp\"}]";
+            parse.Invoke(null, new object[] { CloudResult<string>.Success(payload), completed });
+
+            Assert.That(parsed.Kind, Is.EqualTo(CloudKind.Parse));
+            Assert.That(parsed.Value, Is.Null);
+        }
+
+        [Test]
         public void GuestPlay_DoesNotCallBackend()
         {
             MockCloudSaveBackend mock = new();
@@ -209,6 +227,30 @@ namespace Multitask.Tests.EditMode
             Assert.That(store.Clears(1), Is.EqualTo(2));
             Assert.That(store.State.clientUpdatedAt, Is.EqualTo(8_000));
             Assert.That(mock.UpsertCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void InitialSync_DoesNotUploadBeforeNewerCloudDecision()
+        {
+            PlayerAccountStore.ClockMs = () => 5_000;
+            PlayerAccountState cloudState = PlayerAccountState.CreateDefault();
+            cloudState.Get(1).plays = 9;
+            var delayed = new DelayedGetBackend(Record(9_000, cloudState));
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, delayed);
+
+            sync.Login(delayed.ExpectedEmail, delayed.ExpectedPassword);
+            Assert.That(delayed.GetCount, Is.EqualTo(1));
+            Assert.That(delayed.HasPendingGet, Is.True);
+
+            store.RecordPlay(1);
+            Assert.That(delayed.UpsertCount, Is.EqualTo(0),
+                "Initial cloud GET must finish before a queued local save can upload.");
+
+            delayed.CompleteGet();
+            Assert.That(store.Plays(1), Is.EqualTo(9));
+            Assert.That(store.State.clientUpdatedAt, Is.EqualTo(9_000));
+            Assert.That(delayed.UpsertCount, Is.EqualTo(0));
         }
 
         [Test]
@@ -285,12 +327,82 @@ namespace Multitask.Tests.EditMode
             Assert.That(CloudUserMessages.Status(true, "a@b.c", "t"), Is.EqualTo("a@b.c | t"));
         }
 
-        private CloudSyncService CreateSync(PlayerAccountStore store, MockCloudSaveBackend mock)
+        private CloudSyncService CreateSync(PlayerAccountStore store, ICloudSaveBackend backend)
         {
             host = new GameObject("CloudSyncTestHost");
             CloudSyncService sync = host.AddComponent<CloudSyncService>();
-            sync.Bind(store, _ => { }, _ => { }, mock);
+            sync.Bind(store, _ => { }, _ => { }, backend);
             return sync;
+        }
+
+        private sealed class DelayedGetBackend : ICloudSaveBackend
+        {
+            private readonly CloudSaveRecord result;
+            private Action<CloudResult<CloudSaveRecord>> pendingGet;
+
+            public DelayedGetBackend(CloudSaveRecord result)
+            {
+                this.result = result;
+            }
+
+            public bool IsConfigured => true;
+            public string ExpectedEmail => "delayed@example.com";
+            public string ExpectedPassword => "password";
+            public int GetCount { get; private set; }
+            public int UpsertCount { get; private set; }
+            public bool HasPendingGet => pendingGet != null;
+
+            public void Login(string email, string password, Action<CloudResult<CloudAuthSession>> completed)
+            {
+                if (email != ExpectedEmail || password != ExpectedPassword)
+                {
+                    completed(CloudResult<CloudAuthSession>.Fail(CloudKind.InvalidCredentials));
+                    return;
+                }
+
+                completed(CloudResult<CloudAuthSession>.Success(new CloudAuthSession
+                {
+                    AccessToken = "delayed-access",
+                    RefreshToken = "delayed-refresh",
+                    Email = email,
+                    AccessExpiresAtUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 60_000
+                }));
+            }
+
+            public void Refresh(string refreshToken, Action<CloudResult<CloudAuthSession>> completed)
+            {
+                completed(CloudResult<CloudAuthSession>.Fail(CloudKind.SessionExpired));
+            }
+
+            public void GetSave(
+                string accessToken,
+                string gameId,
+                Action<CloudResult<CloudSaveRecord>> completed)
+            {
+                GetCount++;
+                pendingGet = completed;
+            }
+
+            public void CompleteGet()
+            {
+                Action<CloudResult<CloudSaveRecord>> callback = pendingGet;
+                pendingGet = null;
+                callback?.Invoke(CloudResult<CloudSaveRecord>.Success(result));
+            }
+
+            public void UpsertSave(
+                string accessToken,
+                string gameId,
+                PlayerAccountState saveData,
+                Action<CloudResult<CloudSaveRecord>> completed)
+            {
+                UpsertCount++;
+                completed(CloudResult<CloudSaveRecord>.Success(result));
+            }
+
+            public void Logout(string accessToken)
+            {
+            }
         }
 
         private static CloudSaveRecord Record(long updatedAt, PlayerAccountState state = null)
