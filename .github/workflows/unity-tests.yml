@@ -16,6 +16,17 @@ jobs:
       matrix:
         testMode: [editmode, playmode]
     steps:
+      - name: Free disk space for Unity image
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          tool-cache: false
+          swap-storage: true
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -39,4 +50,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: multitask-${{ matrix.testMode }}-results
-          path: ${{ steps.tests.outputs.artifactsPath }}
+          path: artifacts/${{ matrix.testMode }}
