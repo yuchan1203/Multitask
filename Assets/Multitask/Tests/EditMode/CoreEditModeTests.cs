@@ -462,6 +462,9 @@ namespace Multitask.Tests.EditMode
             Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(0));
             Assert.That(ball.transform.GetSiblingIndex(), Is.GreaterThan(overlay.GetSiblingIndex()));
 
+            // EditMode may invoke MonoBehaviour.LateUpdate between assertions. Disable the
+            // component so this test controls the single tick it is asserting explicitly.
+            flash.enabled = false;
             flash.Trigger();
             Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(0));
             Assert.That(panel.color, Is.EqualTo(themeFill));
