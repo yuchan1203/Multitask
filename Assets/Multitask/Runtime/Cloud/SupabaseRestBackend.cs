@@ -300,7 +300,11 @@ namespace Multitask.Cloud
             }
 
             row.save_data.EnsureDifficultySlots();
-            CloudConflictResolver.TryParseUtcMs(row.updated_at, out long ms);
+            if (!CloudConflictResolver.TryParseUtcMs(row.updated_at, out long ms))
+            {
+                completed(CloudResult<CloudSaveRecord>.Fail(CloudKind.Parse, row.updated_at));
+                return;
+            }
             completed(CloudResult<CloudSaveRecord>.Success(new CloudSaveRecord
             {
                 SaveData = row.save_data,

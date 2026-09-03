@@ -76,8 +76,7 @@ namespace Multitask.Input
             };
             foreach (Key key in allowedKeys)
             {
-                KeyControl control = keyboard[key];
-                if (control != null && control.wasPressedThisFrame)
+                if (WasKeyPressedThisFrame(key))
                 {
                     return true;
                 }
@@ -108,20 +107,19 @@ namespace Multitask.Input
 
         public bool WasKeyPressedThisFrame(Key key)
         {
-            KeyControl control = ControlFor(key);
-            return control != null && control.wasPressedThisFrame;
+            return IsControlPressedThisFrame(ControlFor(key)) ||
+                   IsControlPressedThisFrame(AlternateControlFor(key));
         }
 
         public bool WasKeyReleasedThisFrame(Key key)
         {
-            KeyControl control = ControlFor(key);
-            return control != null && control.wasReleasedThisFrame;
+            return IsControlReleasedThisFrame(ControlFor(key)) ||
+                   IsControlReleasedThisFrame(AlternateControlFor(key));
         }
 
         public bool IsKeyHeld(Key key)
         {
-            KeyControl control = ControlFor(key);
-            return control != null && control.isPressed;
+            return IsControlHeld(ControlFor(key)) || IsControlHeld(AlternateControlFor(key));
         }
 
         public bool IsAnyKeyHeld(Key[] keys)
@@ -145,6 +143,37 @@ namespace Multitask.Input
         {
             Keyboard keyboard = Keyboard.current;
             return keyboard == null ? null : keyboard[key];
+        }
+
+        private static KeyControl AlternateControlFor(Key key)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return null;
+            }
+
+            return key switch
+            {
+                Key.Numpad0 => keyboard[Key.Digit0],
+                Key.Digit0 => keyboard[Key.Numpad0],
+                _ => null
+            };
+        }
+
+        private static bool IsControlPressedThisFrame(KeyControl control)
+        {
+            return control != null && control.wasPressedThisFrame;
+        }
+
+        private static bool IsControlReleasedThisFrame(KeyControl control)
+        {
+            return control != null && control.wasReleasedThisFrame;
+        }
+
+        private static bool IsControlHeld(KeyControl control)
+        {
+            return control != null && control.isPressed;
         }
     }
 }
