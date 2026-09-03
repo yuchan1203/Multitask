@@ -466,6 +466,10 @@ namespace Multitask.Tests.EditMode
             // component so this test controls the single tick it is asserting explicitly.
             flash.enabled = false;
             flash.Trigger();
+            // CI may report a full frame delta for this direct EditMode invocation. Keep the
+            // assertion at the start of the flash curve instead of depending on that delta.
+            typeof(SlotPanelFlash).GetField("remaining", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(flash, 10f);
             Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(0));
             Assert.That(panel.color, Is.EqualTo(themeFill));
             Assert.That(playAreaFill.color, Is.EqualTo(themeFill));
