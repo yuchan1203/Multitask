@@ -34,6 +34,27 @@ MonoBehaviour:
     - c280238eece36004dbd4967094e79ab6
     - 0220aab0833d04faeb927d84ca6cc40c
     - 10b6fef1ce7e51447bd7a73bafe3b88c
+    - 4d4f22ff5308e3e4a910a675a533384b
+    - c4dffe9650c93f244b429f036b1d2373
+    - 16cceb14474414e42b4f7b8aa5e50ed0
+    - 80ebc0ca729a6e045884383c0ae8c527
+    - 5013595090b66e74eada12bec64d6920
+    - 99f159c9fd674b849a126e4cd43a03cc
+    - f82c4aa42edd3a74bb87c28114ed7174
+    - a7bd6cd3c4a08f64cb5426bebce80d74
+    - 62f562064473dba428775b5455cffdfb
+    - 99c3d09d8a9666a4b85705bd731362d5
+    - 4b68be26a920549439e5a5c852e0e439
+    - b1a230650badec84183533387c815aa5
+    - 6aa8844d35b0ed54ba9ba9af33254a3e
+    - 54473adbfa1531b4dbb952779a713f7c
+    - cd2dff299dae8d14991d3014bb6daa39
+    - 7826e3404a4741049be82a9b5570141a
+    - 30191b485192178458d2e1adf2479dcb
+    - 8f87c9adb883165408e3bc5a03f5962d
+    - a9afca737225c3947a4178ee9ce9190e
+    - 714b903ec4bfca14d9dae732bd66ce8e
+    - 78157967586e49d08e226cbd47953d0e
     values:
     - iconNameOrGuid: 
       colorIndex: 4
@@ -88,11 +109,15 @@ MonoBehaviour:
       isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
-      colorIndex: 6
+      colorIndex: 1
       isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
-      colorIndex: 6
+      colorIndex: 1
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 1
       isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
@@ -106,9 +131,89 @@ MonoBehaviour:
     - iconNameOrGuid: 
       colorIndex: 1
       isIconRecursive: 0
+      isColorRecursive: 1
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 1
+      isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
       colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 1
+    - iconNameOrGuid: 
+      colorIndex: 6
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 1
+      isIconRecursive: 0
+      isColorRecursive: 1
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
       isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
