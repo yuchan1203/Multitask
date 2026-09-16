@@ -33,6 +33,7 @@ MonoBehaviour:
     - 474142ed288d11c48ba6dc14063fbcb8
     - c280238eece36004dbd4967094e79ab6
     - 0220aab0833d04faeb927d84ca6cc40c
+    - 10b6fef1ce7e51447bd7a73bafe3b88c
     values:
     - iconNameOrGuid: 
       colorIndex: 4
@@ -110,5 +111,10 @@ MonoBehaviour:
       colorIndex: 6
       isIconRecursive: 0
       isColorRecursive: 0
+    - iconNameOrGuid: 
+      colorIndex: 4
+      isIconRecursive: 0
+      isColorRecursive: 0
   bookmarks:
   - guid: 9504882a8c96bbc408fa6baa727bf9dd
+  - guid: 474142ed288d11c48ba6dc14063fbcb8
