@@ -1,9 +1,12 @@
 name: Lightweight validation
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Combination coverage is also checked by the Unity EditMode suite.
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:

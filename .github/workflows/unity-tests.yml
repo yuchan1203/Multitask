@@ -2,9 +2,26 @@ name: Unity tests
 
 on:
   pull_request:
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '.github/workflows/unity-tests.yml'
+      - '.gitattributes'
   push:
     branches: [main]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '.github/workflows/unity-tests.yml'
+      - '.gitattributes'
   workflow_dispatch:
+
+# Keep only the latest run for each branch or pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -51,3 +68,4 @@ jobs:
         with:
           name: multitask-${{ matrix.testMode }}-results
           path: artifacts/${{ matrix.testMode }}
+          retention-days: 7
