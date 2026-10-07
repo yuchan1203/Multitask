@@ -26,14 +26,14 @@ namespace Multitask.Tests.EditMode
 {
     public sealed class CoreEditModeTests
     {
-        private const string MainScenePath = "Assets/Multitask/Scenes/Main.unity";
-        private const string DifficultyFolder = "Assets/Multitask/Data/Difficulties";
-        private const string MinigameFolder = "Assets/Multitask/Data/Minigames";
-        private const string VariantFolder = "Assets/Multitask/Data/Variants";
-        private const string SpriteFolder = "Assets/Multitask/Sprites";
-        private const string AudioFolder = "Assets/Multitask/Audio";
-        private const string SpriteLibraryPath = "Assets/Multitask/Data/SpriteLibrary.asset";
-        private const string RuntimeFontPath = "Assets/Multitask/Resources/Fonts/BMJUA_ttf SDF 2.asset";
+        private const string MainScenePath = "Assets/01.Scenes/Main.unity";
+        private const string DifficultyFolder = "Assets/07.Datas/Difficulties";
+        private const string MinigameFolder = "Assets/07.Datas/Minigames";
+        private const string VariantFolder = "Assets/07.Datas/Variants";
+        private const string SpriteFolder = "Assets/04.Sprites";
+        private const string AudioFolder = "Assets/06.Sounds";
+        private const string SpriteLibraryPath = "Assets/07.Datas/SpriteLibrary.asset";
+        private const string RuntimeFontPath = "Assets/Resources/Fonts/BMJUA_ttf SDF 2.asset";
 
         private readonly List<UnityEngine.Object> cleanup = new();
 
@@ -806,8 +806,8 @@ namespace Multitask.Tests.EditMode
             bar.SetNormalized(0.5f);
             Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
             Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
-            Assert.That(Directory.GetFiles("Assets/Multitask/Sprites/PreservedStates", "*.svg"), Has.Length.EqualTo(34));
-            Assert.That(Directory.GetFiles("Assets/Multitask/Sprites/PreservedStates", "*.png"), Is.Empty);
+            Assert.That(Directory.GetFiles("Assets/04.Sprites/PreservedStates", "*.svg"), Has.Length.EqualTo(34));
+            Assert.That(Directory.GetFiles("Assets/04.Sprites/PreservedStates", "*.png"), Is.Empty);
         }
 
         [Test]
@@ -827,7 +827,7 @@ namespace Multitask.Tests.EditMode
         public void MinigameThemeColors_SpreadHuesAwayFromDamageRed()
         {
             MinigameThemePalette themePalette = AssetDatabase.LoadAssetAtPath<MinigameThemePalette>(
-                "Assets/Multitask/Data/MinigameThemePalette.asset");
+                "Assets/07.Datas/MinigameThemePalette.asset");
             Assert.That(themePalette, Is.Not.Null);
             MinigameThemeColors.Bind(themePalette);
             try
@@ -1060,7 +1060,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(legacyCounts.Count, Is.EqualTo(30));
             Assert.That(legacyCounts.Values.Min(), Is.GreaterThan(0));
 
-            string evidenceDir = Path.Combine("Docs", "Phase4", "Evidence", "4_3");
+            string evidenceDir = Path.Combine("ValidationArtifacts", "combinations");
             Directory.CreateDirectory(evidenceDir);
             string reportPath = Path.Combine(evidenceDir, "slot-bias-report.md");
             using (var writer = new StreamWriter(reportPath, false))
@@ -1214,7 +1214,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(LoadVariants(), Has.Length.EqualTo(30));
             Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(63));
             Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(27));
-            Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Multitask/Scenes" }), Has.Length.EqualTo(1));
+            Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/01.Scenes" }), Has.Length.EqualTo(1));
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath), Is.Not.Null);
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(new[] { MainScenePath }));
             Phase2SpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<Phase2SpriteLibrary>(SpriteLibraryPath);
@@ -1227,7 +1227,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(spriteLibrary.LaneBackground, Is.Not.Null);
             Assert.That(spriteLibrary.LanePlayer, Is.Not.Null);
             Assert.That(spriteLibrary.LanePlayerHit, Is.Not.Null);
-            CatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<CatalogDefinition>("Assets/Multitask/Data/Catalog.asset");
+            CatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<CatalogDefinition>("Assets/07.Datas/Catalog.asset");
             Assert.That(catalog, Is.Not.Null);
             Assert.That(catalog.PageCount, Is.EqualTo(CatalogDefinition.RequiredPageCount));
             Assert.That(catalog.GetDescription(1), Does.Contain("{ACTION_KEYS}"));
@@ -1241,7 +1241,7 @@ namespace Multitask.Tests.EditMode
                 Assert.That(controller.Catalog, Is.EqualTo(catalog));
                 Assert.That(controller.ThemePalette, Is.Not.Null);
                 Assert.That(controller.ThemePalette, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<MinigameThemePalette>("Assets/Multitask/Data/MinigameThemePalette.asset")));
+                    AssetDatabase.LoadAssetAtPath<MinigameThemePalette>("Assets/07.Datas/MinigameThemePalette.asset")));
                 Assert.That(controller.RandomizedSession, Is.True);
                 Assert.That(controller.UseFixedSeedForTesting, Is.False);
                 Assert.That(controller.GetComponent<GameSettingsService>(), Is.Not.Null);
@@ -1249,15 +1249,15 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.AssignedMusicCount, Is.EqualTo(7));
                 Assert.That(audio.AssignedEffectCount, Is.EqualTo(17));
                 Assert.That(audio.TimerWarningClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/timer-warning.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/timer-warning.wav")));
                 Assert.That(audio.BindFailClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/bind-fail.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/bind-fail.wav")));
                 Assert.That(audio.StageClearClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/session-clear.mp3")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/session-clear.mp3")));
                 Assert.That(audio.CatchRewardClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/reward.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/reward.wav")));
                 Assert.That(audio.ShootLaserClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Multitask/Audio/SFX/shoot.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/shoot.wav")));
             }
             finally
             {

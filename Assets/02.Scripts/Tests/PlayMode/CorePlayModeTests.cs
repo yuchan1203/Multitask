@@ -86,7 +86,7 @@ namespace Multitask.Tests.PlayMode
         [UnityTest]
         public IEnumerator MainScene_UsesRoundedUiAndStartsReproducibleLegacyCombination()
         {
-            const string scenePath = "Assets/Multitask/Scenes/Main.unity";
+            const string scenePath = "Assets/01.Scenes/Main.unity";
             yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
@@ -179,7 +179,7 @@ namespace Multitask.Tests.PlayMode
         [UnityTest]
         public IEnumerator Music_UsesSymbolThemeForIntroAndResumesEachStageFromPausedPosition()
         {
-            const string scenePath = "Assets/Multitask/Scenes/Main.unity";
+            const string scenePath = "Assets/01.Scenes/Main.unity";
             yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);

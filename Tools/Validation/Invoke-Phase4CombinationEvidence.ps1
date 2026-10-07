@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $EvidenceDir) {
-    $EvidenceDir = Join-Path $projectRoot 'Docs\Phase4\Evidence\4_3'
+    $EvidenceDir = Join-Path $projectRoot 'ValidationArtifacts\combinations'
 }
 New-Item -ItemType Directory -Force -Path $EvidenceDir | Out-Null
 
@@ -31,7 +31,7 @@ function Get-UsesVertical([int]$scheme) {
 }
 
 $variants = @()
-Get-ChildItem (Join-Path $projectRoot 'Assets\Multitask\Data\Variants\*.asset') | ForEach-Object {
+Get-ChildItem (Join-Path $projectRoot 'Assets\07.Datas\Variants\*.asset') | ForEach-Object {
     $map = @{}
     foreach ($line in Get-Content $_.FullName) {
         if ($line -match '^\s*(legacyId|familyId|moduleKind|controlScheme):\s*(.+)\s*$') {

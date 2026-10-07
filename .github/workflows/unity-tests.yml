@@ -2,14 +2,8 @@ name: Unity tests
 
 on:
   pull_request:
-    paths:
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
-      - '.github/workflows/unity-tests.yml'
-      - '.gitattributes'
-  push:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'Assets/**'
       - 'Packages/**'
@@ -25,13 +19,10 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.testMode }}
+    name: EditMode and PlayMode
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'develop' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        testMode: [editmode, playmode]
     steps:
       - name: Free disk space for Unity image
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
@@ -49,6 +40,15 @@ jobs:
         with:
           lfs: true
 
+      - name: Restore Unity Library
+        id: library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: ${{ runner.os }}-unity-6000.3.22f1-library-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('Assets/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            ${{ runner.os }}-unity-6000.3.22f1-library-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}-
+
       - name: Run Unity tests
         id: tests
         uses: game-ci/unity-test-runner@v4.3.1
@@ -59,13 +59,13 @@ jobs:
         with:
           projectPath: .
           unityVersion: 6000.3.22f1
-          testMode: ${{ matrix.testMode }}
-          artifactsPath: artifacts/${{ matrix.testMode }}
+          testMode: all
+          artifactsPath: artifacts/unity
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: multitask-${{ matrix.testMode }}-results
-          path: artifacts/${{ matrix.testMode }}
+          name: multitask-unity-results
+          path: artifacts/unity
           retention-days: 7
