@@ -20,7 +20,7 @@ namespace Multitask.Tests.EditMode
 {
     public sealed class Phase4ControlEditModeTests : InputTestFixture
     {
-        private const string VariantFolder = "Assets/Multitask/Data/Variants";
+        private const string VariantFolder = "Assets/07.Datas/Variants";
         private readonly List<UnityEngine.Object> cleanup = new();
 
         [SetUp]
