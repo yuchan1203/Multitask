@@ -12,9 +12,9 @@ namespace Multitask.EditorTools
     public static class Phase2VisualAssetSetup
     {
         private const string SourceDirectory = @"C:\Users\USER\Desktop\임시 multitask 자료\svg 파일 (원본)";
-        private const string DestinationDirectory = "Assets/Multitask/Sprites/PreservedStates";
-        private const string SpriteRootDirectory = "Assets/Multitask/Sprites";
-        private const string SpriteLibraryPath = "Assets/Multitask/Data/SpriteLibrary.asset";
+        private const string DestinationDirectory = "Assets/04.Sprites/PreservedStates";
+        private const string SpriteRootDirectory = "Assets/04.Sprites";
+        private const string SpriteLibraryPath = "Assets/07.Datas/SpriteLibrary.asset";
         private const int TexturedSpriteSvgType = 1;
         private const int ExpectedRuntimeSvgCount = 63;
 
@@ -112,19 +112,19 @@ namespace Multitask.EditorTools
             }
 
             library.ConfigureStateSprites(
-                Sprites("Assets/Multitask/Sprites/catch-item.svg", "catch-food-2", "catch-food-3", "catch-food-4", "catch-food-5", "catch-food-6", "catch-food-7"),
+                Sprites("Assets/04.Sprites/catch-item.svg", "catch-food-2", "catch-food-3", "catch-food-4", "catch-food-5", "catch-food-6", "catch-food-7"),
                 Sprite("catch-miss"),
-                Sprites("Assets/Multitask/Sprites/archery-bow.svg", "archery-bow-2", "archery-bow-3", "archery-bow-4"),
-                Sprites("Assets/Multitask/Sprites/enter-player.svg", "Assets/Multitask/Sprites/enter-player-fail.svg", "Assets/Multitask/Sprites/enter-player-success.svg"),
-                Sprites("Assets/Multitask/Sprites/enter-target.svg", "enter-target-4", "enter-target-3", "enter-target-2", "enter-target-1"),
+                Sprites("Assets/04.Sprites/archery-bow.svg", "archery-bow-2", "archery-bow-3", "archery-bow-4"),
+                Sprites("Assets/04.Sprites/enter-player.svg", "Assets/04.Sprites/enter-player-fail.svg", "Assets/04.Sprites/enter-player-success.svg"),
+                Sprites("Assets/04.Sprites/enter-target.svg", "enter-target-4", "enter-target-3", "enter-target-2", "enter-target-1"),
                 Sprite("shoot-player-hit"),
                 Sprite("shoot-warning"),
                 Sprite("flight-player-hit"),
                 Sprite("flight-warning"),
                 Sprite("jump-player-hit"),
-                Sprite("Assets/Multitask/Sprites/lane-background.svg"),
-                Sprite("Assets/Multitask/Sprites/lane-player.svg"),
-                Sprite("Assets/Multitask/Sprites/lane-player-hit.svg"),
+                Sprite("Assets/04.Sprites/lane-background.svg"),
+                Sprite("Assets/04.Sprites/lane-player.svg"),
+                Sprite("Assets/04.Sprites/lane-player-hit.svg"),
                 System.Array.Empty<Sprite>(),
                 System.Array.Empty<Sprite>(),
                 Sprite("grid-background"),

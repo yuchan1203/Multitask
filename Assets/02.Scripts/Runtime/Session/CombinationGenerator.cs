@@ -35,6 +35,10 @@ namespace Multitask.Session
             {
                 throw new InvalidOperationException($"No valid four-game combination exists for seed {seed}.");
             }
+
+            // First-fit fills later slots with whatever the constrained bands leave over, so 2-axis games
+            // would almost never be introduced last. Shuffling the chosen four keeps slot order unbiased.
+            ShuffleSlots(result, random);
             if (!IsValid(result))
             {
                 throw new InvalidOperationException($"Generated combination for seed {seed} failed family or input-band validation.");
@@ -89,6 +93,15 @@ namespace Multitask.Session
                 families.Remove(candidate.FamilyId);
             }
             return false;
+        }
+
+        private static void ShuffleSlots(MinigameDefinition[] slots, Random random)
+        {
+            for (int index = slots.Length - 1; index > 0; index--)
+            {
+                int swapIndex = random.Next(index + 1);
+                (slots[index], slots[swapIndex]) = (slots[swapIndex], slots[index]);
+            }
         }
 
         private static void Shuffle(List<MinigameDefinition> list, Random random)

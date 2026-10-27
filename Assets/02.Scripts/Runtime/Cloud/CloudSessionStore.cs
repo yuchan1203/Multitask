@@ -4,11 +4,21 @@ namespace Multitask.Cloud
 {
     public static class CloudSessionStore
     {
-        public const string AccessKey = "multitask.cloud.access";
-        public const string RefreshKey = "multitask.cloud.refresh";
-        public const string EmailKey = "multitask.cloud.email";
-        public const string ExpiresKey = "multitask.cloud.expires";
-        public const string RememberSessionKey = "multitask.cloud.remember-session";
+        public const string DefaultKeyPrefix = "multitask.cloud.";
+
+        // Tests point this at a scratch prefix so they never clear a real signed-in session.
+        private static string keyPrefix = DefaultKeyPrefix;
+
+        public static string AccessKey => keyPrefix + "access";
+        public static string RefreshKey => keyPrefix + "refresh";
+        public static string EmailKey => keyPrefix + "email";
+        public static string ExpiresKey => keyPrefix + "expires";
+        public static string RememberSessionKey => keyPrefix + "remember-session";
+
+        public static void UseKeyPrefixForTests(string prefix)
+        {
+            keyPrefix = string.IsNullOrWhiteSpace(prefix) ? DefaultKeyPrefix : prefix;
+        }
 
         public static bool RememberSession => PlayerPrefs.GetInt(RememberSessionKey, 0) != 0;
 

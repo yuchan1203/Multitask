@@ -18,6 +18,8 @@ namespace Multitask.Cloud
         private bool uploadInFlight;
         private bool syncInFlight;
         private bool cloudBaselineResolved;
+        // Bumped on Bind/Logout so callbacks from an earlier session are dropped.
+        private int sessionEpoch;
 
         public bool HasSession => session != null && !string.IsNullOrEmpty(session.AccessToken);
         public bool RememberSession => CloudSessionStore.RememberSession;
@@ -43,6 +45,7 @@ namespace Multitask.Cloud
             settingsApply = applySettings;
             onFeedback = feedback;
             backend = injected ?? CreateBackend();
+            sessionEpoch++;
             uploadQueued = false;
             uploadInFlight = false;
             syncInFlight = false;
@@ -94,8 +97,14 @@ namespace Multitask.Cloud
             CloudSessionStore.SetRememberSession(rememberSession);
             cloudBaselineResolved = false;
             syncInFlight = true;
+            int epoch = sessionEpoch;
             backend.Login(email, password, result =>
             {
+                if (epoch != sessionEpoch)
+                {
+                    return;
+                }
+
                 syncInFlight = false;
                 if (!result.Ok)
                 {
@@ -118,6 +127,7 @@ namespace Multitask.Cloud
             }
 
             session = null;
+            sessionEpoch++;
             uploadQueued = false;
             uploadInFlight = false;
             syncInFlight = false;
@@ -161,10 +171,16 @@ namespace Multitask.Cloud
 
         private void RequestCloudSave(bool retryAfterRefresh)
         {
+            int epoch = sessionEpoch;
             WithFreshToken(token =>
             {
                 backend.GetSave(token, CloudGameIds.Multitask1, get =>
                 {
+                    if (epoch != sessionEpoch)
+                    {
+                        return;
+                    }
+
                     if (!get.Ok && get.Kind == CloudKind.SessionExpired && retryAfterRefresh &&
                         !string.IsNullOrEmpty(session?.RefreshToken))
                     {
@@ -191,7 +207,10 @@ namespace Multitask.Cloud
                 });
             }, forceRefresh: !retryAfterRefresh, failed: () =>
             {
-                syncInFlight = false;
+                if (epoch == sessionEpoch)
+                {
+                    syncInFlight = false;
+                }
             });
         }
 
@@ -249,10 +268,16 @@ namespace Multitask.Cloud
 
         private void UploadSnapshot(PlayerAccountState snapshot, bool retryAfterRefresh)
         {
+            int epoch = sessionEpoch;
             WithFreshToken(token =>
             {
                 backend.UpsertSave(token, CloudGameIds.Multitask1, snapshot, result =>
                 {
+                    if (epoch != sessionEpoch)
+                    {
+                        return;
+                    }
+
                     if (!result.Ok && result.Kind == CloudKind.SessionExpired && retryAfterRefresh &&
                         !string.IsNullOrEmpty(session?.RefreshToken))
                     {
@@ -287,6 +312,11 @@ namespace Multitask.Cloud
                 });
             }, forceRefresh: !retryAfterRefresh, failed: () =>
             {
+                if (epoch != sessionEpoch)
+                {
+                    return;
+                }
+
                 uploadInFlight = false;
                 if (HasSession)
                 {
@@ -311,8 +341,15 @@ namespace Multitask.Cloud
                 return;
             }
 
+            int epoch = sessionEpoch;
             backend.Refresh(session.RefreshToken, result =>
             {
+                if (epoch != sessionEpoch)
+                {
+                    failed?.Invoke();
+                    return;
+                }
+
                 if (!result.Ok)
                 {
                     SetFeedback(CloudUserMessages.For(result.Kind));

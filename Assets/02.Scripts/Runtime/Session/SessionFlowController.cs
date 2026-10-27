@@ -30,6 +30,8 @@ namespace Multitask.UI
         private readonly Action prepareCombinationForNewCombination;
         private readonly PlayerAccountStore accountStore;
 
+        public bool IsPaused { get; private set; }
+
         public SessionFlowController(
             MultitaskBootstrap bootstrap,
             GameAudioService audioService,
@@ -166,6 +168,81 @@ namespace Multitask.UI
             BeginSessionWithoutPreparingCombination(difficulty);
         }
 
+        public bool CanPause
+        {
+            get
+            {
+                AppFlowState state = bootstrap.AppFlow.CurrentState;
+                return state == AppFlowState.StageRunning || state == AppFlowState.StageIntroduction;
+            }
+        }
+
+        public void Pause()
+        {
+            if (IsPaused || !CanPause)
+            {
+                return;
+            }
+
+            IsPaused = true;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+            SetModulesEnabled(false);
+            if (view.PauseOverlay != null)
+            {
+                view.PauseOverlay.SetActive(true);
+                view.PauseOverlay.transform.SetAsLastSibling();
+            }
+        }
+
+        public void Resume()
+        {
+            if (!IsPaused)
+            {
+                return;
+            }
+
+            ClearPause();
+        }
+
+        public void QuitToMainMenu()
+        {
+            if (!IsPaused || !CanPause)
+            {
+                return;
+            }
+
+            ClearPause();
+            bootstrap.ReturnToMainMenu();
+            uiPresenter.ShowOnly(view.MainMenuScreen);
+        }
+
+        /// <summary>Restores time, audio and module input. Safe to call when not paused.</summary>
+        public void ClearPause()
+        {
+            bool wasPaused = IsPaused;
+            IsPaused = false;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            if (wasPaused)
+            {
+                SetModulesEnabled(true);
+            }
+
+            view.PauseOverlay?.SetActive(false);
+        }
+
+        private void SetModulesEnabled(bool enabled)
+        {
+            foreach (IMinigameModule module in getModules())
+            {
+                if (module is Behaviour behaviour && behaviour != null)
+                {
+                    behaviour.enabled = enabled;
+                }
+            }
+        }
+
         public void HandleKeyboardShortcuts(
             Action completeIntro,
             Action backFromDifficulty,
@@ -173,6 +250,20 @@ namespace Multitask.UI
             Action closeSettings)
         {
             AppFlowState state = bootstrap.AppFlow.CurrentState;
+            if (IsPaused)
+            {
+                if (bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+                {
+                    Resume();
+                }
+
+                return;
+            }
+            if (CanPause && bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+            {
+                Pause();
+                return;
+            }
             if (state == AppFlowState.Intro && bootstrap.Input.AllowedGameplayKeyWasPressedThisFrame())
             {
                 completeIntro();
@@ -212,22 +303,35 @@ namespace Multitask.UI
 
         public void HandleStateChanged(AppFlowState previous, AppFlowState current)
         {
+            if (IsPaused && current != AppFlowState.StageRunning && current != AppFlowState.StageIntroduction)
+            {
+                ClearPause();
+            }
+
             if (current != AppFlowState.Success && current != AppFlowState.Failure)
             {
                 return;
             }
 
             bool success = current == AppFlowState.Success;
-            DifficultyDefinition completedDifficulty = bootstrap.Session.Difficulty;
+            RunSession session = bootstrap.Session;
+            DifficultyDefinition completedDifficulty = session.Difficulty;
             if (success)
             {
                 RecordClear(completedDifficulty);
             }
+
+            float survived = session.SurvivedSeconds;
+            bool newBest = accountStore != null && completedDifficulty != null &&
+                           accountStore.RecordSurvival(completedDifficulty.SourceId, survived);
+            float best = accountStore != null && completedDifficulty != null
+                ? accountStore.BestSeconds(completedDifficulty.SourceId)
+                : survived;
             view.ResultTitle.text = success ? "성공!" : "다시 도전!";
             view.ResultTitle.color = success ? M3UiFactory.ResultSuccessInk : M3UiFactory.Magenta;
             view.ResultSummary.text = success
-                ? $"{completedDifficulty.DisplayName} 완료 | 남은 HP {Mathf.CeilToInt(bootstrap.Session.Health)}"
-                : "한 가지씩 보지 말고 화면 전체의 리듬을 읽어 보세요";
+                ? $"{completedDifficulty.DisplayName} 완료 | 남은 HP {Mathf.CeilToInt(session.Health)}"
+                : ResultPresentation.FailureSummary(survived, session.ActiveGameCount, best, newBest);
             uiPresenter.ShowOnly(view.ResultScreen);
         }
 

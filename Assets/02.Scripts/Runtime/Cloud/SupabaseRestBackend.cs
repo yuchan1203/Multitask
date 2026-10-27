@@ -299,6 +299,12 @@ namespace Multitask.Cloud
                 return;
             }
 
+            if (row.save_data.v < 1 || row.save_data.v > PlayerAccountState.CurrentSchemaVersion)
+            {
+                completed(CloudResult<CloudSaveRecord>.Fail(CloudKind.UnsupportedVersion, row.save_data.v.ToString()));
+                return;
+            }
+
             row.save_data.EnsureDifficultySlots();
             if (!CloudConflictResolver.TryParseUtcMs(row.updated_at, out long ms))
             {

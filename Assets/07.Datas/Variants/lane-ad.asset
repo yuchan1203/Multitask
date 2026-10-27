@@ -17,12 +17,8 @@ MonoBehaviour:
   legacyTargetNames:
   - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30 1"
   - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30 2"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: lane-dodge
   moduleKind: 3
   controlScheme: 4
   legacyId: 12
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "A / D\uB85C \uC548\uC804\uD55C \uCE78\uC744 \uC120\uD0DD\uD558\uC138\uC694"

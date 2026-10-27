@@ -9,12 +9,8 @@ MonoBehaviour:
   id: grid-arrow
   displayName: "칸피하기XY · 방향키"
   legacyTargetNames: []
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: xy-dodge
   moduleKind: 4
   controlScheme: 3
   legacyId: 50
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "방향키로 5×5 격자를 이동하세요"

@@ -17,7 +17,8 @@ namespace Multitask.Cloud
         SessionExpired,
         Server,
         NotConfigured,
-        Parse
+        Parse,
+        UnsupportedVersion
     }
 
     public readonly struct CloudResult<T>

@@ -17,12 +17,8 @@ MonoBehaviour:
   legacyTargetNames:
   - "\uAC8C\uC784//\uC810\uD504 1"
   - "\uAC8C\uC784//\uC810\uD504 2"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: jump
   moduleKind: 6
   controlScheme: 10
   legacyId: 35
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "RIGHT SHIFT\uB85C \uC7A5\uC560\uBB3C\uC744 \uB6F0\uC5B4\uB118\uC73C\uC138\uC694"

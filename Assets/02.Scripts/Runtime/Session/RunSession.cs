@@ -29,6 +29,7 @@ namespace Multitask.Session
         public int NextGameIndex => Mathf.Clamp(ActiveGameCount, 0, RequiredSlotCount - 1);
         public float Health { get; private set; }
         public float RemainingTime { get; private set; }
+        public float SurvivedSeconds { get; private set; }
 
         public void Configure(DifficultyDefinition difficulty, IReadOnlyList<MinigameDefinition> definitions)
         {
@@ -62,6 +63,7 @@ namespace Multitask.Session
 
             Health = difficulty.StartingHealth;
             RemainingTime = 0f;
+            SurvivedSeconds = 0f;
             ActiveGameCount = 0;
             Phase = RunPhase.Ready;
             events.Publish(new GameEventMessage(GameEventType.SessionConfigured, payload: this));
@@ -103,6 +105,7 @@ namespace Multitask.Session
                 return;
             }
 
+            SurvivedSeconds += Mathf.Min(deltaTime, RemainingTime);
             RemainingTime = Mathf.Max(0f, RemainingTime - deltaTime);
             if (RemainingTime <= 0f)
             {
@@ -161,6 +164,7 @@ namespace Multitask.Session
 
             Health = Difficulty.StartingHealth;
             RemainingTime = 0f;
+            SurvivedSeconds = 0f;
             ActiveGameCount = 0;
             Phase = RunPhase.Ready;
             events.Publish(new GameEventMessage(GameEventType.SessionReset, payload: this));

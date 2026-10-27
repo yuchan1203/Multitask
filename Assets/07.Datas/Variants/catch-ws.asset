@@ -15,12 +15,8 @@ MonoBehaviour:
   id: catch-ws
   displayName: "\uBC1B\uAE30 \xB7 W S"
   legacyTargetNames: []
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: catch
   moduleKind: 8
   controlScheme: 5
   legacyId: 27
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "W / S\uB85C \uBAA8\uB4E0 \uC74C\uC2DD\uC744 \uBC1B\uC73C\uC138\uC694"

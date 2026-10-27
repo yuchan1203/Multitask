@@ -9,12 +9,8 @@ MonoBehaviour:
   id: lane-arrow
   displayName: "칸피하기 · ← →"
   legacyTargetNames: []
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: lane-dodge
   moduleKind: 3
   controlScheme: 1
   legacyId: 4
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "← / →로 안전한 칸을 선택하세요"

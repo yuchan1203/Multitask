@@ -15,13 +15,9 @@ MonoBehaviour:
   id: enter-arrow
   displayName: "\uB4E4\uC5B4\uAC00\uAE30 \xB7 \uBC29\uD5A5\uD0A4"
   legacyTargetNames: []
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: enter
   moduleKind: 11
   controlScheme: 3
   legacyId: 49
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "\uBC29\uD5A5\uD0A4\uB85C \uC0AC\uAC01\uD615 \uBAA9\uD45C \uC548\uC5D0
     \uB4E4\uC5B4\uAC00\uC138\uC694"

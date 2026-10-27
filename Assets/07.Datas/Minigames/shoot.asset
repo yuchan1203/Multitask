@@ -18,11 +18,7 @@ MonoBehaviour:
   - "\uAC8C\uC784//\uC3D8\uAE30 1"
   - "\uAC8C\uC784//\uC3D8\uAE30 2"
   - "\uAC8C\uC784//\uC3D8\uAE30 3"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: shoot
   moduleKind: 0
   controlScheme: 0
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint:

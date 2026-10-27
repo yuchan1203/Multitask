@@ -34,6 +34,9 @@ namespace Multitask.UI
         public TMP_Text InstructionText { get; internal set; }
         public TMP_Text InstructionKeyText { get; internal set; }
         public GameObject InstructionOverlay { get; internal set; }
+        public GameObject PauseOverlay { get; internal set; }
+        public Button PauseResumeButton { get; internal set; }
+        public Button PauseMenuButton { get; internal set; }
         public GameObject[] SlotCovers { get; internal set; }
         public RectTransform[] SlotAreas { get; internal set; }
         public Image[] SlotPanels { get; internal set; }
@@ -257,6 +260,19 @@ namespace Multitask.UI
                 new Vector2(0.34f, 0.07f), new Vector2(0.66f, 0.30f), ButtonSecondary, CompactCornerRadius);
             view.InstructionKeyText = CreateText("Key", instructionKeycap.transform, "NUMPAD 0", 26, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f), Cyan);
+
+            // In-game overlay like the instruction card, so it sits outside the menu button colour rule.
+            view.PauseOverlay = CreatePanel("PauseOverlay", view.SessionScreen.transform, Vector2.zero, Vector2.one, Hex(0x000000B8), 0f);
+            GameObject pauseCard = CreatePanel("PauseCard", view.PauseOverlay.transform, new Vector2(0.3f, 0.3f), new Vector2(0.7f, 0.7f), Hex(0x080C17F0), CardCornerRadius);
+            CreateText("PauseTitle", pauseCard.transform, "일시정지", 52, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.92f), Color.white);
+            CreateText("PauseHint", pauseCard.transform, "ESC로 계속", 22, FontStyle.Normal, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.46f), new Vector2(0.94f, 0.62f), Cyan);
+            view.PauseResumeButton = CreateButton("PauseResume", pauseCard.transform, "계속", 28,
+                new Vector2(0.08f, 0.1f), new Vector2(0.48f, 0.36f), Cyan);
+            view.PauseMenuButton = CreateButton("PauseMenu", pauseCard.transform, "메인 메뉴", 28,
+                new Vector2(0.52f, 0.1f), new Vector2(0.92f, 0.36f), ButtonSecondary);
+            view.PauseOverlay.SetActive(false);
 
             view.ResultScreen = CreateScreen("ResultScreen", canvas, menuBackdrop: true);
             view.ResultTitle = CreateText("ResultTitle", view.ResultScreen.transform, "성공!", 82, FontStyle.Bold, TextAnchor.MiddleCenter,

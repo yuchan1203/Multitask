@@ -9,6 +9,8 @@ namespace Multitask.Progress
         public int sourceId;
         public int plays;
         public int clears;
+        // Longest time survived in one run (all stages summed). Older saves omit it and read as 0.
+        public float bestSeconds;
     }
 
     /// <summary>
@@ -66,6 +68,9 @@ namespace Multitask.Progress
                 row.sourceId = sourceId;
                 row.plays = Mathf.Max(0, row.plays);
                 row.clears = Mathf.Max(0, row.clears);
+                row.bestSeconds = float.IsNaN(row.bestSeconds) || float.IsInfinity(row.bestSeconds)
+                    ? 0f
+                    : Mathf.Max(0f, row.bestSeconds);
                 difficulties[sourceId - 1] = row;
             }
         }
@@ -91,7 +96,7 @@ namespace Multitask.Progress
             for (int index = 0; index < difficulties.Length; index++)
             {
                 DifficultyCountRecord row = difficulties[index];
-                if (row != null && (row.plays != 0 || row.clears != 0))
+                if (row != null && (row.plays != 0 || row.clears != 0 || row.bestSeconds > 0f))
                 {
                     return false;
                 }

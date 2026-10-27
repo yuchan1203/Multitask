@@ -15,12 +15,8 @@ MonoBehaviour:
   id: balance-ad
   displayName: "\uADE0\uD615 \xB7 A D"
   legacyTargetNames: []
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: balance
   moduleKind: 10
   controlScheme: 4
   legacyId: 16
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "A / D\uB85C \uACF5\uC744 \uB5A8\uC5B4\uC9C0\uC9C0 \uC54A\uAC8C \uC720\uC9C0\uD558\uC138\uC694"

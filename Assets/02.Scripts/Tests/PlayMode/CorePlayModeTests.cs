@@ -223,6 +223,84 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.UnloadSceneAsync(scene);
         }
 
+        [UnityTest]
+        public IEnumerator Pause_FreezesRunAndCanQuitToMainMenu()
+        {
+            const string scenePath = "Assets/01.Scenes/Main.unity";
+            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+            yield return null;
+            Scene scene = SceneManager.GetSceneByPath(scenePath);
+            M3GameController controller = FindController(scene);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+            try
+            {
+                controller.CompleteIntro();
+                controller.OpenDifficultySelect();
+                controller.SelectDifficulty(0);
+                controller.StartCurrentStage();
+                Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.StageRunning));
+
+                controller.PauseRun();
+                Assert.That(controller.IsPaused, Is.True);
+                Assert.That(Time.timeScale, Is.EqualTo(0f));
+                Assert.That(controller.View.PauseOverlay.activeSelf, Is.True);
+                Assert.That(controller.Modules.OfType<Behaviour>().All(module => !module.enabled), Is.True);
+                float remaining = controller.Bootstrap.Session.RemainingTime;
+                yield return null;
+                yield return null;
+                Assert.That(controller.Bootstrap.Session.RemainingTime, Is.EqualTo(remaining));
+
+                controller.ResumeRun();
+                Assert.That(controller.IsPaused, Is.False);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(controller.View.PauseOverlay.activeSelf, Is.False);
+                Assert.That(controller.Modules.OfType<Behaviour>().All(module => module.enabled), Is.True);
+
+                controller.PauseRun();
+                controller.QuitRunToMainMenu();
+                Assert.That(controller.IsPaused, Is.False);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(AudioListener.pause, Is.False);
+                Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
+                Assert.That(controller.View.MainMenuScreen.activeSelf, Is.True);
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
+                controller.AccountStore.IsolateInMemory();
+            }
+
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest]
+        public IEnumerator Failure_ShowsSurvivedTimeAndStoresBest()
+        {
+            const string scenePath = "Assets/01.Scenes/Main.unity";
+            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+            yield return null;
+            Scene scene = SceneManager.GetSceneByPath(scenePath);
+            M3GameController controller = FindController(scene);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+
+            controller.CompleteIntro();
+            controller.OpenDifficultySelect();
+            controller.SelectDifficulty(0);
+            controller.StartCurrentStage();
+            controller.Bootstrap.TickSession(4f);
+            controller.Bootstrap.ApplyDamage(10_000f);
+            yield return null;
+
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Failure));
+            Assert.That(controller.View.ResultSummary.text, Does.Contain("4.0초"));
+            Assert.That(controller.View.ResultSummary.text, Does.Contain("새 기록!"));
+            Assert.That(controller.AccountStore.BestSeconds(1), Is.EqualTo(4f).Within(0.001f));
+
+            controller.AccountStore.IsolateInMemory();
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
         public static IEnumerator CompleteRun(M3GameController controller, params float[] stageDurations)
         {
             foreach (float duration in stageDurations)

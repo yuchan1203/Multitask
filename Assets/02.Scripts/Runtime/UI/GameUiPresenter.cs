@@ -16,6 +16,8 @@ namespace Multitask.UI
         private readonly M3UiView view;
         private readonly GameSettingsService settingsService;
         private readonly PlayerAccountStore accountStore;
+        private const float HighContrastDarkFillThreshold = 0.55f;
+
         private readonly Dictionary<Graphic, Color> baseGraphicColors = new();
 
         public GameUiPresenter(M3UiView view, GameSettingsService settingsService, PlayerAccountStore accountStore = null)
@@ -58,6 +60,8 @@ namespace Multitask.UI
             view.CloudRememberSessionButton?.onClick.AddListener(host.ToggleCloudRememberSession);
             view.ActionRightShiftButton?.onClick.AddListener(host.BeginBindRightShiftAction);
             view.ActionSpaceButton?.onClick.AddListener(host.BeginBindSpaceAction);
+            view.PauseResumeButton?.onClick.AddListener(host.ResumeRun);
+            view.PauseMenuButton?.onClick.AddListener(host.QuitRunToMainMenu);
 
             foreach (Button button in view.Root.GetComponentsInChildren<Button>(true))
             {
@@ -221,6 +225,7 @@ namespace Multitask.UI
         public void CaptureAndApplyVisualSettings()
         {
             if (view?.Root == null || settingsService == null) return;
+            PruneDestroyedGraphics();
             Graphic[] graphics = view.Root.GetComponentsInChildren<Graphic>(true);
             foreach (Graphic graphic in graphics)
             {
@@ -237,21 +242,48 @@ namespace Multitask.UI
                     continue;
                 }
 
-                if (graphic is TMP_Text)
-                {
-                    graphic.color = Color.Lerp(original, Color.white, 0.25f);
-                    continue;
-                }
-
-                if (original.grayscale < 0.25f)
-                {
-                    graphic.color = new Color(0f, 0f, 0f, original.a);
-                    continue;
-                }
-                float maximum = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
-                float scale = maximum <= 0.001f ? 1f : 1f / maximum;
-                graphic.color = new Color(original.r * scale, original.g * scale, original.b * scale, original.a);
+                graphic.color = HighContrastColor(original, graphic is TMP_Text);
             }
+        }
+
+        public static Color HighContrastColor(Color original, bool isText)
+        {
+            if (isText)
+            {
+                return Color.Lerp(original, Color.white, 0.25f);
+            }
+
+            if (original.grayscale < 0.25f)
+            {
+                return new Color(0f, 0f, 0f, original.a);
+            }
+
+            // Fills dark enough to carry white text (same threshold as the menu text-colour rule)
+            // get darker, so the navy accent stays distinct instead of brightening into the default fill.
+            if (original.grayscale <= HighContrastDarkFillThreshold)
+            {
+                return new Color(original.r * 0.6f, original.g * 0.6f, original.b * 0.6f, original.a);
+            }
+
+            float maximum = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
+            float scale = maximum <= 0.001f ? 1f : 1f / maximum;
+            return new Color(original.r * scale, original.g * scale, original.b * scale, original.a);
+        }
+
+        public int TrackedGraphicCount => baseGraphicColors.Count;
+
+        private void PruneDestroyedGraphics()
+        {
+            List<Graphic> destroyed = null;
+            foreach (Graphic graphic in baseGraphicColors.Keys)
+            {
+                if (graphic != null) continue;
+                destroyed ??= new List<Graphic>();
+                destroyed.Add(graphic);
+            }
+
+            if (destroyed == null) return;
+            foreach (Graphic graphic in destroyed) baseGraphicColors.Remove(graphic);
         }
 
         private bool ShouldSkipVisualSettings(Graphic graphic)

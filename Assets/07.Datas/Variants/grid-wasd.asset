@@ -18,12 +18,8 @@ MonoBehaviour:
   - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30XY 1"
   - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30XY 2"
   - "\uAC8C\uC784//\uCE78\uD53C\uD558\uAE30XY 3"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: xy-dodge
   moduleKind: 4
   controlScheme: 6
   legacyId: 58
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "W A S D\uB85C 5\xD75 \uACA9\uC790\uB97C \uC774\uB3D9\uD558\uC138\uC694"

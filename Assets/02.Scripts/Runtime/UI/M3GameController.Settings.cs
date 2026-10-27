@@ -171,7 +171,16 @@ namespace Multitask.UI
             settingsService.ApplyFrom(state);
             uiPresenter?.CaptureAndApplyVisualSettings();
             uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
-            RebuildModules();
+            if (IsRunInProgress)
+            {
+                // A late cloud response must not tear down the slots of a run in progress.
+                modulesNeedRebuild = true;
+            }
+            else
+            {
+                RebuildModules();
+            }
+
             uiPresenter?.RefreshSettingsUi();
             uiPresenter?.RefreshActionKeyLabels();
             RefreshCloudAccountUi();

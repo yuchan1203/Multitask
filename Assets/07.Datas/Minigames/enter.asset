@@ -17,11 +17,7 @@ MonoBehaviour:
   legacyTargetNames:
   - "\uAC8C\uC784//\uB4E4\uC5B4\uAC00\uAE30 1"
   - "\uAC8C\uC784//\uB4E4\uC5B4\uAC00\uAE30 2"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: enter
   moduleKind: 0
   controlScheme: 0
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint:

@@ -23,7 +23,7 @@
 | 항목 | 현재 구현 |
 |---|---|
 | Unity | 6000.3.22f1 (`ProjectSettings/ProjectVersion.txt`) |
-| 실행 씬 | `Assets/Multitask/Scenes/Main.unity` 하나. 메뉴는 씬이 아니라 UI 상태 |
+| 실행 씬 | `Assets/01.Scenes/Main.unity` 하나. 메뉴는 씬이 아니라 UI 상태 |
 | 로컬 세이브 JSON | `PlayerAccountState` → PlayerPrefs 키 `multitask.account.v1` |
 | 로드 | `M3GameController.Awake` → `PlayerAccountStore.LoadPersistent()` |
 | 오프라인 이전 | 설정 화면 `MT6-` 계정 코드 (`AccountCodeCodec`). 적용은 **전체 덮어쓰기** |
@@ -37,7 +37,7 @@
 
 ## 1. 화면 흐름과 로그인 위치
 
-`AppFlowState` (`Assets/Multitask/Runtime/Core/AppFlowState.cs`):
+`AppFlowState` (`Assets/02.Scripts/Runtime/Core/AppFlowState.cs`):
 
 `Boot` → (현재 부팅은 Intro를 건너뛰고) `MainMenu` → `DifficultySelect` / `Catalog` / `Settings`.
 
@@ -64,7 +64,7 @@
 
 단계 길이: 1게임×10초 → 2×15초 → 3×20초 → 4×위 표. 공유 HP, 단계 사이 회복 없음. 성공 = 4단계 타이머를 HP>0으로 버팀. 실패 = HP≤0.
 
-자산: `Assets/Multitask/Data/Difficulties/*.asset`. HP/초를 세이브에 넣지 않는다. 세이브는 횟수만.
+자산: `Assets/07.Datas/Difficulties/*.asset`. HP/초를 세이브에 넣지 않는다. 세이브는 횟수만.
 
 ---
 
@@ -72,7 +72,7 @@
 
 계약서 §7과 동일하다. C# 원본:
 
-- `Assets/Multitask/Runtime/Progress/PlayerAccountState.cs`
+- `Assets/02.Scripts/Runtime/Progress/PlayerAccountState.cs`
 - `DifficultyCountRecord`: `sourceId`, `plays`, `clears`
 - `CurrentSchemaVersion = 1`, `DifficultyCount = 6`
 
@@ -135,7 +135,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 
 ## 5. 설정 UI
 
-생성: `Assets/Multitask/Runtime/UI/M3UiFactory.cs`. 카드 안 현재 묶음: **소리 / 화면 / 조작 / 계정 코드**.
+생성: `Assets/02.Scripts/Runtime/UI/M3UiFactory.cs`. 카드 안 현재 묶음: **소리 / 화면 / 조작 / 계정 코드**.
 
 **다섯 번째 묶음 제목: `bluepixel 계정`.** `계정 코드` 묶음은 삭제하지 않는다. 오프라인 백업이다.
 
@@ -206,12 +206,12 @@ WebGL(독립 호스트/임베드 1280×720, `GAME_DESIGN_SPEC` §16)이 배포 �
 
 클라우드 코드 위치 제안 (기존 폴더 관례):
 
-- `Assets/Multitask/Runtime/Progress/` — `clientUpdatedAt`, 충돌 리졸버, 스토어 연동
-- 또는 `Assets/Multitask/Runtime/Cloud/` — Auth 클라이언트. UI는 `Runtime/UI`
+- `Assets/02.Scripts/Runtime/Progress/` — `clientUpdatedAt`, 충돌 리졸버, 스토어 연동
+- 또는 `Assets/02.Scripts/Runtime/Cloud/` — Auth 클라이언트. UI는 `Runtime/UI`
 
 제3자 폴더(`Assets/300Mind` 등)에 넣지 않는다.
 
-gitignore할 키 에셋 경로를 정하고 `.gitignore`에 추가한다. 예: `Assets/Multitask/Data/Local/SupabaseSecrets.asset` (실제 이름은 구현 시). `.meta`가 커밋되면 가이드 에셋만 두고 값은 로컬에 둔다.
+gitignore할 키 에셋 경로를 정하고 `.gitignore`에 추가한다. 예: `Assets/07.Datas/Local/SupabaseSecrets.asset` (실제 이름은 구현 시). `.meta`가 커밋되면 가이드 에셋만 두고 값은 로컬에 둔다.
 
 ---
 
@@ -219,10 +219,10 @@ gitignore할 키 에셋 경로를 정하고 `.gitignore`에 추가한다. 예: `
 
 기존:
 
-- `Assets/Multitask/Tests/EditMode/Phase6ProgressEditModeTests.cs`
-- `Assets/Multitask/Tests/EditMode/Phase6AccountCodeEditModeTests.cs`
-- `Assets/Multitask/Tests/PlayMode/Phase6PlayModeTests.cs`
-- `Assets/Multitask/Tests/PlayMode/CorePlayModeTests.cs`
+- `Assets/02.Scripts/Tests/EditMode/Phase6ProgressEditModeTests.cs`
+- `Assets/02.Scripts/Tests/EditMode/Phase6AccountCodeEditModeTests.cs`
+- `Assets/02.Scripts/Tests/PlayMode/Phase6PlayModeTests.cs`
+- `Assets/02.Scripts/Tests/PlayMode/CorePlayModeTests.cs`
 
 추가할 것 (실 Supabase 없이):
 

@@ -15,9 +15,12 @@ namespace Multitask.Tests.EditMode
     {
         private GameObject host;
 
+        private const string TestCloudKeyPrefix = "multitask.tests.cloud.";
+
         [SetUp]
         public void SetUp()
         {
+            CloudSessionStore.UseKeyPrefixForTests(TestCloudKeyPrefix);
             CloudSessionStore.Clear();
             PlayerAccountStore.ResetClockForTests();
             ActionKeyMap.ResetToDefaults();
@@ -27,6 +30,7 @@ namespace Multitask.Tests.EditMode
         public void TearDown()
         {
             CloudSessionStore.Clear();
+            CloudSessionStore.UseKeyPrefixForTests(null);
             PlayerAccountStore.ResetClockForTests();
             ActionKeyMap.ResetToDefaults();
             if (host != null)
@@ -187,6 +191,69 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void SupabaseResponse_NewerSchemaVersionIsRejected()
+        {
+            MethodInfo parse = typeof(SupabaseRestBackend).GetMethod(
+                "ParseGet",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(parse, Is.Not.Null);
+
+            CloudResult<CloudSaveRecord> parsed = default;
+            var completed = new Action<CloudResult<CloudSaveRecord>>(result => parsed = result);
+            string payload = "[{\"save_data\":{\"v\":" + (PlayerAccountState.CurrentSchemaVersion + 1) +
+                             "},\"updated_at\":\"2026-10-27T00:00:00Z\"}]";
+            parse.Invoke(null, new object[] { CloudResult<string>.Success(payload), completed });
+
+            Assert.That(parsed.Kind, Is.EqualTo(CloudKind.UnsupportedVersion));
+            Assert.That(parsed.Value, Is.Null);
+        }
+
+        [Test]
+        public void CloudSessionStore_TestsUseScratchKeys()
+        {
+            Assert.That(CloudSessionStore.AccessKey, Does.StartWith(TestCloudKeyPrefix));
+            Assert.That(CloudSessionStore.AccessKey, Does.Not.StartWith(CloudSessionStore.DefaultKeyPrefix));
+        }
+
+        [Test]
+        public void LateCloudGet_AfterLogout_IsIgnored()
+        {
+            PlayerAccountState cloudState = PlayerAccountState.CreateDefault();
+            cloudState.Get(1).plays = 9;
+            var delayed = new DelayedGetBackend(Record(9_000, cloudState));
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, delayed);
+
+            sync.Login(delayed.ExpectedEmail, delayed.ExpectedPassword);
+            Assert.That(delayed.HasPendingGet, Is.True);
+            sync.Logout();
+
+            delayed.CompleteGet();
+            Assert.That(sync.HasSession, Is.False);
+            Assert.That(store.Plays(1), Is.EqualTo(0), "A GET from a signed-out session must not replace local progress.");
+            Assert.That(delayed.UpsertCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void LateCloudGet_AfterRelogin_DoesNotApplyTwice()
+        {
+            PlayerAccountState cloudState = PlayerAccountState.CreateDefault();
+            cloudState.Get(1).plays = 9;
+            var delayed = new DelayedGetBackend(Record(9_000, cloudState));
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            CloudSyncService sync = CreateSync(store, delayed);
+
+            sync.Login(delayed.ExpectedEmail, delayed.ExpectedPassword);
+            sync.Logout();
+            sync.Login(delayed.ExpectedEmail, delayed.ExpectedPassword);
+            Assert.That(delayed.GetCount, Is.EqualTo(2));
+
+            delayed.CompleteGet();
+            Assert.That(sync.HasSession, Is.True);
+            Assert.That(store.Plays(1), Is.EqualTo(9));
+        }
+
+        [Test]
         public void GuestPlay_DoesNotCallBackend()
         {
             MockCloudSaveBackend mock = new();
@@ -338,7 +405,7 @@ namespace Multitask.Tests.EditMode
         private sealed class DelayedGetBackend : ICloudSaveBackend
         {
             private readonly CloudSaveRecord result;
-            private Action<CloudResult<CloudSaveRecord>> pendingGet;
+            private readonly System.Collections.Generic.Queue<Action<CloudResult<CloudSaveRecord>>> pendingGets = new();
 
             public DelayedGetBackend(CloudSaveRecord result)
             {
@@ -350,7 +417,7 @@ namespace Multitask.Tests.EditMode
             public string ExpectedPassword => "password";
             public int GetCount { get; private set; }
             public int UpsertCount { get; private set; }
-            public bool HasPendingGet => pendingGet != null;
+            public bool HasPendingGet => pendingGets.Count > 0;
 
             public void Login(string email, string password, Action<CloudResult<CloudAuthSession>> completed)
             {
@@ -380,14 +447,16 @@ namespace Multitask.Tests.EditMode
                 Action<CloudResult<CloudSaveRecord>> completed)
             {
                 GetCount++;
-                pendingGet = completed;
+                pendingGets.Enqueue(completed);
             }
 
+            // Completes every pending GET in request order, stale ones included.
             public void CompleteGet()
             {
-                Action<CloudResult<CloudSaveRecord>> callback = pendingGet;
-                pendingGet = null;
-                callback?.Invoke(CloudResult<CloudSaveRecord>.Success(result));
+                while (pendingGets.Count > 0)
+                {
+                    pendingGets.Dequeue().Invoke(CloudResult<CloudSaveRecord>.Success(result));
+                }
             }
 
             public void UpsertSave(

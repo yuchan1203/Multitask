@@ -17,12 +17,8 @@ MonoBehaviour:
   legacyTargetNames:
   - "게임//점프 1"
   - "게임//점프 2"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: jump
   moduleKind: 6
   controlScheme: 11
   legacyId: 43
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "SPACE로 장애물을 뛰어넘으세요"

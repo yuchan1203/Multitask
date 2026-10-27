@@ -10,7 +10,7 @@
 - [`Worklogs/`](Worklogs/): 에이전트가 작업 종료 때마다 추가하는 날짜·시간별 작업 내역서
 - [`Evidence/<Feature>_<YYYY-MM-DD>/`](Evidence/): Unity MCP·수동 검증 스크린샷과 `VERIFICATION.md` (저장소 루트 `Docs/` 아래만 사용)
 
-Unity에서 실행할 씬은 `Assets/Multitask/Scenes/Main.unity` 하나다. 이식판 기본 조작키는 WASD, 방향키, 넘버패드 0, Space다. Space와 동작 A(논리 `RightShiftAction`)는 별도 변형·별도 대역이다.
+Unity에서 실행할 씬은 `Assets/01.Scenes/Main.unity` 하나다. 이식판 기본 조작키는 WASD, 방향키, 넘버패드 0, Space다. Space와 동작 A(논리 `RightShiftAction`)는 별도 변형·별도 대역이다.
 
 ## 레거시 스냅샷 (당시 기록, 현재 규칙 아님)
 

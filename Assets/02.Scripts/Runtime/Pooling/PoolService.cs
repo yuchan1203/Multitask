@@ -12,6 +12,9 @@ namespace Multitask.Pooling
         private readonly HashSet<GameObject> rented = new();
         private Transform poolRoot;
 
+        public int TemplateCount => available.Count;
+        public int TrackedInstanceCount => origins.Count;
+
         private void Awake()
         {
             EnsurePoolRoot();
@@ -83,6 +86,77 @@ namespace Multitask.Pooling
             foreach (GameObject instance in instances)
             {
                 Return(instance);
+            }
+        }
+
+        /// <summary>
+        /// Drops every bucket whose template lives under <paramref name="root"/> (or is already destroyed),
+        /// destroying idle pooled copies. Call before tearing down module slots so the pool does not keep
+        /// buckets for templates that will never be rented again.
+        /// </summary>
+        public int ReleaseTemplatesUnder(Transform root)
+        {
+            var released = new HashSet<GameObject>();
+            foreach (GameObject template in available.Keys)
+            {
+                if (IsReleasable(template, root)) released.Add(template);
+            }
+            foreach (GameObject template in origins.Values)
+            {
+                if (IsReleasable(template, root)) released.Add(template);
+            }
+            if (released.Count == 0)
+            {
+                return 0;
+            }
+
+            foreach (GameObject template in released)
+            {
+                if (!available.TryGetValue(template, out Stack<GameObject> stack))
+                {
+                    continue;
+                }
+
+                foreach (GameObject instance in stack)
+                {
+                    DestroyPooled(instance);
+                }
+                available.Remove(template);
+            }
+
+            var orphaned = new List<GameObject>();
+            foreach (KeyValuePair<GameObject, GameObject> pair in origins)
+            {
+                if (released.Contains(pair.Value)) orphaned.Add(pair.Key);
+            }
+            foreach (GameObject instance in orphaned)
+            {
+                origins.Remove(instance);
+                rented.Remove(instance);
+            }
+
+            return released.Count;
+        }
+
+        private static bool IsReleasable(GameObject template, Transform root)
+        {
+            return template == null || (root != null && template.transform.IsChildOf(root));
+        }
+
+        private static void DestroyPooled(GameObject instance)
+        {
+            if (instance == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
+            {
+                Destroy(instance);
+            }
+            else
+            {
+                DestroyImmediate(instance);
             }
         }
 

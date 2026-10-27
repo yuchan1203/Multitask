@@ -18,13 +18,9 @@ MonoBehaviour:
   - "\uAC8C\uC784//\uC591\uAD81 1"
   - "\uAC8C\uC784//\uC591\uAD81 2"
   - "\uAC8C\uC784//\uC591\uAD81 3"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: archery
   moduleKind: 9
   controlScheme: 10
   legacyId: 34
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "\uC624\uB978\uCABD SHIFT\uB85C \uD654\uC0B4\uC744 \uBC1C\uC0AC\uD574
     \uACFC\uB141\uC744 \uB9DE\uD788\uC138\uC694"

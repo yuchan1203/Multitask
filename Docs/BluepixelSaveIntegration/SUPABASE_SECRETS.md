@@ -3,7 +3,7 @@
 publishable/public key와 프로젝트 URL은 git에 올리지 않는다.
 
 1. Unity 메뉴: `Create → Multitask → Supabase Config`
-2. 에셋을 `Assets/Multitask/Resources/SupabaseSecrets.asset`으로 저장
+2. 에셋을 `Assets/Resources/SupabaseSecrets.asset`으로 저장
 3. bluepixel 쪽에서 받은 프로젝트 URL과 publishable/public key를 붙인다
 4. 이 파일은 `.gitignore`에 있다
 

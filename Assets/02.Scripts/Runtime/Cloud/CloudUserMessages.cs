@@ -21,6 +21,7 @@ namespace Multitask.Cloud
                 CloudKind.NotConfigured => "클라우드에 연결하지 못했습니다",
                 CloudKind.Network => "클라우드에 연결하지 못했습니다",
                 CloudKind.Parse => "클라우드에 연결하지 못했습니다",
+                CloudKind.UnsupportedVersion => "새 버전의 클라우드 세이브입니다. 게임을 업데이트하세요",
                 _ => "클라우드에 연결하지 못했습니다"
             };
         }

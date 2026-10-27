@@ -2,7 +2,7 @@
 
 Unity 6 (`6000.3.22f1`) 이식판. **Git과 Unity Editor는 이 폴더를 프로젝트 루트로 연다.**
 
-- 실행 씬: `Assets/Multitask/Scenes/Main.unity`
+- 실행 씬: `Assets/01.Scenes/Main.unity`
 - 제품 기준: [`Docs/GAME_DESIGN_SPEC.md`](Docs/GAME_DESIGN_SPEC.md)
 - 문서 인덱스: [`Docs/README.md`](Docs/README.md)
 - 폴더 구조: [`Docs/PROJECT_STRUCTURE.md`](Docs/PROJECT_STRUCTURE.md)

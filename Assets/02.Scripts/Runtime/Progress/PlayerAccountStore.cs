@@ -99,6 +99,21 @@ namespace Multitask.Progress
 
         public int Clears(int sourceId) => IsKnown(sourceId) ? State.Get(sourceId).clears : 0;
 
+        public float BestSeconds(int sourceId) => IsKnown(sourceId) ? State.Get(sourceId).bestSeconds : 0f;
+
+        /// <summary>Stores <paramref name="survivedSeconds"/> if it beats the difficulty's best. Returns true on a new best.</summary>
+        public bool RecordSurvival(int sourceId, float survivedSeconds)
+        {
+            if (!IsKnown(sourceId) || float.IsNaN(survivedSeconds) || survivedSeconds <= State.Get(sourceId).bestSeconds)
+            {
+                return false;
+            }
+
+            State.Get(sourceId).bestSeconds = survivedSeconds;
+            Save(AccountSaveKind.StampAndUpload);
+            return true;
+        }
+
         public bool IsUnlocked(int sourceId)
         {
             if (sourceId <= 1)

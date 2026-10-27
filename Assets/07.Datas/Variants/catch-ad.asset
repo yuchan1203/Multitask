@@ -17,12 +17,8 @@ MonoBehaviour:
   legacyTargetNames:
   - "\uAC8C\uC784//\uBC1B\uAE30 1"
   - "\uAC8C\uC784//\uBC1B\uAE30 2"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: catch
   moduleKind: 8
   controlScheme: 4
   legacyId: 11
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "A / D\uB85C \uBAA8\uB4E0 \uC74C\uC2DD\uC744 \uBC1B\uC73C\uC138\uC694"

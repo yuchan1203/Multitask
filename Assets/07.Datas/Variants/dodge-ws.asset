@@ -17,12 +17,8 @@ MonoBehaviour:
   legacyTargetNames:
   - "\uAC8C\uC784//\uD53C\uD558\uAE30 1"
   - "\uAC8C\uC784//\uD53C\uD558\uAE30 2"
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: dodge
   moduleKind: 1
   controlScheme: 5
   legacyId: 25
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "W / S\uB85C \uC774\uB3D9\uD574 \uD22C\uC0AC\uCCB4\uB97C \uD53C\uD558\uC138\uC694"

@@ -1060,6 +1060,18 @@ namespace Multitask.Tests.EditMode
             Assert.That(legacyCounts.Count, Is.EqualTo(30));
             Assert.That(legacyCounts.Values.Min(), Is.GreaterThan(0));
 
+            // SPEC §6: no long-run slot bias. Each family's share in every slot stays near its overall share
+            // (0.02 is about 4 standard deviations at 5,000 seeds).
+            foreach (KeyValuePair<string, int> family in familyCounts)
+            {
+                double overall = family.Value / (5000.0 * 4);
+                for (int slot = 0; slot < 4; slot++)
+                {
+                    double share = slotFamilyCounts.TryGetValue((slot, family.Key), out int count) ? count / 5000.0 : 0;
+                    Assert.That(share, Is.EqualTo(overall).Within(0.02), $"{family.Key} in slot {slot + 1}");
+                }
+            }
+
             string evidenceDir = Path.Combine("ValidationArtifacts", "combinations");
             Directory.CreateDirectory(evidenceDir);
             string reportPath = Path.Combine(evidenceDir, "slot-bias-report.md");

@@ -9,12 +9,8 @@ MonoBehaviour:
   id: dodge-arrow-vertical
   displayName: "피하기 · ↑ ↓"
   legacyTargetNames: []
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: dodge
   moduleKind: 1
   controlScheme: 2
   legacyId: 17
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "↑ / ↓로 이동해 투사체를 피하세요"

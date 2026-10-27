@@ -100,6 +100,13 @@ function Invoke-Generate($allVariants, [int]$seed) {
     if (-not (Find-Fill 0 $candidates $result $families 0)) {
         throw "No valid combination for seed $seed"
     }
+    # Mirrors CombinationGenerator.ShuffleSlots: slot order is shuffled after the four are chosen.
+    for ($i = 3; $i -gt 0; $i--) {
+        $j = $random.Next($i + 1)
+        $tmp = $result[$i]
+        $result[$i] = $result[$j]
+        $result[$j] = $tmp
+    }
     return $result
 }
 

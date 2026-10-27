@@ -65,6 +65,7 @@ namespace Multitask.UI
         private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
         private int currentSeed;
         private int actionBindSlot;
+        private bool modulesNeedRebuild;
 
         public M3UiView View { get; private set; }
         public MultitaskBootstrap Bootstrap => bootstrap;
@@ -86,6 +87,8 @@ namespace Multitask.UI
         public MinigameThemePalette ThemePalette => themePalette;
         public Phase2SpriteLibrary Phase2Sprites => phase2SpriteLibrary;
         public PlayerAccountStore AccountStore => accountStore;
+        public bool IsRunInProgress => bootstrap?.AppFlow != null && bootstrap.AppFlow.CurrentState is
+            AppFlowState.SessionSetup or AppFlowState.StageIntroduction or AppFlowState.StageRunning;
 
         private void Awake()
         {
@@ -178,9 +181,30 @@ namespace Multitask.UI
                 bootstrap.AppFlow.StateChanged -= sessionFlow.HandleStateChanged;
             }
 
+            sessionFlow?.ClearPause();
             hudPresenter?.Dispose();
             hudPresenter = null;
             SlotDamageFlashBridge.Clear();
+        }
+
+        // Leaving the window (tab switch, alt-tab, itch iframe blur) must not drain HP while nobody is looking.
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            // Batch-mode test runs have no real window focus, so they would pause spuriously.
+            if (Application.isBatchMode)
+            {
+                return;
+            }
+
+            if (!hasFocus && sessionFlow != null && bootstrap.AppFlow.CurrentState == AppFlowState.StageRunning)
+            {
+                sessionFlow.Pause();
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            OnApplicationFocus(!paused);
         }
 
         private void RegisterSlotDamageFlashBridge()
@@ -253,6 +277,11 @@ namespace Multitask.UI
 
             sessionFlow.BeginSession(difficulty);
         }
+
+        public bool IsPaused => sessionFlow != null && sessionFlow.IsPaused;
+        public void PauseRun() => sessionFlow.Pause();
+        public void ResumeRun() => sessionFlow.Resume();
+        public void QuitRunToMainMenu() => sessionFlow.QuitToMainMenu();
 
         public void StartCurrentStage() => sessionFlow.StartCurrentStage();
         public void PrepareNextStageIntroduction() => sessionFlow.PrepareNextStageIntroduction();
@@ -367,6 +396,11 @@ namespace Multitask.UI
         {
             if (!randomizedSession || useFixedSeedForTesting)
             {
+                if (modulesNeedRebuild)
+                {
+                    RebuildModules();
+                }
+
                 return;
             }
 
@@ -398,8 +432,10 @@ namespace Multitask.UI
 
         private void RebuildModules()
         {
+            modulesNeedRebuild = false;
             foreach (RectTransform area in View.SlotAreas)
             {
+                bootstrap.Pool?.ReleaseTemplatesUnder(area);
                 foreach (MinigameModuleBase module in area.GetComponents<MinigameModuleBase>()) Destroy(module);
                 for (int child = area.childCount - 1; child >= 0; child--) Destroy(area.GetChild(child).gameObject);
             }

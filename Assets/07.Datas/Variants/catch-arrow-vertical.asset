@@ -15,12 +15,8 @@ MonoBehaviour:
   id: catch-arrow-vertical
   displayName: "\uBC1B\uAE30 \xB7 \u2191 \u2193"
   legacyTargetNames: []
-  prefab: {fileID: 0}
-  startAction: {fileID: 0}
   familyId: catch
   moduleKind: 8
   controlScheme: 2
   legacyId: 19
-  preferredSlot: -1
-  selectionWeight: 1
   controlHint: "\u2191 / \u2193\uB85C \uBAA8\uB4E0 \uC74C\uC2DD\uC744 \uBC1B\uC73C\uC138\uC694"
