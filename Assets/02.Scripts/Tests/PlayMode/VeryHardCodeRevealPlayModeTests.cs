@@ -14,16 +14,15 @@ namespace Multitask.Tests.PlayMode
         [UnityTest]
         public IEnumerator VeryHardSuccess_DoesNotRevealLegacyUnlockCode()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<GameController>()).First(value => value != null);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             controller.AccountStore.IsolateInMemory();
 
             controller.CompleteIntro();
             controller.OpenDifficultySelect();
+            yield return PlayModeBoot.Wait(controller);
             controller.SelectDifficulty(4);
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.DifficultySelect));
 
             for (int sourceId = 1; sourceId <= 4; sourceId++)
@@ -32,6 +31,7 @@ namespace Multitask.Tests.PlayMode
             }
 
             controller.SelectDifficulty(4);
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.Bootstrap.Session.Difficulty.SourceId, Is.EqualTo(5));
             yield return CompleteRun(controller, 10.1f, 15.1f, 20.1f, 120.1f);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
@@ -40,12 +40,15 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.AccountStore.IsUnlocked(6), Is.True);
 
             controller.ReturnToMainMenu();
+            yield return PlayModeBoot.Wait(controller);
             controller.OpenDifficultySelect();
+            yield return PlayModeBoot.Wait(controller);
             controller.SelectDifficulty(0);
+            yield return PlayModeBoot.Wait(controller);
             yield return CompleteRun(controller, 10.1f, 15.1f, 20.1f, 10.1f);
             Assert.That(controller.View.ResultTitle.text, Does.Not.Contain("1203"));
             Assert.That(controller.View.ResultSummary.text, Does.Not.Contain("1203"));
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
         }
 
         private static IEnumerator CompleteRun(GameController controller, params float[] stageDurations)

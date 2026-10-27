@@ -205,18 +205,6 @@ namespace Multitask.UI
             ClearPause();
         }
 
-        public void QuitToMainMenu()
-        {
-            if (!IsPaused || !CanPause)
-            {
-                return;
-            }
-
-            ClearPause();
-            bootstrap.ReturnToMainMenu();
-            uiPresenter.ShowOnly(view.MainMenuScreen);
-        }
-
         /// <summary>Restores time, audio and module input. Safe to call when not paused.</summary>
         public void ClearPause()
         {
@@ -229,7 +217,7 @@ namespace Multitask.UI
                 SetModulesEnabled(true);
             }
 
-            view.PauseOverlay?.SetActive(false);
+            if (view.PauseOverlay != null) view.PauseOverlay.SetActive(false);
         }
 
         private void SetModulesEnabled(bool enabled)

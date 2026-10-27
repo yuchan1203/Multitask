@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66ca88fe1631d6d4283c8703eeb0d6ea, type: 3}
+  m_Name: MinigameViews
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Gameplay.MinigameViewSet
+  entries:
+  - Kind: 1
+    Prefab: {fileID: 8672949596688913586, guid: 2be1ae66e3bbcd0418471dc41745e4ad, type: 3}
+  - Kind: 2
+    Prefab: {fileID: 2721066959971919188, guid: 67e92d25670ad9a4db103c516c598ce5, type: 3}
+  - Kind: 3
+    Prefab: {fileID: 6591326245441605174, guid: ddc8b3df6a04927489b55efe8e37d19b, type: 3}
+  - Kind: 4
+    Prefab: {fileID: 6524902218652661501, guid: a66616d80b6eb3b4a86543fc55594724, type: 3}
+  - Kind: 5
+    Prefab: {fileID: 1163228717319695329, guid: 72be64d36ee1a5d4faee2e259a36de53, type: 3}
+  - Kind: 6
+    Prefab: {fileID: 8951681418182958923, guid: 229e0529b24813c4aa682e9e57c17d6f, type: 3}
+  - Kind: 7
+    Prefab: {fileID: 3003368478514100556, guid: 114ad39e462931d41be4ba8bcfd187f2, type: 3}
+  - Kind: 8
+    Prefab: {fileID: 8932872751947452746, guid: f646dd005211ac44cb25711cb173bc60, type: 3}
+  - Kind: 9
+    Prefab: {fileID: 4306756071344379854, guid: 9b37ddf7bf73dfd45b5f280dc8c86bfc, type: 3}
+  - Kind: 10
+    Prefab: {fileID: 2721858537764270618, guid: 6a7a8baba3b910342a1a7d8f06b27537, type: 3}
+  - Kind: 11
+    Prefab: {fileID: 1386632326665640936, guid: a237d82fe3bf1df478b91b55b6889bb2, type: 3}

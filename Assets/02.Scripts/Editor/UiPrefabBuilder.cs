@@ -1,60 +1,90 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Multitask.Data;
+using Multitask.Gameplay;
 using Multitask.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace Multitask.EditorTools
 {
     /// <summary>
-    /// Creates Assets/03.Prefabs/UI/GameUI.prefab from the code-defined layout (UiFactory) and points the
-    /// Main scene's GameController at it. After that the prefab is the source of truth for the UI layout;
-    /// rebuilding overwrites manual prefab edits.
+    /// Generates the editable assets that the code used to build at runtime:
+    /// UI prefabs per content scene, minigame view prefabs, and the five scenes (Boot + Title/Guide/Setting/Game).
+    /// After generation the prefabs are the source of truth; regenerating overwrites manual prefab edits.
     /// </summary>
     public static class UiPrefabBuilder
     {
-        public const string PrefabPath = "Assets/03.Prefabs/UI/GameUI.prefab";
-        private const string MainScenePath = "Assets/01.Scenes/Main.unity";
+        public const string UiPrefabFolder = "Assets/03.Prefabs/UI";
+        public const string MinigamePrefabFolder = "Assets/03.Prefabs/Minigames";
+        public const string MinigameViewSetPath = "Assets/07.Datas/MinigameViews.asset";
 
-        [MenuItem("Multitask/UI/Rebuild UI Prefab From Code")]
-        public static void RebuildFromMenu()
+        private static readonly UiHalf[] Halves = { UiHalf.Title, UiHalf.Guide, UiHalf.Setting, UiHalf.Game };
+
+        public static string UiPrefabPath(UiHalf half) => $"{UiPrefabFolder}/{UiLayout.CanvasName(half)}.prefab";
+
+        public static string ScenePath(UiHalf half) => GameController.ScenePathFor(half);
+
+        [MenuItem("Multitask/UI/Rebuild UI Prefabs From Code")]
+        public static void RebuildUiFromMenu()
         {
-            if (File.Exists(PrefabPath) &&
-                !EditorUtility.DisplayDialog("UI 프리팹 다시 만들기",
-                    "GameUI.prefab을 코드 기본 배치로 덮어씁니다. 프리팹에서 직접 바꾼 내용은 사라집니다.", "덮어쓰기", "취소"))
+            if (!Confirm("UI 프리팹 다시 만들기", "TitleUI·GuideUI·SettingUI·GameUI 프리팹을 코드 기본 배치로 덮어씁니다. 프리팹에서 직접 바꾼 내용은 사라집니다."))
             {
                 return;
             }
 
-            GameObject prefab = Build();
-            AssignToMainScene(prefab);
-            Selection.activeObject = prefab;
+            foreach (UiHalf half in Halves) BuildUiPrefab(half);
         }
 
-        /// <summary>Batch-mode entry point: -executeMethod Multitask.EditorTools.UiPrefabBuilder.BuildAndAssign</summary>
-        public static void BuildAndAssign()
+        [MenuItem("Multitask/Minigames/Rebuild View Prefabs From Code")]
+        public static void RebuildMinigamesFromMenu()
         {
-            GameObject prefab = Build();
-            AssignToMainScene(prefab);
+            if (!Confirm("미니게임 프리팹 다시 만들기", "Assets/03.Prefabs/Minigames의 11개 프리팹을 코드 기본 배치로 덮어씁니다. 프리팹에서 직접 바꾼 내용은 사라집니다."))
+            {
+                return;
+            }
+
+            BuildMinigameViews(FindBootController());
         }
 
-        public static GameObject Build()
+        /// <summary>
+        /// Batch entry point (-executeMethod Multitask.EditorTools.UiPrefabBuilder.SetupAll): creates BootScene from the
+        /// scene that holds the services if needed, then (re)builds every prefab, the content scenes and Build Settings.
+        /// </summary>
+        public static void SetupAll()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath)!);
+            EnsureBootScene();
+            foreach (UiHalf half in Halves) BuildUiPrefab(half);
+            BuildMinigameViews(FindBootController());
+            AssignViewSet();
+            foreach (UiHalf half in Halves) BuildContentScene(half);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(GameController.BootScenePath, true),
+                new EditorBuildSettingsScene(GameController.TitleScenePath, true),
+                new EditorBuildSettingsScene(GameController.GuideScenePath, true),
+                new EditorBuildSettingsScene(GameController.SettingScenePath, true),
+                new EditorBuildSettingsScene(GameController.GameScenePath, true)
+            };
+            AssetDatabase.SaveAssets();
+            Debug.Log("[UiPrefabBuilder] scenes, UI prefabs and minigame prefabs are ready");
+        }
+
+        public static GameObject BuildUiPrefab(UiHalf half)
+        {
+            Directory.CreateDirectory(UiPrefabFolder);
             var owner = new GameObject("UiPrefabBuildOwner");
             try
             {
-                UiLayout layout = UiLayout.BuildForPrefab(owner.transform);
+                UiLayout layout = UiLayout.BuildForPrefab(owner.transform, half);
                 StripNonAssetReferences(layout.gameObject);
-                GameObject saved = PrefabUtility.SaveAsPrefabAsset(layout.gameObject, PrefabPath, out bool success);
-                if (!success)
-                {
-                    throw new IOException($"Could not save {PrefabPath}.");
-                }
-
-                Debug.Log($"[UiPrefabBuilder] saved {PrefabPath}");
-                return saved;
+                return Save(layout.gameObject, UiPrefabPath(half));
             }
             finally
             {
@@ -62,27 +92,132 @@ namespace Multitask.EditorTools
             }
         }
 
-        private static void AssignToMainScene(GameObject prefab)
+        public static MinigameViewSet BuildMinigameViews(GameController controller)
         {
-            var scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Single);
-            GameController controller = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
+            Directory.CreateDirectory(MinigamePrefabFolder);
+            MinigameModuleFactory factory = controller.CreateDefaultViewFactory();
+            var owner = new GameObject("MinigameViewBuildOwner", typeof(RectTransform));
+            var entries = new List<MinigameViewSet.Entry>();
+            try
             {
-                controller = root.GetComponentInChildren<GameController>(true);
-                if (controller != null) break;
+                // Same size as a session play area (1920x1080 reference, quarter slot minus padding).
+                ((RectTransform)owner.transform).sizeDelta = new Vector2(820f, 335f);
+                foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
+                {
+                    if (kind == MinigameModuleKind.Unknown) continue;
+                    MinigameViewLayout view = factory.BuildDefaultView(kind, (RectTransform)owner.transform);
+                    view.name = $"{kind}View";
+                    StripNonAssetReferences(view.gameObject);
+                    GameObject saved = Save(view.gameObject, $"{MinigamePrefabFolder}/{kind}View.prefab");
+                    entries.Add(new MinigameViewSet.Entry { Kind = kind, Prefab = saved.GetComponent<MinigameViewLayout>() });
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(owner);
             }
 
-            if (controller == null)
+            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
+            if (viewSet == null)
             {
-                throw new System.InvalidOperationException("Main scene has no GameController.");
+                viewSet = ScriptableObject.CreateInstance<MinigameViewSet>();
+                AssetDatabase.CreateAsset(viewSet, MinigameViewSetPath);
             }
 
+            viewSet.SetEntries(entries.ToArray());
+            EditorUtility.SetDirty(viewSet);
+            AssetDatabase.SaveAssets();
+            return viewSet;
+        }
+
+        /// <summary>BootScene holds the services. On first setup it is split off the scene that has the GameController.</summary>
+        private static void EnsureBootScene()
+        {
+            if (File.Exists(GameController.BootScenePath))
+            {
+                return;
+            }
+
+            Scene source = EditorSceneManager.OpenScene(GameController.GameScenePath, OpenSceneMode.Single);
+            Scene boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            foreach (GameObject root in source.GetRootGameObjects())
+            {
+                SceneManager.MoveGameObjectToScene(root, boot);
+            }
+
+            if (!EditorSceneManager.SaveScene(boot, GameController.BootScenePath))
+            {
+                throw new IOException($"Could not save {GameController.BootScenePath}.");
+            }
+
+            EditorSceneManager.SaveScene(source);
+        }
+
+        private static void BuildContentScene(UiHalf half)
+        {
+            string path = ScenePath(half);
+            Scene scene = File.Exists(path)
+                ? EditorSceneManager.OpenScene(path, OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Content scenes carry only UI; camera, light and services come from BootScene.
+            foreach (GameObject root in scene.GetRootGameObjects()) Object.DestroyImmediate(root);
+
+            var guard = new GameObject("ContentSceneGuard", typeof(ContentSceneGuard));
+            SceneManager.MoveGameObjectToScene(guard, scene);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(UiPrefabPath(half));
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            // Note: ImageWithRoundedCorners runs in edit mode and gives each image a material on enable, so the saved
+            // scene carries m_Material overrides. They are harmless; the component rebuilds its material at runtime.
+            if (!EditorSceneManager.SaveScene(scene, path))
+            {
+                throw new IOException($"Could not save {path}.");
+            }
+        }
+
+        private static void AssignViewSet()
+        {
+            Scene boot = EditorSceneManager.OpenScene(GameController.BootScenePath, OpenSceneMode.Single);
+            // Load after opening the scene: a Single-mode open unloads assets nothing references yet.
+            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
+            GameController controller = FindController(boot);
             var serialized = new SerializedObject(controller);
-            serialized.FindProperty("uiPrefab").objectReferenceValue = prefab.GetComponent<UiLayout>();
+            serialized.FindProperty("minigameViews").objectReferenceValue = viewSet;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[UiPrefabBuilder] {MainScenePath} now uses {PrefabPath}");
+            EditorSceneManager.MarkSceneDirty(boot);
+            if (!EditorSceneManager.SaveScene(boot) || viewSet == null)
+            {
+                throw new IOException($"Could not link {MinigameViewSetPath} into {GameController.BootScenePath}.");
+            }
+        }
+
+        private static GameController FindBootController()
+        {
+            Scene boot = EditorSceneManager.OpenScene(GameController.BootScenePath, OpenSceneMode.Single);
+            return FindController(boot);
+        }
+
+        private static GameController FindController(Scene scene)
+        {
+            GameController controller = scene.GetRootGameObjects()
+                .Select(root => root.GetComponentInChildren<GameController>(true))
+                .FirstOrDefault(value => value != null);
+            return controller != null ? controller : throw new InvalidOperationException($"{scene.path} has no GameController.");
+        }
+
+        private static GameObject Save(GameObject root, string path)
+        {
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path, out bool success);
+            if (!success)
+            {
+                throw new IOException($"Could not save {path}.");
+            }
+
+            return saved;
+        }
+
+        private static bool Confirm(string title, string message)
+        {
+            return Application.isBatchMode || EditorUtility.DisplayDialog(title, message, "덮어쓰기", "취소");
         }
 
         // Anything generated in memory (white sprites, rounded-corner materials, repeat textures) cannot be saved

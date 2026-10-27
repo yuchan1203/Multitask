@@ -86,11 +86,8 @@ namespace Multitask.Tests.PlayMode
         [UnityTest]
         public IEnumerator MainScene_UsesRoundedUiAndStartsReproducibleLegacyCombination()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = FindController(scene);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             // Product default uses random seeds; lock seed for reproducible PlayMode assertions.
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
             GameAudioService audio = controller.GetComponent<GameAudioService>();
@@ -101,20 +98,12 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.UseFixedSeedForTesting, Is.True);
             Assert.That(controller.CurrentSeed, Is.EqualTo(1));
             Assert.That(controller.View.StartButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
-            Assert.That(controller.View.InstructionOverlay.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
-            Assert.That(controller.View.InstructionKeyText, Is.Not.Null);
             Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
             Assert.That(controller.GameSprites.AssignedStateSpriteCount, Is.EqualTo(30));
             Assert.That(controller.GameSprites.CatchItems, Has.Length.EqualTo(7));
-            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
-            TMP_Text[] runtimeTexts = controller.View.Root.GetComponentsInChildren<TMP_Text>(true);
-            Assert.That(runtimeTexts, Is.Not.Empty);
-            Assert.That(runtimeTexts.All(text => text.font == RuntimeFontProvider.Font), Is.True);
-            foreach (TMP_Text text in runtimeTexts.Where(text => !string.IsNullOrEmpty(text.text)))
-            {
-                Assert.That(RuntimeFontProvider.SupportsText(text.text, out uint missingUnicode), Is.True,
-                    $"{text.name} is missing U+{missingUnicode:X4} in the bundled font: {text.text}");
-            }
+            // Checked at the end so a missing audio import (LFS) does not hide the UI checks below.
+            bool mainMusicAtBoot = audio.CurrentMusic == audio.MainMusic && audio.MainMusic != null;
+            AssertBundledFont(controller.View.Root);
 
             TMP_Text[] introLogos = controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true)
                 .Where(text => text.name == "LogoMulti" || text.name == "LogoTask")
@@ -122,15 +111,9 @@ namespace Multitask.Tests.PlayMode
             Assert.That(introLogos, Has.Length.EqualTo(2));
             Assert.That(introLogos.All(text => !text.text.Contains("\n")), Is.True);
 
-            string[] sessionHudText = controller.View.SessionScreen.GetComponentsInChildren<TMP_Text>(true)
-                .Select(text => text.text)
-                .Where(text => !string.IsNullOrEmpty(text))
-                .ToArray();
-            Assert.That(sessionHudText.Any(text => text.IndexOf("SEED", System.StringComparison.OrdinalIgnoreCase) >= 0), Is.False);
-            Assert.That(sessionHudText.Any(text => text.Contains("1203")), Is.False);
-
             controller.CompleteIntro();
             controller.OpenCatalog();
+            yield return PlayModeBoot.Wait(controller);
             string firstCatalogPage = controller.View.CatalogDetailText.text;
             for (int page = 0; page < 11; page++)
             {
@@ -140,7 +123,9 @@ namespace Multitask.Tests.PlayMode
             }
             Assert.That(controller.View.CatalogDetailText.text, Is.EqualTo(firstCatalogPage));
             controller.CloseCatalog();
+            yield return PlayModeBoot.Wait(controller);
             controller.OpenDifficultySelect();
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.View.DifficultyButtons[0].interactable, Is.True);
             Assert.That(controller.View.DifficultyButtons[1].interactable, Is.False);
             Assert.That(controller.View.DifficultyButtons[5].interactable, Is.False);
@@ -149,8 +134,19 @@ namespace Multitask.Tests.PlayMode
             Assert.That(easyLabel, Does.Contain("클리어"));
             Assert.That(controller.View.DifficultyButtons[1].GetComponentInChildren<TMP_Text>().text, Does.Contain("잠김"));
             controller.SelectDifficulty(1);
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.DifficultySelect));
             controller.SelectDifficulty(0);
+            yield return PlayModeBoot.Wait(controller);
+            Assert.That(controller.LoadedContentScene, Is.EqualTo(GameController.GameScenePath));
+            Assert.That(controller.View.InstructionOverlay.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
+            AssertBundledFont(controller.View.Root);
+            string[] sessionHudText = controller.View.SessionScreen.GetComponentsInChildren<TMP_Text>(true)
+                .Select(text => text.text)
+                .Where(text => !string.IsNullOrEmpty(text))
+                .ToArray();
+            Assert.That(sessionHudText.Any(text => text.IndexOf("SEED", System.StringComparison.OrdinalIgnoreCase) >= 0), Is.False);
+            Assert.That(sessionHudText.Any(text => text.Contains("1203")), Is.False);
             Assert.That(controller.View.InstructionKeyText.text, Is.Not.Empty);
             Assert.That(controller.View.InstructionKeyText.text.ToUpperInvariant(), Does.Not.Contain("SPACE"));
             Assert.That(controller.View.InstructionKeyText.text, Is.Not.EqualTo("0"));
@@ -173,17 +169,15 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
 
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
+            Assert.That(mainMusicAtBoot, Is.True, "Boot should start the main menu music (needs the LFS audio files).");
         }
 
         [UnityTest]
         public IEnumerator Music_UsesSymbolThemeForIntroAndResumesEachStageFromPausedPosition()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = FindController(scene);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             controller.AccountStore.IsolateInMemory();
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
@@ -193,7 +187,9 @@ namespace Multitask.Tests.PlayMode
             controller.CompleteIntro();
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
             controller.OpenDifficultySelect();
+            yield return PlayModeBoot.Wait(controller);
             controller.SelectDifficulty(0);
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.VeryEasyMusic));
 
             yield return new WaitForSecondsRealtime(audio.MusicFadeOutSeconds + 0.1f);
@@ -220,23 +216,22 @@ namespace Multitask.Tests.PlayMode
             Assert.That(audio.IsMusicPlaying, Is.True);
             Assert.That(audio.MusicPlaybackTime, Is.GreaterThanOrEqualTo(secondPausedTime));
 
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
         }
 
         [UnityTest]
         public IEnumerator Pause_FreezesRunAndCanQuitToMainMenu()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = FindController(scene);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
             try
             {
                 controller.CompleteIntro();
                 controller.OpenDifficultySelect();
+                yield return PlayModeBoot.Wait(controller);
                 controller.SelectDifficulty(0);
+                yield return PlayModeBoot.Wait(controller);
                 controller.StartCurrentStage();
                 Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.StageRunning));
 
@@ -258,6 +253,7 @@ namespace Multitask.Tests.PlayMode
 
                 controller.PauseRun();
                 controller.QuitRunToMainMenu();
+                yield return PlayModeBoot.Wait(controller);
                 Assert.That(controller.IsPaused, Is.False);
                 Assert.That(Time.timeScale, Is.EqualTo(1f));
                 Assert.That(AudioListener.pause, Is.False);
@@ -271,22 +267,21 @@ namespace Multitask.Tests.PlayMode
                 controller.AccountStore.IsolateInMemory();
             }
 
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
         }
 
         [UnityTest]
         public IEnumerator Failure_ShowsSurvivedTimeAndStoresBest()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = FindController(scene);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
 
             controller.CompleteIntro();
             controller.OpenDifficultySelect();
+            yield return PlayModeBoot.Wait(controller);
             controller.SelectDifficulty(0);
+            yield return PlayModeBoot.Wait(controller);
             controller.StartCurrentStage();
             controller.Bootstrap.TickSession(4f);
             controller.Bootstrap.ApplyDamage(10_000f);
@@ -298,30 +293,29 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.AccountStore.BestSeconds(1), Is.EqualTo(4f).Within(0.001f));
 
             controller.AccountStore.IsolateInMemory();
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
         }
 
         [UnityTest]
         public IEnumerator Practice_RunsOneGameWithFixedDamageAndLeavesCountsAlone()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = FindController(scene);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
 
             controller.CompleteIntro();
             controller.OpenCatalog();
-            Assert.That(controller.UsesUiPrefab, Is.True, "Main scene should build its UI from GameUI.prefab.");
+            yield return PlayModeBoot.Wait(controller);
+            Assert.That(controller.LoadedContentScene, Is.EqualTo(GameController.GuideScenePath));
             Assert.That(controller.View.Root.GetComponent<UiLayout>(), Is.Not.Null);
-            Assert.That(controller.View.HealthBar, Is.Not.Null);
-            Assert.That(controller.View.PracticeHealthBar, Is.Not.Null);
             controller.OpenPracticeSetup();
             Assert.That(controller.Practice.IsSetupOpen, Is.True);
             Assert.That(controller.View.PracticeSetupPanel.activeSelf, Is.True);
 
             controller.StartPractice(1);
+            yield return PlayModeBoot.Wait(controller);
+            Assert.That(controller.LoadedContentScene, Is.EqualTo(GameController.GameScenePath));
+            Assert.That(controller.View.PracticeHealthBar, Is.Not.Null);
             yield return null;
             PracticeController practice = controller.Practice;
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Practice));
@@ -347,15 +341,17 @@ namespace Multitask.Tests.PlayMode
             Assert.That(practice.Health, Is.EqualTo(100f));
 
             controller.QuitPractice();
+            yield return PlayModeBoot.Wait(controller);
             yield return null;
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Catalog));
-            Assert.That(controller.View.PracticeArea.childCount, Is.EqualTo(0));
+            Assert.That(controller.LoadedContentScene, Is.EqualTo(GameController.GuideScenePath));
+            Assert.That(controller.View.PracticeArea == null, Is.True, "GameScene (and the practice board) is unloaded.");
             Assert.That(controller.AccountStore.Plays(1), Is.EqualTo(0));
             Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(0));
             Assert.That(controller.AccountStore.BestSeconds(1), Is.EqualTo(0f));
 
             controller.AccountStore.IsolateInMemory();
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
         }
 
         public static IEnumerator CompleteRun(GameController controller, params float[] stageDurations)
@@ -365,6 +361,18 @@ namespace Multitask.Tests.PlayMode
                 controller.StartCurrentStage();
                 controller.Bootstrap.TickSession(duration);
                 yield return null;
+            }
+        }
+
+        private static void AssertBundledFont(GameObject root)
+        {
+            TMP_Text[] runtimeTexts = root.GetComponentsInChildren<TMP_Text>(true);
+            Assert.That(runtimeTexts, Is.Not.Empty);
+            Assert.That(runtimeTexts.All(text => text.font == RuntimeFontProvider.Font), Is.True);
+            foreach (TMP_Text text in runtimeTexts.Where(text => !string.IsNullOrEmpty(text.text)))
+            {
+                Assert.That(RuntimeFontProvider.SupportsText(text.text, out uint missingUnicode), Is.True,
+                    $"{text.name} is missing U+{missingUnicode:X4} in the bundled font: {text.text}");
             }
         }
 

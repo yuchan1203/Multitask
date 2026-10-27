@@ -8,13 +8,15 @@ namespace Multitask.UI
     {
         public void OpenSettings()
         {
-            if (bootstrap.AppFlow.CurrentState != AppFlowState.MainMenu || View.SettingsScreen == null) return;
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.MainMenu || IsSceneLoading) return;
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Settings);
-            uiPresenter.RefreshSettingsUi();
-            uiPresenter.RefreshActionKeyLabels();
-            uiPresenter.SetAccountCodeFeedback(string.Empty);
-            RefreshCloudAccountUi();
-            uiPresenter.ShowOnly(View.SettingsScreen);
+            ShowScreen(UiScreen.Settings, () =>
+            {
+                uiPresenter.RefreshSettingsUi();
+                uiPresenter.RefreshActionKeyLabels();
+                uiPresenter.SetAccountCodeFeedback(string.Empty);
+                RefreshCloudAccountUi();
+            });
         }
 
         public void CloseSettings()
@@ -22,7 +24,7 @@ namespace Multitask.UI
             if (bootstrap.AppFlow.CurrentState != AppFlowState.Settings) return;
             CancelActionKeyCapture();
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
-            uiPresenter.ShowOnly(View.MainMenuScreen);
+            ShowScreen(UiScreen.MainMenu);
         }
 
         public void DecreaseVolume()
@@ -171,7 +173,7 @@ namespace Multitask.UI
             settingsService.ApplyFrom(state);
             uiPresenter?.CaptureAndApplyVisualSettings();
             uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
-            if (IsRunInProgress)
+            if (IsRunInProgress || !IsGameLoaded)
             {
                 // A late cloud response must not tear down the slots of a run in progress.
                 modulesNeedRebuild = true;

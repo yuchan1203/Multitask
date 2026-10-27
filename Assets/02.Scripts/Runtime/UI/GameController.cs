@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Multitask.Audio;
@@ -13,6 +14,7 @@ using Multitask.Progress;
 using Multitask.Session;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Multitask.UI
@@ -23,6 +25,12 @@ namespace Multitask.UI
     public sealed partial class GameController : MonoBehaviour
     {
         private const int DefaultSessionSeed = 1;
+
+        public const string BootScenePath = "Assets/01.Scenes/BootScene.unity";
+        public const string TitleScenePath = "Assets/01.Scenes/TitleScene.unity";
+        public const string GuideScenePath = "Assets/01.Scenes/GuideScene.unity";
+        public const string SettingScenePath = "Assets/01.Scenes/SettingScene.unity";
+        public const string GameScenePath = "Assets/01.Scenes/GameScene.unity";
 
         [SerializeField] private DifficultyDefinition[] difficultyDefinitions = Array.Empty<DifficultyDefinition>();
         [SerializeField] private MinigameDefinition[] fixedDefinitions = Array.Empty<MinigameDefinition>();
@@ -47,8 +55,8 @@ namespace Multitask.UI
         [SerializeField] private int initialSeed = DefaultSessionSeed;
         [SerializeField] private CatalogDefinition catalog;
         [SerializeField] private MinigameThemePalette themePalette;
-        [Tooltip("UI prefab (Assets/03.Prefabs/UI/GameUI.prefab). Edit it in the prefab editor; leave empty to build the UI from code (UiFactory).")]
-        [SerializeField] private UiLayout uiPrefab;
+        [Tooltip("Minigame view prefabs per family (Assets/07.Datas/MinigameViews.asset). Families without one are built from code.")]
+        [SerializeField] private MinigameViewSet minigameViews;
 
         private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
         private readonly CombinationGenerator combinationGenerator = new();
@@ -68,6 +76,9 @@ namespace Multitask.UI
         private int currentSeed;
         private int actionBindSlot;
         private bool modulesNeedRebuild;
+        private string loadedContentScene;
+        private string loadingContentScene;
+        private Action afterContentLoaded;
 
         public UiView View { get; private set; }
         public MultitaskBootstrap Bootstrap => bootstrap;
@@ -102,7 +113,8 @@ namespace Multitask.UI
             audioService.Bind(bootstrap);
             currentSeed = ResolveSeedForBoot();
             ResolveActiveDefinitions();
-            View = CreateView();
+            View = new UiView();
+            UiFactory.EnsureEventSystem(transform);
             RegisterSlotDamageFlashBridge();
             moduleFactory = new MinigameModuleFactory(
                 spriteLibrary,
@@ -118,7 +130,8 @@ namespace Multitask.UI
                 flightPlayerSprite,
                 flightObstacleSprite,
                 jumpPlayerSprite,
-                jumpObstacleSprite);
+                jumpObstacleSprite,
+                minigameViews);
             ConfigureModuleRegistry();
             uiPresenter = new GameUiPresenter(View, settingsService, accountStore);
             cloudSync = GetComponent<CloudSyncService>();
@@ -129,7 +142,7 @@ namespace Multitask.UI
 
             cloudSync.Bind(accountStore, ApplyCloudSettings, HandleCloudFeedback);
             hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart, () => activeDefinitions);
-            catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, uiPresenter, randomizedSession, catalog);
+            catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, randomizedSession, catalog, (screen, after) => ShowScreen(screen, after));
             sessionFlow = new SessionFlowController(
                 bootstrap,
                 audioService,
@@ -146,30 +159,172 @@ namespace Multitask.UI
                 PrepareCombinationForRetry,
                 PrepareCombinationForNewCombination,
                 accountStore);
-            practice = new PracticeController(bootstrap, View, uiPresenter, moduleRegistry, () => availableDefinitions);
-            BuildModules();
-            uiPresenter.BindUi(this, audioService);
+            practice = new PracticeController(bootstrap, View, uiPresenter, moduleRegistry, () => availableDefinitions,
+                then => ShowScreen(UiScreen.Practice, then), ShowMenuAt);
             bootstrap.AppFlow.StateChanged += sessionFlow.HandleStateChanged;
-            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
-            uiPresenter.CaptureAndApplyVisualSettings();
-            RefreshCloudAccountUi();
-            uiPresenter.ShowOnly(View.MainMenuScreen);
+            ShowScreen(UiScreen.MainMenu);
         }
 
-        private UiView CreateView()
+        /// <summary>Editor tooling: a factory that builds the code-default minigame views from this controller's sprites.</summary>
+        public MinigameModuleFactory CreateDefaultViewFactory()
         {
-            if (uiPrefab == null)
+            return new MinigameModuleFactory(spriteLibrary, null, dodgePlayerSprite, dodgeProjectileSprite, dodgeHeavySprite,
+                clickButtonSprite, laneBoardSprite, laneHazardSprite, gridPlayerSprite, gridHazardSprite, flightPlayerSprite,
+                flightObstacleSprite, jumpPlayerSprite, jumpObstacleSprite);
+        }
+
+        public bool IsSceneLoading => loadingContentScene != null;
+        public bool IsGameLoaded => loadedContentScene == GameScenePath && !IsSceneLoading;
+
+        /// <summary>Loads the content scene that owns <paramref name="screen"/>, shows that screen, then runs <paramref name="after"/>.</summary>
+        public void ShowScreen(UiScreen screen, Action after = null)
+        {
+            ShowContent(ScenePathFor(screen), () =>
             {
-                return UiFactory.Create(transform, introSubtitle, randomizedSession);
+                uiPresenter.ShowOnly(ScreenObject(screen));
+                after?.Invoke();
+            });
+        }
+
+        public static string ScenePathFor(UiHalf half) => half switch
+        {
+            UiHalf.Title => TitleScenePath,
+            UiHalf.Guide => GuideScenePath,
+            UiHalf.Setting => SettingScenePath,
+            _ => GameScenePath
+        };
+
+        public static string ScenePathFor(UiScreen screen)
+        {
+            return screen switch
+            {
+                UiScreen.Intro or UiScreen.MainMenu or UiScreen.Difficulty => TitleScenePath,
+                UiScreen.Catalog => GuideScenePath,
+                UiScreen.Settings => SettingScenePath,
+                _ => GameScenePath
+            };
+        }
+
+        private GameObject ScreenObject(UiScreen screen)
+        {
+            return screen switch
+            {
+                UiScreen.Intro => View.IntroScreen,
+                UiScreen.MainMenu => View.MainMenuScreen,
+                UiScreen.Difficulty => View.DifficultyScreen,
+                UiScreen.Catalog => View.CatalogScreen,
+                UiScreen.Settings => View.SettingsScreen,
+                UiScreen.Session => View.SessionScreen,
+                UiScreen.Result => View.ResultScreen,
+                _ => View.PracticeScreen
+            };
+        }
+        public string LoadedContentScene => loadedContentScene;
+
+        /// <summary>
+        /// Makes <paramref name="scenePath"/> (Menu or Game) the loaded content scene next to Boot, binds its UI half,
+        /// then runs <paramref name="then"/>. Runs immediately when that scene is already loaded.
+        /// </summary>
+        private void ShowContent(string scenePath, Action then)
+        {
+            if (loadingContentScene == null && loadedContentScene == scenePath)
+            {
+                then?.Invoke();
+                return;
             }
 
-            UiLayout layout = Instantiate(uiPrefab, transform);
-            layout.name = UiLayout.RootName;
-            UiFactory.EnsureEventSystem(transform);
-            return layout.Bind();
+            afterContentLoaded = then;
+            if (loadingContentScene == scenePath)
+            {
+                return;
+            }
+
+            StartCoroutine(SwapContent(scenePath));
         }
 
-        public bool UsesUiPrefab => uiPrefab != null;
+        private IEnumerator SwapContent(string scenePath)
+        {
+            while (loadingContentScene != null)
+            {
+                yield return null;
+            }
+
+            loadingContentScene = scenePath;
+            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+            string previous = loadedContentScene;
+            if (previous == GameScenePath)
+            {
+                ReleaseGameContent();
+            }
+
+            if (!string.IsNullOrEmpty(previous) && SceneManager.GetSceneByPath(previous).isLoaded)
+            {
+                yield return SceneManager.UnloadSceneAsync(previous);
+            }
+
+            BindContent(SceneManager.GetSceneByPath(scenePath));
+            loadedContentScene = scenePath;
+            loadingContentScene = null;
+            Action then = afterContentLoaded;
+            afterContentLoaded = null;
+            then?.Invoke();
+        }
+
+        private void BindContent(Scene scene)
+        {
+            UiLayout layout = scene.GetRootGameObjects()
+                .Select(root => root.GetComponentInChildren<UiLayout>(true))
+                .FirstOrDefault(value => value != null);
+            if (layout == null)
+            {
+                Debug.LogError($"[GameController] {scene.path} has no UiLayout.");
+                return;
+            }
+
+            UiView half = layout.Bind();
+            View.MergeFrom(half);
+            uiPresenter.BindUi(this, half);
+            switch (layout.Half)
+            {
+                case UiHalf.Title:
+                    uiPresenter.SetDifficultyLabels(difficultyDefinitions);
+                    uiPresenter.RefreshActionKeyLabels();
+                    break;
+                case UiHalf.Setting:
+                    uiPresenter.RefreshSettingsUi();
+                    uiPresenter.RefreshActionKeyLabels();
+                    RefreshCloudAccountUi();
+                    break;
+                case UiHalf.Game:
+                    BuildModules();
+                    break;
+            }
+
+            uiPresenter.CaptureAndApplyVisualSettings();
+        }
+
+        private void ReleaseGameContent()
+        {
+            foreach (RectTransform area in View.SlotAreas ?? Array.Empty<RectTransform>())
+            {
+                if (area != null) bootstrap.Pool?.ReleaseTemplatesUnder(area);
+            }
+
+            if (View.PracticeArea != null) bootstrap.Pool?.ReleaseTemplatesUnder(View.PracticeArea);
+            modules.Clear();
+        }
+
+        private void ShowMenuAt(AppFlowState state)
+        {
+            if (state == AppFlowState.Catalog)
+            {
+                ShowScreen(UiScreen.Catalog, catalogPresenter.RefreshCurrentPage);
+            }
+            else
+            {
+                ShowScreen(UiScreen.MainMenu);
+            }
+        }
 
         private void Start()
         {
@@ -183,7 +338,6 @@ namespace Multitask.UI
         {
             if (PollActionKeyCapture())
             {
-                hudPresenter.UpdateHud();
                 return;
             }
 
@@ -194,7 +348,7 @@ namespace Multitask.UI
 
             practice.Tick(Time.deltaTime);
             sessionFlow.UpdateStageFlow();
-            hudPresenter.UpdateHud();
+            if (IsGameLoaded) hudPresenter.UpdateHud();
         }
 
         private void OnDestroy()
@@ -205,6 +359,12 @@ namespace Multitask.UI
             }
 
             sessionFlow?.ClearPause();
+            // Content scenes belong to this Boot instance; drop them with it (tests load and unload Boot repeatedly).
+            if (!string.IsNullOrEmpty(loadedContentScene) && SceneManager.GetSceneByPath(loadedContentScene).isLoaded)
+            {
+                SceneManager.UnloadSceneAsync(loadedContentScene);
+            }
+
             hudPresenter?.Dispose();
             hudPresenter = null;
             SlotDamageFlashBridge.Clear();
@@ -239,7 +399,7 @@ namespace Multitask.UI
         {
             if (slotIndex == PracticeOptions.SlotIndex)
             {
-                View?.PracticeFlash?.Trigger();
+                if (View?.PracticeFlash != null) View.PracticeFlash.Trigger();
                 return;
             }
 
@@ -248,7 +408,7 @@ namespace Multitask.UI
                 return;
             }
 
-            View.SlotFlashes[slotIndex]?.Trigger();
+            if (View.SlotFlashes[slotIndex] != null) View.SlotFlashes[slotIndex].Trigger();
         }
 
         public void CompleteIntro()
@@ -259,7 +419,7 @@ namespace Multitask.UI
             }
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
-            uiPresenter.ShowOnly(View.MainMenuScreen);
+            ShowScreen(UiScreen.MainMenu);
         }
 
         public void OpenDifficultySelect()
@@ -270,8 +430,7 @@ namespace Multitask.UI
             }
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.DifficultySelect);
-            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
-            uiPresenter.ShowOnly(View.DifficultyScreen);
+            ShowScreen(UiScreen.Difficulty, () => uiPresenter.SetDifficultyLabels(difficultyDefinitions));
         }
 
         public void BackFromDifficulty()
@@ -282,7 +441,7 @@ namespace Multitask.UI
             }
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
-            uiPresenter.ShowOnly(View.MainMenuScreen);
+            ShowScreen(UiScreen.MainMenu);
         }
 
         public void OpenCatalog() => catalogPresenter.Open();
@@ -309,11 +468,7 @@ namespace Multitask.UI
         public void StartPractice(int optionIndex) => practice.Begin(optionIndex);
         public void RestartPractice() => practice.Restart();
 
-        public void QuitPractice()
-        {
-            practice.Quit();
-            catalogPresenter.RefreshCurrentPage();
-        }
+        public void QuitPractice() => practice.Quit();
 
         /// <summary>Esc closes the practice picker or ends practice; R restarts after a practice ends.</summary>
         private bool HandlePracticeKeys()
@@ -351,18 +506,27 @@ namespace Multitask.UI
             }
 
             DifficultyDefinition difficulty = difficultyDefinitions[index];
-            if (difficulty == null || !IsDifficultyUnlocked(difficulty.SourceId))
+            if (difficulty == null || !IsDifficultyUnlocked(difficulty.SourceId) || IsSceneLoading)
             {
                 return;
             }
 
-            sessionFlow.BeginSession(difficulty);
+            ShowContent(GameScenePath, () => sessionFlow.BeginSession(difficulty));
         }
 
         public bool IsPaused => sessionFlow != null && sessionFlow.IsPaused;
         public void PauseRun() => sessionFlow.Pause();
         public void ResumeRun() => sessionFlow.Resume();
-        public void QuitRunToMainMenu() => sessionFlow.QuitToMainMenu();
+        public void QuitRunToMainMenu()
+        {
+            if (!sessionFlow.IsPaused || !sessionFlow.CanPause)
+            {
+                return;
+            }
+
+            sessionFlow.ClearPause();
+            ReturnToMainMenu();
+        }
 
         public void StartCurrentStage() => sessionFlow.StartCurrentStage();
         public void PrepareNextStageIntroduction() => sessionFlow.PrepareNextStageIntroduction();
@@ -384,8 +548,7 @@ namespace Multitask.UI
             }
             if (state == AppFlowState.Practice)
             {
-                practice.Quit();
-                CloseCatalog();
+                practice.Quit(toMainMenu: true);
                 return;
             }
             if (state == AppFlowState.Settings)
@@ -395,7 +558,7 @@ namespace Multitask.UI
             }
             if (state == AppFlowState.MainMenu)
             {
-                uiPresenter.ShowOnly(View.MainMenuScreen);
+                ShowScreen(UiScreen.MainMenu);
                 return;
             }
             if (state == AppFlowState.Intro)
@@ -405,7 +568,7 @@ namespace Multitask.UI
             }
 
             bootstrap.ReturnToMainMenu();
-            uiPresenter.ShowOnly(View.MainMenuScreen);
+            ShowMenuAt(AppFlowState.MainMenu);
         }
 
         /// <summary>
@@ -519,6 +682,12 @@ namespace Multitask.UI
 
         private void RebuildModules()
         {
+            if (!IsGameLoaded && loadingContentScene != GameScenePath)
+            {
+                // Slots live in Game.unity; they are built when it loads.
+                return;
+            }
+
             modulesNeedRebuild = false;
             foreach (RectTransform area in View.SlotAreas)
             {
@@ -533,6 +702,11 @@ namespace Multitask.UI
         private void BuildModules()
         {
             modules.Clear();
+            if (View.SlotAreas == null || View.SlotAreas.Length != RunSession.RequiredSlotCount || View.SlotAreas[0] == null)
+            {
+                return;
+            }
+
             if (activeDefinitions.Length != RunSession.RequiredSlotCount)
             {
                 Debug.LogError($"[MultitaskGameController] Expected four definitions, found {activeDefinitions.Length}.");

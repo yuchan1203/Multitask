@@ -11,6 +11,7 @@ namespace Multitask.UI
     [System.Serializable]
     public sealed class UiView
     {
+        /// <summary>Canvas of the scene half bound most recently.</summary>
         public GameObject Root;
         public GameObject IntroScreen;
         public GameObject MainMenuScreen;
@@ -96,5 +97,30 @@ namespace Multitask.UI
         public TMP_Text PracticeResultText;
         public Button PracticeRetryButton;
         public Button PracticeResultBackButton;
+
+        /// <summary>Copies every reference that is set in <paramref name="half"/>; fields it leaves empty keep their value.</summary>
+        public void MergeFrom(UiView half)
+        {
+            if (half == null)
+            {
+                return;
+            }
+
+            foreach (System.Reflection.FieldInfo field in typeof(UiView).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+            {
+                object value = field.GetValue(half);
+                bool isSet = value switch
+                {
+                    Object unityObject => unityObject != null,
+                    System.Array array => array.Length > 0,
+                    null => false,
+                    _ => true
+                };
+                if (isSet)
+                {
+                    field.SetValue(this, value);
+                }
+            }
+        }
     }
 }

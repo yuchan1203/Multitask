@@ -79,13 +79,50 @@ namespace Multitask.UI
             return rect;
         }
 
+        /// <summary>Whole UI on one canvas (every scene's half). Used by tests and the UI factory checks.</summary>
         public static UiView Create(Transform owner, string introSubtitle = "ORIGINAL PRESERVATION PORT", bool randomizedSession = true)
         {
             var view = new UiView();
-            RectTransform canvas = CreateCanvas(owner);
+            RectTransform canvas = CreateCanvas(owner, "MultitaskRuntimeUI");
             view.Root = canvas.gameObject;
             EnsureEventSystem(owner);
+            BuildTitleScreens(view, canvas, introSubtitle, randomizedSession);
+            BuildGuideScreens(view, canvas, randomizedSession);
+            BuildSettingsScreen(view, canvas);
+            BuildGameScreens(view, canvas);
+            return view;
+        }
 
+        /// <summary>The UI half that lives in one content scene (TitleScene, GuideScene, SettingScene or GameScene).</summary>
+        public static UiView CreateHalf(Transform owner, UiHalf half, string introSubtitle = "ORIGINAL PRESERVATION PORT", bool randomizedSession = true)
+        {
+            var view = new UiView();
+            RectTransform canvas = CreateCanvas(owner, CanvasName(half));
+            view.Root = canvas.gameObject;
+            switch (half)
+            {
+                case UiHalf.Title:
+                    BuildTitleScreens(view, canvas, introSubtitle, randomizedSession);
+                    break;
+                case UiHalf.Guide:
+                    BuildGuideScreens(view, canvas, randomizedSession);
+                    break;
+                case UiHalf.Setting:
+                    BuildSettingsScreen(view, canvas);
+                    break;
+                default:
+                    BuildGameScreens(view, canvas);
+                    break;
+            }
+
+            return view;
+        }
+
+        public static string CanvasName(UiHalf half) => half + "UI";
+
+        /// <summary>TitleScene: intro, main menu and difficulty select.</summary>
+        private static void BuildTitleScreens(UiView view, RectTransform canvas, string introSubtitle, bool randomizedSession)
+        {
             view.IntroScreen = CreateScreen("IntroScreen", canvas, menuBackdrop: true);
             CreateText("LogoMulti", view.IntroScreen.transform, "MULTI", 116, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.2f, 0.60f), new Vector2(0.8f, 0.78f), MenuTitle);
@@ -138,6 +175,34 @@ namespace Multitask.UI
                 randomizedSession ? "조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.19f, 0.08f), new Vector2(0.81f, 0.15f), MenuTitle);
 
+        }
+
+        /// <summary>GuideScene: the catalog and the practice picker.</summary>
+        private static void BuildGuideScreens(UiView view, RectTransform canvas, bool randomizedSession)
+        {
+            view.CatalogScreen = CreateScreen("CatalogScreen", canvas, menuBackdrop: true);
+            CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), MenuInk);
+            view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "메인 메뉴", 22,
+                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), MenuButtonFill);
+            const string catalogBody = "01 / 11  피하기\n\n조작  방향키 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다";
+            view.CatalogDetailText = CreateText("CatalogDetail", view.CatalogScreen.transform, catalogBody,
+                31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), MenuInk);
+            view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "이전", 23,
+                new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), MenuButtonFill);
+            view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음", 23,
+                new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), MenuButtonFill);
+            view.CatalogPreviousButton.gameObject.SetActive(randomizedSession);
+            view.CatalogNextButton.gameObject.SetActive(randomizedSession);
+            view.CatalogPracticeButton = CreateButton("CatalogPractice", view.CatalogScreen.transform, "연습하기", 23,
+                new Vector2(0.42f, 0.18f), new Vector2(0.58f, 0.25f), MenuButtonFill);
+            view.CatalogPracticeButton.gameObject.SetActive(randomizedSession);
+            BuildPracticeSetupPanel(view);
+
+        }
+
+        private static void BuildGameScreens(UiView view, RectTransform canvas)
+        {
             view.SessionScreen = CreateScreen("SessionScreen", canvas);
             GameObject header = CreatePanel("HudHeader", view.SessionScreen.transform,
                 new Vector2(0f, SessionScreenLayout.HeaderMinY), Vector2.one, Hex(0x000000FF));
@@ -219,28 +284,7 @@ namespace Multitask.UI
             view.ResultMenuButton = CreateButton("ResultMenu", view.ResultScreen.transform, "메인 메뉴", 30,
                 new Vector2(0.51f, 0.27f), new Vector2(0.69f, 0.38f), MenuButtonFill);
 
-            view.CatalogScreen = CreateScreen("CatalogScreen", canvas, menuBackdrop: true);
-            CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), MenuInk);
-            view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "메인 메뉴", 22,
-                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), MenuButtonFill);
-            const string catalogBody = "01 / 11  피하기\n\n조작  방향키 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다";
-            view.CatalogDetailText = CreateText("CatalogDetail", view.CatalogScreen.transform, catalogBody,
-                31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), MenuInk);
-            view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "이전", 23,
-                new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), MenuButtonFill);
-            view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음", 23,
-                new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), MenuButtonFill);
-            view.CatalogPreviousButton.gameObject.SetActive(randomizedSession);
-            view.CatalogNextButton.gameObject.SetActive(randomizedSession);
-            view.CatalogPracticeButton = CreateButton("CatalogPractice", view.CatalogScreen.transform, "연습하기", 23,
-                new Vector2(0.42f, 0.18f), new Vector2(0.58f, 0.25f), MenuButtonFill);
-            view.CatalogPracticeButton.gameObject.SetActive(randomizedSession);
-            BuildPracticeSetupPanel(view);
             BuildPracticeScreen(view, canvas);
-
-            BuildSettingsScreen(view, canvas);
-            return view;
         }
 
         private static void BuildPracticeSetupPanel(UiView view)
@@ -332,9 +376,9 @@ namespace Multitask.UI
             return CreateText(name, parent, value, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter, minimum, maximum, color);
         }
 
-        private static RectTransform CreateCanvas(Transform owner)
+        private static RectTransform CreateCanvas(Transform owner, string name)
         {
-            GameObject root = new("MultitaskRuntimeUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            GameObject root = new(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.transform.SetParent(owner, false);
             Canvas canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;

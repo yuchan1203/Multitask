@@ -5,14 +5,20 @@
 ```text
 Assets/
 ├─ 01.Scenes/
-│  └─ Main.unity         유일한 실행 씬
+│  ├─ BootScene.unity    빌드 첫 씬. 서비스(오디오·설정·저장·클라우드·입력)와 GameController
+│  ├─ TitleScene.unity   인트로·메인 메뉴·난이도 선택 (TitleUI 프리팹)
+│  ├─ GuideScene.unity   도감·연습 조작 선택 (GuideUI 프리팹)
+│  ├─ SettingScene.unity 설정 (SettingUI 프리팹)
+│  └─ GameScene.unity    판 진행·일시정지·결과·연습 화면 (GameUI 프리팹)
 ├─ 02.Scripts/
 │  ├─ Editor/            에디터 메뉴·검증 빌드
 │  ├─ Runtime/           실제 실행 코드 (이하 `Runtime/`)
 │  └─ Tests/
 │     ├─ EditMode/
 │     └─ PlayMode/
-├─ 03.Prefabs/UI/GameUI.prefab  화면 전체 UI 프리팹 (아래 'UI 프리팹')
+├─ 03.Prefabs/
+│  ├─ UI/                화면 씬별 UI 프리팹 4개 (아래 '씬과 프리팹')
+│  └─ Minigames/         미니게임 11가족 오브젝트 프리팹
 ├─ 04.Sprites/            게임에서 사용하는 원본 SVG
 ├─ 06.Sounds/
 │  ├─ BGM/               배경음
@@ -36,7 +42,9 @@ Assets/
 - 도감 설명: `Data/Catalog.asset` (Inspector에서 페이지별 텍스트 수정. `{ACTION_KEYS}`는 현재 동작 A/B 키 이름)
 - 미니게임 슬롯 배경색: `Data/MinigameThemePalette.asset` (Inspector 색 칸에서 HEX 입력)
 - 메뉴 지그재그 배경: `Assets/Resources/UI/menu-zigzag-stripes.svg` (인게임 세션에는 쓰지 않음)
-- 화면과 버튼 배치: `Assets/03.Prefabs/UI/GameUI.prefab` (프리팹 편집기에서 직접 수정. 아래 'UI 프리팹')
+- 화면과 버튼 배치: `Assets/03.Prefabs/UI/TitleUI·GuideUI·SettingUI·GameUI.prefab` (프리팹 편집기에서 직접 수정. 아래 '씬과 프리팹')
+- 미니게임 오브젝트 배치·크기·그림: `Assets/03.Prefabs/Minigames/*View.prefab`, 가족별 연결 `Data/MinigameViews.asset`
+- 씬 전환: `Runtime/UI/GameController.cs`의 `ShowScreen`·`ScenePathFor`
 - UI 기본 배치 코드: `Runtime/UI/UiFactory.cs` (프리팹을 처음 만들 때·프리팹이 없을 때 사용. 메뉴 버튼 색은 `MenuButtonFill`·`MenuButtonAccent` 두 상수)
 - UI 요소 참조 목록: `Runtime/UI/UiView.cs`, 프리팹 루트 컴포넌트 `Runtime/UI/UiLayout.cs`
 - 연습 모드: `Runtime/UI/PracticeController.cs`, 조작 선택 규칙 `Runtime/UI/PracticeOptions.cs`, 도감 페이지별 가족 ID `Data/Catalog.asset`의 `familyId`
@@ -69,15 +77,36 @@ Assets/
 
 `Image With Rounded Corners`는 버튼과 카드에 붙어 있다. 프리팹에서 `radius`를 바꾸면 모서리 둥글기가 바뀐다.
 
-## UI 프리팹
+## 씬과 프리팹
 
-`Main.unity`의 `GameController.uiPrefab`이 `Assets/03.Prefabs/UI/GameUI.prefab`을 가리킨다. 게임은 이 프리팹을 복제해 화면을 띄운다.
+빌드 첫 씬 `BootScene`에 `MultitaskCore`(GameController, 오디오, 설정, 입력, 저장, 클라우드)와 카메라가 있다. 이 씬은 끝까지 남고, 화면 씬 하나를 그 위에 불러와 바꾼다.
 
+| 화면 | 씬 | UI 프리팹 |
+|---|---|---|
+| 인트로·메인 메뉴·난이도 선택 | TitleScene | TitleUI |
+| 도감·연습 조작 선택 | GuideScene | GuideUI |
+| 설정 | SettingScene | SettingUI |
+| 판 진행·일시정지·결과·연습 | GameScene | GameUI |
+
+- 화면 씬을 열고 Play를 눌러도 `ContentSceneGuard`가 BootScene부터 다시 시작한다. 화면 씬에는 카메라·서비스를 넣지 않는다.
 - 위치·크기·색·문구·글꼴 크기는 프리팹 편집기에서 바꾸면 그대로 반영된다.
-- 루트의 `UiLayout` 컴포넌트가 코드가 쓰는 요소(버튼, 텍스트, 슬롯 등)를 참조한다. 오브젝트 이름과 계층 위치는 바꿔도 되지만, 참조된 오브젝트를 지우면 그 기능이 동작하지 않는다. 새 요소를 추가하는 것은 자유다.
-- 흰 스프라이트·둥근 모서리 재질·메뉴 줄무늬 텍스처는 실행 중에 다시 만들어지므로 프리팹에서는 비어 있는 것이 정상이다.
+- 각 프리팹 루트의 `UiLayout` 컴포넌트가 코드가 쓰는 요소(버튼, 텍스트, 슬롯 등)를 참조한다. 오브젝트 이름과 계층 위치는 바꿔도 되지만, 참조된 오브젝트를 지우면 그 기능이 동작하지 않는다. 새 요소를 추가하는 것은 자유다.
+- 흰 스프라이트·둥근 모서리 재질·메뉴 줄무늬 텍스처는 실행 중에 다시 만들어지므로 프리팹에서는 비어 있는 것이 정상이다. 씬을 열면 둥근 모서리 컴포넌트가 재질을 붙여 `m_Material` 오버라이드가 생기는데, 실행에는 영향이 없다.
 - 웹에서는 설정의 `창 모드`/`해상도` 줄을 숨기고 그 아래 항목을 끌어올린다(SPEC §14). 그 줄을 옮길 때는 같은 카드 안에 둔다.
 - 버튼 색 규칙(SPEC §14)과 고대비 처리는 코드가 실행 중에 적용한다.
-- `Multitask > UI > Rebuild UI Prefab From Code`는 `UiFactory` 기본 배치로 프리팹을 **덮어쓴다**. 프리팹에서 직접 고친 내용은 사라진다. 코드에 새 UI 요소를 추가했을 때만 쓴다.
-- `uiPrefab`을 비우면 예전처럼 코드(`UiFactory`)로 화면을 만든다.
-- 미니게임 오브젝트(플레이어, 장애물 등)는 아직 코드(`MinigameModuleFactory`)가 만든다. 그림은 `Data/SpriteLibrary.asset`에서 바꾼다.
+
+### 미니게임 프리팹
+
+`Assets/03.Prefabs/Minigames/{가족}View.prefab` 11개. 루트의 `MinigameViewLayout`이 역할(플레이어, 생성 원본, 배경 등)을 참조한다. 각 칸의 툴팁에 어떤 가족이 쓰는지 적혀 있다.
+
+- 위치·크기·그림·색은 프리팹에서 바꾼다. 플레이어 기본 그림과 장애물 원본 그림도 프리팹의 Image가 기준이다.
+- 피격 그림, 받기 음식 7종, 양궁 활 단계 같은 상태별 그림은 `Data/SpriteLibrary.asset`에서 바꾼다.
+- 조작 키, 이동 규칙, 가로/세로 변형의 회전은 코드가 정한다. 칸피하기 세로 변형의 보드·플레이어 크기는 프리팹의 `Vertical Background Size`·`Vertical Player Size`로 정한다.
+- `Data/MinigameViews.asset`에서 가족의 프리팹을 비우면 그 가족은 코드 기본 모양으로 만들어진다.
+
+### 다시 만들기 (덮어쓰기 주의)
+
+- `Multitask > UI > Rebuild UI Prefabs From Code`: UI 프리팹 4개를 `UiFactory` 기본 배치로 덮어쓴다.
+- `Multitask > Minigames > Rebuild View Prefabs From Code`: 미니게임 프리팹 11개를 `MinigameModuleFactory.BuildDefaultView`로 덮어쓴다.
+- 배치 모드 `-executeMethod Multitask.EditorTools.UiPrefabBuilder.SetupAll`: 위 둘과 화면 씬 4개, Build Settings까지 다시 만든다.
+- 모두 프리팹에서 직접 고친 내용을 지운다. 코드에 새 요소를 추가했을 때만 쓴다.

@@ -4,19 +4,29 @@ using UnityEngine.UI;
 
 namespace Multitask.UI
 {
+    /// <summary>Which content scene a UI half belongs to.</summary>
+    public enum UiHalf
+    {
+        Title,
+        Guide,
+        Setting,
+        Game
+    }
+
     /// <summary>
-    /// Root component of the UI prefab (Assets/03.Prefabs/UI/GameUI.prefab). It keeps references to every element
-    /// the game code drives, so screens can be rearranged, recoloured or restyled in the prefab editor.
+    /// Root component of the UI prefabs in Assets/03.Prefabs/UI (TitleUI, GuideUI, SettingUI, GameUI), one per content scene.
+    /// It keeps references to every element the game code drives, so screens can be rearranged, recoloured or restyled
+    /// in the prefab editor.
     /// Keep the referenced objects (rename or move them freely); delete one and the matching feature stops working.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class UiLayout : MonoBehaviour
     {
-        public const string RootName = "MultitaskRuntimeUI";
-
+        [SerializeField] private UiHalf half;
         [SerializeField] private UiView view = new();
 
         public UiView View => view;
+        public UiHalf Half => half;
 
         public void Capture(UiView source)
         {
@@ -33,6 +43,9 @@ namespace Multitask.UI
             return view;
         }
 
+        /// <summary>Name of the canvas (and prefab) for a scene half, e.g. "TitleUI".</summary>
+        public static string CanvasName(UiHalf target) => UiFactory.CanvasName(target);
+
         /// <summary>Hides the window/resolution row and closes the gap where it is unsupported (web). Runs once.</summary>
         public static void ApplyPlatformLayout(UiView target, bool screenControlsSupported)
         {
@@ -43,10 +56,11 @@ namespace Multitask.UI
         /// Builds the code-defined UI under <paramref name="owner"/> with a <see cref="UiLayout"/> on its root and
         /// clears references to runtime-generated sprites, textures and materials, ready to be saved as a prefab.
         /// </summary>
-        public static UiLayout BuildForPrefab(Transform owner, string introSubtitle = "ORIGINAL PRESERVATION PORT")
+        public static UiLayout BuildForPrefab(Transform owner, UiHalf half, string introSubtitle = "ORIGINAL PRESERVATION PORT")
         {
-            UiView built = UiFactory.Create(owner, introSubtitle, randomizedSession: true);
+            UiView built = UiFactory.CreateHalf(owner, half, introSubtitle, randomizedSession: true);
             UiLayout layout = built.Root.AddComponent<UiLayout>();
+            layout.half = half;
             layout.Capture(built);
             foreach (Image image in built.Root.GetComponentsInChildren<Image>(true))
             {

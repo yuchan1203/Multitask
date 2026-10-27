@@ -31,17 +31,13 @@ namespace Multitask.Tests.PlayMode
         [UnityTest]
         public IEnumerator Settings_AccountCodeRoundTripAndRemapUpdateLabels()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = scene.GetRootGameObjects()
-                .Select(root => root.GetComponentInChildren<GameController>())
-                .First(value => value != null);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
 
             controller.CompleteIntro();
             controller.OpenSettings();
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Settings));
             Assert.That(controller.View.AccountCodeInput.text, Does.StartWith(AccountCodeCodec.Prefix));
             Assert.That(controller.View.CloudLoginButton, Is.Not.Null);
@@ -67,10 +63,13 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(1));
             Assert.That(ActionKeyMap.SpaceKey, Is.EqualTo(Key.Enter));
             Assert.That(ButtonLabel(controller.View.ActionSpaceButton), Does.Contain("ENTER"));
-            Assert.That(ButtonLabel(controller.View.IntroContinueButton), Does.Contain("ENTER"));
 
             controller.CloseSettings();
+            yield return PlayModeBoot.Wait(controller);
+            // The intro button lives in TitleScene, which is loaded again only after leaving settings.
+            Assert.That(ButtonLabel(controller.View.IntroContinueButton), Does.Contain("ENTER"));
             controller.OpenDifficultySelect();
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.View.DifficultyButtons[0].interactable, Is.True);
             Assert.That(controller.View.DifficultyButtons[1].interactable, Is.True);
             Assert.That(controller.View.DifficultyButtons[2].interactable, Is.False);
@@ -84,9 +83,12 @@ namespace Multitask.Tests.PlayMode
             }
 
             controller.SelectDifficulty(2);
+            yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.DifficultySelect));
             controller.BackFromDifficulty();
+            yield return PlayModeBoot.Wait(controller);
             controller.OpenCatalog();
+            yield return PlayModeBoot.Wait(controller);
             bool sawEnter = false;
             for (int page = 0; page < 11; page++)
             {
@@ -100,24 +102,21 @@ namespace Multitask.Tests.PlayMode
 
             Assert.That(sawEnter, Is.True);
             controller.AccountStore.IsolateInMemory();
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
         }
 
         [UnityTest]
         public IEnumerator Retry_ProductModeDrawsNewSeed()
         {
-            const string scenePath = "Assets/01.Scenes/Main.unity";
-            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
-            yield return null;
-            Scene scene = SceneManager.GetSceneByPath(scenePath);
-            GameController controller = scene.GetRootGameObjects()
-                .Select(root => root.GetComponentInChildren<GameController>())
-                .First(value => value != null);
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
             controller.ConfigureSeedPolicyForTests(useFixedSeed: false, seed: 42);
 
             controller.CompleteIntro();
             controller.OpenDifficultySelect();
+            yield return PlayModeBoot.Wait(controller);
             controller.SelectDifficulty(0);
+            yield return PlayModeBoot.Wait(controller);
             yield return CorePlayModeTests.CompleteRun(controller, 10.1f, 15.1f, 20.1f, 10.1f);
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Success));
             int previousSeed = controller.CurrentSeed;
@@ -131,7 +130,7 @@ namespace Multitask.Tests.PlayMode
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
 
             controller.AccountStore.IsolateInMemory();
-            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return PlayModeBoot.Unload(controller);
         }
 
         private static string ButtonLabel(Button button)

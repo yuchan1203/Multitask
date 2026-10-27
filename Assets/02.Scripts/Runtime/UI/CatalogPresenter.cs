@@ -1,3 +1,4 @@
+using System;
 using Multitask.Audio;
 using Multitask.Bootstrap;
 using Multitask.Core;
@@ -12,7 +13,7 @@ namespace Multitask.UI
         private readonly UiView view;
         private readonly MultitaskBootstrap bootstrap;
         private readonly GameAudioService audioService;
-        private readonly GameUiPresenter uiPresenter;
+        private readonly Action<UiScreen, Action> showScreen;
         private readonly CatalogDefinition catalog;
         private readonly bool randomizedSession;
         private int catalogIndex;
@@ -21,14 +22,14 @@ namespace Multitask.UI
             UiView view,
             MultitaskBootstrap bootstrap,
             GameAudioService audioService,
-            GameUiPresenter uiPresenter,
             bool randomizedSession,
-            CatalogDefinition catalog)
+            CatalogDefinition catalog,
+            Action<UiScreen, Action> showScreen)
         {
+            this.showScreen = showScreen;
             this.view = view;
             this.bootstrap = bootstrap;
             this.audioService = audioService;
-            this.uiPresenter = uiPresenter;
             this.randomizedSession = randomizedSession;
             this.catalog = catalog;
         }
@@ -42,8 +43,7 @@ namespace Multitask.UI
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Catalog);
             catalogIndex = 0;
-            RefreshPage();
-            uiPresenter.ShowOnly(view.CatalogScreen);
+            showScreen(UiScreen.Catalog, RefreshPage);
         }
 
         public void Close()
@@ -54,7 +54,7 @@ namespace Multitask.UI
             }
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
-            uiPresenter.ShowOnly(view.MainMenuScreen);
+            showScreen(UiScreen.MainMenu, null);
         }
 
         public void PreviousPage()

@@ -19,7 +19,7 @@ namespace Multitask.UI
                 return;
             }
 
-            View.AccountCodeInput?.DeactivateInputField();
+            if (View.AccountCodeInput != null) View.AccountCodeInput.DeactivateInputField();
             actionBindSlot = rightShiftSlot ? 1 : 2;
             uiPresenter.RefreshActionKeyLabels(waitingRightShift: rightShiftSlot, waitingSpace: !rightShiftSlot);
             uiPresenter.SetAccountCodeFeedback(ActionKeyMap.WaitingFeedback);

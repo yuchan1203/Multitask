@@ -26,7 +26,7 @@ namespace Multitask.Tests.EditMode
 {
     public sealed class CoreEditModeTests
     {
-        private const string MainScenePath = "Assets/01.Scenes/Main.unity";
+        private const string BootScenePath = GameController.BootScenePath;
         private const string DifficultyFolder = "Assets/07.Datas/Difficulties";
         private const string MinigameFolder = "Assets/07.Datas/Minigames";
         private const string VariantFolder = "Assets/07.Datas/Variants";
@@ -1256,10 +1256,18 @@ namespace Multitask.Tests.EditMode
             Assert.That(AssetDatabase.FindAssets("t:MinigameDefinition", new[] { MinigameFolder }), Has.Length.EqualTo(11));
             Assert.That(LoadVariants(), Has.Length.EqualTo(30));
             Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(63));
-            Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(27));
-            Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/01.Scenes" }), Has.Length.EqualTo(1));
-            Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath), Is.Not.Null);
-            Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(new[] { MainScenePath }));
+            string[] scenePaths =
+            {
+                GameController.BootScenePath,
+                GameController.TitleScenePath,
+                GameController.GuideScenePath,
+                GameController.SettingScenePath,
+                GameController.GameScenePath
+            };
+            Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/01.Scenes" }), Has.Length.EqualTo(scenePaths.Length));
+            Assert.That(scenePaths.All(path => AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null), Is.True);
+            Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(scenePaths),
+                "BootScene must be first; the content scenes are loaded by path at runtime.");
             GameSpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<GameSpriteLibrary>(SpriteLibraryPath);
             Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(12));
             Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(30));
@@ -1275,7 +1283,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(catalog.PageCount, Is.EqualTo(CatalogDefinition.RequiredPageCount));
             Assert.That(catalog.GetDescription(1), Does.Contain("{ACTION_KEYS}"));
 
-            Scene scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Additive);
+            Scene scene = EditorSceneManager.OpenScene(BootScenePath, OpenSceneMode.Additive);
             try
             {
                 GameController controller = scene.GetRootGameObjects().Single(value => value.name == "MultitaskCore").GetComponent<GameController>();
@@ -1301,6 +1309,8 @@ namespace Multitask.Tests.EditMode
                     AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/reward.wav")));
                 Assert.That(audio.ShootLaserClip, Is.EqualTo(
                     AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/shoot.wav")));
+                // Last, so a checkout without the LFS audio still runs every other check above.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(27));
             }
             finally
             {

@@ -27,61 +27,66 @@ namespace Multitask.UI
             this.accountStore = accountStore;
         }
 
-        public void BindUi(GameController host, GameAudioService audioService)
+        /// <summary>Wires the buttons of a freshly loaded UI half (menu or game); buttons of the other half are empty.</summary>
+        public void BindUi(GameController host, UiView half)
         {
-            view.IntroContinueButton.onClick.AddListener(host.CompleteIntro);
-            view.StartButton.onClick.AddListener(host.OpenDifficultySelect);
-            view.CatalogButton.onClick.AddListener(host.OpenCatalog);
-            view.SettingsButton?.onClick.AddListener(host.OpenSettings);
-            view.DifficultyBackButton.onClick.AddListener(host.BackFromDifficulty);
-            for (int index = 0; index < view.DifficultyButtons.Length; index++)
+            Bind(half.IntroContinueButton, host.CompleteIntro);
+            Bind(half.StartButton, host.OpenDifficultySelect);
+            Bind(half.CatalogButton, host.OpenCatalog);
+            Bind(half.SettingsButton, host.OpenSettings);
+            Bind(half.DifficultyBackButton, host.BackFromDifficulty);
+            if (half.DifficultyButtons != null)
             {
-                int capturedIndex = index;
-                view.DifficultyButtons[index].onClick.AddListener(() => host.SelectDifficulty(capturedIndex));
-            }
-            view.RetryButton.onClick.AddListener(host.Retry);
-            view.NewCombinationButton?.onClick.AddListener(host.NewCombination);
-            view.ResultMenuButton.onClick.AddListener(host.ReturnToMainMenu);
-            view.CatalogBackButton.onClick.AddListener(host.CloseCatalog);
-            view.CatalogPreviousButton?.onClick.AddListener(host.PreviousCatalogPage);
-            view.CatalogNextButton?.onClick.AddListener(host.NextCatalogPage);
-            view.SettingsBackButton?.onClick.AddListener(host.CloseSettings);
-            view.VolumeDownButton?.onClick.AddListener(host.DecreaseVolume);
-            view.VolumeUpButton?.onClick.AddListener(host.IncreaseVolume);
-            view.EffectsToggleButton?.onClick.AddListener(host.ToggleEffects);
-            view.ContrastToggleButton?.onClick.AddListener(host.ToggleHighContrast);
-            view.FullscreenToggleButton?.onClick.AddListener(host.ToggleFullscreen);
-            view.ResolutionButton?.onClick.AddListener(host.CycleResolution);
-            view.AccountCodeCopyButton?.onClick.AddListener(host.CopyAccountCode);
-            view.AccountCodePasteButton?.onClick.AddListener(host.PasteAccountCode);
-            view.AccountCodeApplyButton?.onClick.AddListener(host.ApplyAccountCode);
-            view.CloudLoginButton?.onClick.AddListener(host.SubmitCloudLogin);
-            view.CloudLogoutButton?.onClick.AddListener(host.SubmitCloudLogout);
-            view.CloudRememberSessionButton?.onClick.AddListener(host.ToggleCloudRememberSession);
-            view.ActionRightShiftButton?.onClick.AddListener(host.BeginBindRightShiftAction);
-            view.ActionSpaceButton?.onClick.AddListener(host.BeginBindSpaceAction);
-            view.PauseResumeButton?.onClick.AddListener(host.ResumeRun);
-            view.PauseMenuButton?.onClick.AddListener(host.QuitRunToMainMenu);
-            view.CatalogPracticeButton?.onClick.AddListener(host.OpenPracticeSetup);
-            view.PracticeSetupBackButton?.onClick.AddListener(host.ClosePracticeSetup);
-            if (view.PracticeOptionButtons != null)
-            {
-                for (int index = 0; index < view.PracticeOptionButtons.Length; index++)
+                for (int index = 0; index < half.DifficultyButtons.Length; index++)
                 {
                     int capturedIndex = index;
-                    view.PracticeOptionButtons[index]?.onClick.AddListener(() => host.StartPractice(capturedIndex));
+                    Bind(half.DifficultyButtons[index], () => host.SelectDifficulty(capturedIndex));
                 }
             }
-            view.PracticeQuitButton?.onClick.AddListener(host.QuitPractice);
-            view.PracticeRetryButton?.onClick.AddListener(host.RestartPractice);
-            view.PracticeResultBackButton?.onClick.AddListener(host.QuitPractice);
-
-            foreach (Button button in view.Root.GetComponentsInChildren<Button>(true))
+            Bind(half.RetryButton, host.Retry);
+            Bind(half.NewCombinationButton, host.NewCombination);
+            Bind(half.ResultMenuButton, host.ReturnToMainMenu);
+            Bind(half.CatalogBackButton, host.CloseCatalog);
+            Bind(half.CatalogPreviousButton, host.PreviousCatalogPage);
+            Bind(half.CatalogNextButton, host.NextCatalogPage);
+            Bind(half.SettingsBackButton, host.CloseSettings);
+            Bind(half.VolumeDownButton, host.DecreaseVolume);
+            Bind(half.VolumeUpButton, host.IncreaseVolume);
+            Bind(half.EffectsToggleButton, host.ToggleEffects);
+            Bind(half.ContrastToggleButton, host.ToggleHighContrast);
+            Bind(half.FullscreenToggleButton, host.ToggleFullscreen);
+            Bind(half.ResolutionButton, host.CycleResolution);
+            Bind(half.AccountCodeCopyButton, host.CopyAccountCode);
+            Bind(half.AccountCodePasteButton, host.PasteAccountCode);
+            Bind(half.AccountCodeApplyButton, host.ApplyAccountCode);
+            Bind(half.CloudLoginButton, host.SubmitCloudLogin);
+            Bind(half.CloudLogoutButton, host.SubmitCloudLogout);
+            Bind(half.CloudRememberSessionButton, host.ToggleCloudRememberSession);
+            Bind(half.ActionRightShiftButton, host.BeginBindRightShiftAction);
+            Bind(half.ActionSpaceButton, host.BeginBindSpaceAction);
+            Bind(half.PauseResumeButton, host.ResumeRun);
+            Bind(half.PauseMenuButton, host.QuitRunToMainMenu);
+            Bind(half.CatalogPracticeButton, host.OpenPracticeSetup);
+            Bind(half.PracticeSetupBackButton, host.ClosePracticeSetup);
+            if (half.PracticeOptionButtons != null)
             {
-                button.onClick.AddListener(audioService.PlayButtonClick);
+                for (int index = 0; index < half.PracticeOptionButtons.Length; index++)
+                {
+                    int capturedIndex = index;
+                    Bind(half.PracticeOptionButtons[index], () => host.StartPractice(capturedIndex));
+                }
             }
+            Bind(half.PracticeQuitButton, host.QuitPractice);
+            Bind(half.PracticeRetryButton, host.RestartPractice);
+            Bind(half.PracticeResultBackButton, host.QuitPractice);
+        }
 
-            RefreshActionKeyLabels();
+        private static void Bind(Button button, UnityEngine.Events.UnityAction action)
+        {
+            if (button != null)
+            {
+                button.onClick.AddListener(action);
+            }
         }
 
         public void ShowOnly(GameObject activeScreen)
@@ -105,6 +110,11 @@ namespace Multitask.UI
 
         public void SetDifficultyLabels(IReadOnlyList<DifficultyDefinition> difficulties)
         {
+            if (view.DifficultyButtons == null || view.DifficultyButtons.Length == 0 || view.DifficultyButtons[0] == null)
+            {
+                return;
+            }
+
             for (int index = 0; index < view.DifficultyButtons.Length; index++)
             {
                 TMP_Text label = view.DifficultyButtons[index].GetComponentInChildren<TMP_Text>();
@@ -238,9 +248,16 @@ namespace Multitask.UI
 
         public void CaptureAndApplyVisualSettings()
         {
-            if (view?.Root == null || settingsService == null) return;
+            if (view == null || settingsService == null) return;
             PruneDestroyedGraphics();
-            Graphic[] graphics = view.Root.GetComponentsInChildren<Graphic>(true);
+            if (view.Root != null)
+            {
+                ApplyVisualSettings(view.Root.GetComponentsInChildren<Graphic>(true));
+            }
+        }
+
+        private void ApplyVisualSettings(Graphic[] graphics)
+        {
             foreach (Graphic graphic in graphics)
             {
                 if (ShouldSkipVisualSettings(graphic))

@@ -155,7 +155,7 @@ namespace Multitask.UI
             }
 
             view.FullscreenToggleButton.gameObject.SetActive(false);
-            view.ResolutionButton?.gameObject.SetActive(false);
+            if (view.ResolutionButton != null) view.ResolutionButton.gameObject.SetActive(false);
         }
 
         private static void CreateSectionLabel(string name, Transform parent, string label, UiRow row)

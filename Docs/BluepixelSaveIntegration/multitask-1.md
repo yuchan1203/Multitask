@@ -23,7 +23,7 @@
 | 항목 | 현재 구현 |
 |---|---|
 | Unity | 6000.3.22f1 (`ProjectSettings/ProjectVersion.txt`) |
-| 실행 씬 | `Assets/01.Scenes/Main.unity` 하나. 메뉴는 씬이 아니라 UI 상태 |
+| 실행 씬 | `Assets/01.Scenes/BootScene.unity`(서비스·저장·클라우드) + 화면 씬 Title/Guide/Setting/Game. 저장과 클라우드는 BootScene에 있어 씬 전환과 무관 |
 | 로컬 세이브 JSON | `PlayerAccountState` → PlayerPrefs 키 `multitask.account.v1` |
 | 로드 | `GameController.Awake` → `PlayerAccountStore.LoadPersistent()` |
 | 오프라인 이전 | 설정 화면 `MT6-` 계정 코드 (`AccountCodeCodec`). 적용은 **전체 덮어쓰기** |

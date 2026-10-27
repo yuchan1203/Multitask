@@ -23,6 +23,8 @@ namespace Multitask.UI
         private readonly GameUiPresenter uiPresenter;
         private readonly MinigameModuleRegistry moduleRegistry;
         private readonly Func<IReadOnlyList<MinigameDefinition>> getVariants;
+        private readonly Action<Action> showGameScene;
+        private readonly Action<AppFlowState> showMenuScene;
         private readonly System.Random random = new();
         private DifficultyDefinition practiceDifficulty;
         private PracticeOption[] options = Array.Empty<PracticeOption>();
@@ -36,8 +38,12 @@ namespace Multitask.UI
             UiView view,
             GameUiPresenter uiPresenter,
             MinigameModuleRegistry moduleRegistry,
-            Func<IReadOnlyList<MinigameDefinition>> getVariants)
+            Func<IReadOnlyList<MinigameDefinition>> getVariants,
+            Action<Action> showGameScene,
+            Action<AppFlowState> showMenuScene)
         {
+            this.showGameScene = showGameScene;
+            this.showMenuScene = showMenuScene;
             this.bootstrap = bootstrap;
             this.view = view;
             this.uiPresenter = uiPresenter;
@@ -87,7 +93,7 @@ namespace Multitask.UI
 
         public void CloseSetup()
         {
-            view.PracticeSetupPanel?.SetActive(false);
+            if (view.PracticeSetupPanel != null) view.PracticeSetupPanel.SetActive(false);
         }
 
         public void Begin(int optionIndex)
@@ -101,8 +107,10 @@ namespace Multitask.UI
             chosenOption = optionIndex;
             CloseSetup();
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Practice);
-            uiPresenter.ShowOnly(view.PracticeScreen);
-            StartRound();
+            showGameScene(() =>
+            {
+                if (IsActive) StartRound();
+            });
         }
 
         public void Restart()
@@ -115,7 +123,8 @@ namespace Multitask.UI
             StartRound();
         }
 
-        public void Quit()
+        /// <summary>Ends practice and goes back to the catalog (or the main menu), reloading Menu.unity.</summary>
+        public void Quit(bool toMainMenu = false)
         {
             if (!IsActive)
             {
@@ -123,8 +132,9 @@ namespace Multitask.UI
             }
 
             Teardown();
-            bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Catalog);
-            uiPresenter.ShowOnly(view.CatalogScreen);
+            AppFlowState target = toMainMenu ? AppFlowState.MainMenu : AppFlowState.Catalog;
+            bootstrap.AppFlow.TransitionOrThrow(target);
+            showMenuScene(target);
         }
 
         public void Tick(float deltaTime)
