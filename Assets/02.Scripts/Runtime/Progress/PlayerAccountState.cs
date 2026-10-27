@@ -14,7 +14,7 @@ namespace Multitask.Progress
     }
 
     /// <summary>
-    /// Shared Phase 6 save payload: play/clear counts, action keys, and settings snapshot.
+    /// Shared save payload: play/clear counts, action keys, and settings snapshot.
     /// </summary>
     [Serializable]
     public sealed class PlayerAccountState

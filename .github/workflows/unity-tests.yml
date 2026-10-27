@@ -1,9 +1,9 @@
 name: Unity tests
 
 on:
-  pull_request:
+  # Commits land directly on main (no develop branch), so test every push there.
+  push:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'Assets/**'
       - 'Packages/**'
@@ -12,7 +12,7 @@ on:
       - '.gitattributes'
   workflow_dispatch:
 
-# Keep only the latest run for each branch or pull request.
+# Keep only the latest run for each branch.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -20,7 +20,6 @@ concurrency:
 jobs:
   test:
     name: EditMode and PlayMode
-    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'develop' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

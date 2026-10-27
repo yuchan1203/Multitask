@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e8437ddedc1d0384f90592b9d6012fe6, type: 3}
   m_Name: SpriteLibrary
-  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.Phase2SpriteLibrary
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.GameSpriteLibrary
   shootPlayer: {fileID: 3286163911610860551, guid: 139c652e0cc28b44d9a2d8f6241821e3, type: 3}
   shootProjectile: {fileID: 3286163911610860551, guid: d64006167845a784b8456837f18b3fa8, type: 3}
   shootTarget: {fileID: 3286163911610860551, guid: 61a05628f8bbd1e40b3973c4c4bac57f, type: 3}

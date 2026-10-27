@@ -100,7 +100,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnObstacle();
-                spawnTimer = Random.Range(4f, 6f);
+                spawnTimer = Random.Range(4f, 6f) * SpawnIntervalScale;
             }
 
             for (int index = obstacles.Count - 1; index >= 0; index--)
@@ -141,7 +141,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = Random.Range(4f, 6f);
+            spawnTimer = Random.Range(4f, 6f) * SpawnIntervalScale;
             SpawnObstacle();
         }
 
@@ -167,7 +167,7 @@ namespace Multitask.Gameplay
             rect.localScale = Vector3.one * Random.Range(0.85f, 1.2f);
             rect.localRotation = Quaternion.identity;
             rect.anchoredPosition = new Vector2(playArea.rect.xMin - 50f, GroundY(rect));
-            obstacles.Add(new ObstacleState { Instance = instance, Rect = rect, Speed = ObstacleSpeed, RollAngle = 0f });
+            obstacles.Add(new ObstacleState { Instance = instance, Rect = rect, Speed = ObstacleSpeed * ObjectSpeedScale, RollAngle = 0f });
             audioService?.PlayJumpRockRoll();
         }
 

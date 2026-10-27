@@ -25,7 +25,7 @@
 | Unity | 6000.3.22f1 (`ProjectSettings/ProjectVersion.txt`) |
 | 실행 씬 | `Assets/01.Scenes/Main.unity` 하나. 메뉴는 씬이 아니라 UI 상태 |
 | 로컬 세이브 JSON | `PlayerAccountState` → PlayerPrefs 키 `multitask.account.v1` |
-| 로드 | `M3GameController.Awake` → `PlayerAccountStore.LoadPersistent()` |
+| 로드 | `GameController.Awake` → `PlayerAccountStore.LoadPersistent()` |
 | 오프라인 이전 | 설정 화면 `MT6-` 계정 코드 (`AccountCodeCodec`). 적용은 **전체 덮어쓰기** |
 | 설정 미러 | `GameSettingsService`가 별도 PlayerPrefs 키 5개 |
 | 한 판 상태 | `RunSession` (HP, 타이머, 단계, 시드). **디스크에 안 남음** |
@@ -109,7 +109,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 | 실패 / 메인 메뉴 이탈 | `RecordClear` 없음 | `plays`는 이미 오른 상태 | 추가 훅 없음 |
 | 동작 키 리맵 성공 | `TryBindAction` | `Save()` | upsert 후보 |
 | 설정 값 변경 | `GameSettingsService` + `RefreshSettingsUi`의 `CopyTo`+`Save()` | 이중 PlayerPrefs | 아래 주의 |
-| `MT6-` 적용 성공 | `M3GameController.ApplyAccountCode` → `ReplaceState` + `ApplyFrom` | 통째 교체 | **로컬 쓰기**. `clientUpdatedAt = UtcNow` 후 upsert |
+| `MT6-` 적용 성공 | `GameController.ApplyAccountCode` → `ReplaceState` + `ApplyFrom` | 통째 교체 | **로컬 쓰기**. `clientUpdatedAt = UtcNow` 후 upsert |
 
 실패해도 `plays`는 유지되고 `clears`는 안 오른다. 중간 단계는 저장하지 않으므로 “이어하기”는 없다.
 
@@ -135,7 +135,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 
 ## 5. 설정 UI
 
-생성: `Assets/02.Scripts/Runtime/UI/M3UiFactory.cs`. 카드 안 현재 묶음: **소리 / 화면 / 조작 / 계정 코드**.
+생성: `Assets/02.Scripts/Runtime/UI/UiFactory.cs`. 카드 안 현재 묶음: **소리 / 화면 / 조작 / 계정 코드**.
 
 **다섯 번째 묶음 제목: `bluepixel 계정`.** `계정 코드` 묶음은 삭제하지 않는다. 오프라인 백업이다.
 
@@ -154,7 +154,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 - 웹에서는 창/전체화면·해상도 행을 숨긴다. `fullscreen`·`resolutionIndex`는 JSON에 유지하고 적용만 생략 (`GameSettingsService.ScreenControlsSupported`).
 - 카드 행은 `SettingsRowStack`처럼 세로 자리를 안 쓰는 숨김 규칙을 따른다. 묶음이 늘어나면 카드가 길어지거나 스크롤이 필요하면 기존 패딩 상수를 깨지 않는 쪽으로 조정한다. 설정 밖 화면 레이아웃을 바꾸지 않는다.
 
-위젯 참조는 `M3UiView`에 필드를 추가하고 `GameUiPresenter`에서 바인딩한다. 패턴은 `AccountCodeInput` / `AccountCodeApplyButton`과 같게.
+위젯 참조는 `UiView`에 필드를 추가하고 `GameUiPresenter`에서 바인딩한다. 패턴은 `AccountCodeInput` / `AccountCodeApplyButton`과 같게.
 
 한국어 카피 초안 (확정 전 의뢰인이 바꿔도 됨):
 
@@ -174,7 +174,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 - 적용 성공(`ApplyAccountCode` → `ReplaceState`): 코드 안의 `clientUpdatedAt`을 믿지 말고 **적용 후 `clientUpdatedAt = UtcNow`**. 로컬 쓰기다. 로그인 중이면 upsert.
 - 거부 시 기존 세이브 유지 (`GAME_DESIGN_SPEC` §12). 클라우드를 건드리지 않는다.
 - `v`가 현재보다 높으면 거부. 그래서 클라우드 JSON도 `v: 1`이다.
-- `Phase6AccountCodeEditModeTests` 왕복이 깨지면 필드 추가를 되돌리거나 코덱 테스트를 새 필드에 맞게 고친다. 옛 코드(필드 없음)는 `clientUpdatedAt==0`으로 디코드된 뒤, 적용 성공 시 시각을 찍는다.
+- `AccountCodeEditModeTests` 왕복이 깨지면 필드 추가를 되돌리거나 코덱 테스트를 새 필드에 맞게 고친다. 옛 코드(필드 없음)는 `clientUpdatedAt==0`으로 디코드된 뒤, 적용 성공 시 시각을 찍는다.
 
 테스트가 실 PlayerPrefs를 더럽히지 않게 `CreateIsolated()` / `IsolateInMemory()`를 유지한다.
 
@@ -190,7 +190,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 - `multitask.fullscreen`
 - `multitask.resolution-index`
 
-클라우드에서 이긴 블롭을 `ReplaceState`한 뒤에는 **`settingsService.ApplyFrom(state)`** 로 이 키와 런타임 표시를 맞춘다. `MT6-` 적용과 같은 순서 (`M3GameController.ApplyAccountCode`).
+클라우드에서 이긴 블롭을 `ReplaceState`한 뒤에는 **`settingsService.ApplyFrom(state)`** 로 이 키와 런타임 표시를 맞춘다. `MT6-` 적용과 같은 순서 (`GameController.ApplyAccountCode`).
 
 반대로 로컬이 이겨 업로드할 때는 `CopyTo`로 JSON에 최신 설정이 들어가 있는지 확인한다.
 
@@ -219,9 +219,9 @@ gitignore할 키 에셋 경로를 정하고 `.gitignore`에 추가한다. 예: `
 
 기존:
 
-- `Assets/02.Scripts/Tests/EditMode/Phase6ProgressEditModeTests.cs`
-- `Assets/02.Scripts/Tests/EditMode/Phase6AccountCodeEditModeTests.cs`
-- `Assets/02.Scripts/Tests/PlayMode/Phase6PlayModeTests.cs`
+- `Assets/02.Scripts/Tests/EditMode/ProgressEditModeTests.cs`
+- `Assets/02.Scripts/Tests/EditMode/AccountCodeEditModeTests.cs`
+- `Assets/02.Scripts/Tests/PlayMode/ProgressPlayModeTests.cs`
 - `Assets/02.Scripts/Tests/PlayMode/CorePlayModeTests.cs`
 
 추가할 것 (실 Supabase 없이):

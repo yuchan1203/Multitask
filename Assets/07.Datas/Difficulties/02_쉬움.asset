@@ -18,3 +18,5 @@ MonoBehaviour:
   fullRunSeconds: 30
   hidden: 0
   legacyUnlockCode: 
+  objectSpeedMultiplier: 1
+  spawnIntervalMultiplier: 1

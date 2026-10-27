@@ -137,10 +137,10 @@ namespace Multitask.Gameplay
                 Vector2 spawn = verticalControl
                     ? new Vector2(bounds.xMin - MeteorSpawnOffset, Random.Range(bounds.yMin + MeteorSpawnOffset, bounds.yMax - MeteorSpawnOffset))
                     : new Vector2(Random.Range(bounds.xMin + MeteorSpawnOffset, bounds.xMax - MeteorSpawnOffset), bounds.yMax + MeteorSpawnOffset);
-                Vector2 velocity = verticalControl ? Vector2.right * MeteorSpeed : Vector2.down * MeteorSpeed;
+                Vector2 velocity = (verticalControl ? Vector2.right : Vector2.down) * (MeteorSpeed * ObjectSpeedScale);
                 float meteorRotation = verticalControl ? MeteorVerticalZDegrees : BeamUpZDegrees;
                 Spawn(targetTemplate, targets, spawn, velocity, meteorRotation, warningSprite, MeteorTelegraphSeconds);
-                targetTimer = Random.Range(2f, 4f);
+                targetTimer = Random.Range(2f, 4f) * SpawnIntervalScale;
                 audioService?.PlayTargetObjectSpawn();
             }
 
@@ -200,7 +200,7 @@ namespace Multitask.Gameplay
         {
             ResetView();
             shotTimer = BeamFireInterval;
-            targetTimer = 2f;
+            targetTimer = 2f * SpawnIntervalScale;
         }
 
         protected override void OnGameStopped() => ReturnAll();
@@ -361,11 +361,11 @@ namespace Multitask.Gameplay
                 return;
             }
             playerImage.sprite = damageFlash > 0f && hitPlayerSprite != null ? hitPlayerSprite : normalPlayerSprite;
-            playerImage.color = playerImage.sprite != null ? Color.white : M3FallbackColor();
+            playerImage.color = playerImage.sprite != null ? Color.white : FallbackColor();
             playerImage.preserveAspect = playerImage.sprite != null;
         }
 
-        private static Color M3FallbackColor() => new(0.35f, 0.9f, 1f);
+        private static Color FallbackColor() => new(0.35f, 0.9f, 1f);
 
         private void RefreshStatus()
         {

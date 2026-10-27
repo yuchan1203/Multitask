@@ -154,7 +154,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c913bc5dcedb12748ad4ca03a5736a45, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Multitask.Runtime::Multitask.UI.M3GameController
+  m_EditorClassIdentifier: Multitask.Runtime::Multitask.UI.GameController
   difficultyDefinitions:
   - {fileID: 11400000, guid: 1141caab4ccf85748b9edc58735c3da9, type: 2}
   - {fileID: 11400000, guid: 905e323a948501a49b0d429755dca7d8, type: 2}
@@ -162,7 +162,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 30603b8c57c86f94893d4e424d5ec761, type: 2}
   - {fileID: 11400000, guid: 8c295608f4d92834fbef0e749c07bc55, type: 2}
   - {fileID: 11400000, guid: 9634ab5fdd69685438bceca9acb6bd9c, type: 2}
-  verticalSliceDefinitions:
+  fixedDefinitions:
   - {fileID: 11400000, guid: e2779ec4ee93deb42b2cf3ab0bde84ec, type: 2}
   - {fileID: 11400000, guid: f1dcd85165cfdee44a53bf24d642d30b, type: 2}
   - {fileID: 11400000, guid: d3ebf65076e6c004dae4f7b705629f99, type: 2}
@@ -179,8 +179,7 @@ MonoBehaviour:
   flightObstacleSprite: {fileID: 3286163911610860551, guid: cefedb8ef068cf94e80470bbbb8d7213, type: 3}
   jumpPlayerSprite: {fileID: 3286163911610860551, guid: 2344cb541eb6bc142adac78c51dff5eb, type: 3}
   jumpObstacleSprite: {fileID: 3286163911610860551, guid: 69806fafb206625409f379866766721a, type: 3}
-  milestoneLabel: ORIGINAL PRESERVATION PORT
-  implementedFamilyCount: 11
+  introSubtitle: ORIGINAL PRESERVATION PORT
   availableDefinitions:
   - {fileID: 11400000, guid: 662bb333f8efac144840341abcee6891, type: 2}
   - {fileID: 11400000, guid: 6c0703ea0e39ccc44825bc3e4120dbcb, type: 2}
@@ -212,12 +211,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cf6623a040ce4492b9df45543d7cb9ef, type: 2}
   - {fileID: 11400000, guid: df4948f0f62c4e7aace43c29cc3c349a, type: 2}
   - {fileID: 11400000, guid: 567ee38501af45c9bef23a090dc73a31, type: 2}
-  phase2SpriteLibrary: {fileID: 11400000, guid: 208cd65903491ed4cba56bafd654f9cb, type: 2}
+  spriteLibrary: {fileID: 11400000, guid: 208cd65903491ed4cba56bafd654f9cb, type: 2}
   randomizedSession: 1
   useFixedSeedForTesting: 0
   initialSeed: 1
   catalog: {fileID: 11400000, guid: 9f3c2a1e8b764d0c9a5e4f1b7c8d2e60, type: 2}
   themePalette: {fileID: 11400000, guid: d1e8c4a07b934f2ea6c9d5f0b1a7382e, type: 2}
+  uiPrefab: {fileID: 4988486481422455946, guid: 6899ce7d9c89daf44811d1fab8afb945, type: 3}
 --- !u!114 &264454401
 MonoBehaviour:
   m_ObjectHideFlags: 0

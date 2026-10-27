@@ -1023,7 +1023,7 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void CombinationGenerator_WritesSlotBiasReportForPhase4()
+        public void CombinationGenerator_WritesSlotBiasReport()
         {
             MinigameDefinition[] variants = LoadVariants();
             var generator = new CombinationGenerator();
@@ -1077,7 +1077,7 @@ namespace Multitask.Tests.EditMode
             string reportPath = Path.Combine(evidenceDir, "slot-bias-report.md");
             using (var writer = new StreamWriter(reportPath, false))
             {
-                writer.WriteLine("# Phase 4.3 slot / hand bias report");
+                writer.WriteLine("# Slot / hand bias report");
                 writer.WriteLine();
                 writer.WriteLine("- Seeds: 5000");
                 writer.WriteLine("- Slots per seed: 4");
@@ -1219,6 +1219,37 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void Catch_ObjectSpeedMultiplierScalesItemTravel()
+        {
+            float baseline = CatchTravelOver(0.2f, null);
+            DifficultyDefinition fast = ScriptableObject.CreateInstance<DifficultyDefinition>();
+            cleanup.Add(fast);
+            fast.ConfigurePace(2f, 1f);
+
+            Assert.That(baseline, Is.GreaterThan(1f));
+            Assert.That(CatchTravelOver(0.2f, fast), Is.EqualTo(baseline * 2f).Within(0.01f));
+        }
+
+        private float CatchTravelOver(float seconds, DifficultyDefinition difficulty)
+        {
+            var root = Track(new GameObject("CatchPace"));
+            PoolService pool = root.AddComponent<PoolService>();
+            RectTransform area = CreateRect("CatchPaceArea", new Vector2(400f, 300f));
+            RectTransform catcher = CreateRect("CatchPaceCatcher", new Vector2(8f, 8f));
+            GameObject template = Track(new GameObject("CatchPaceItem", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
+            template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
+            CatchMinigameModule module = Track(new GameObject("CatchPaceModule")).AddComponent<CatchMinigameModule>();
+            module.ConfigureView(area, catcher, template, null, UnityEngine.InputSystem.Key.LeftArrow, UnityEngine.InputSystem.Key.RightArrow, false, null);
+            module.Initialize(new MinigameContext(0, difficulty, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.StartGame();
+            module.TickGame(0.41f, 0f);
+            Assert.That(module.TryGetFirstItemPosition(out Vector2 before), Is.True);
+            module.TickGame(seconds, 0f);
+            Assert.That(module.TryGetFirstItemPosition(out Vector2 after), Is.True);
+            return before.y - after.y;
+        }
+
+        [Test]
         public void CurrentGameAssets_HaveSingleMainSceneAndThirtyVariants()
         {
             Assert.That(AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { DifficultyFolder }), Has.Length.EqualTo(6));
@@ -1229,7 +1260,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(AssetDatabase.FindAssets("t:Scene", new[] { "Assets/01.Scenes" }), Has.Length.EqualTo(1));
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath), Is.Not.Null);
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(new[] { MainScenePath }));
-            Phase2SpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<Phase2SpriteLibrary>(SpriteLibraryPath);
+            GameSpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<GameSpriteLibrary>(SpriteLibraryPath);
             Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(12));
             Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(30));
             Assert.That(spriteLibrary.CatchItems, Has.Length.EqualTo(7));
@@ -1247,7 +1278,7 @@ namespace Multitask.Tests.EditMode
             Scene scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Additive);
             try
             {
-                M3GameController controller = scene.GetRootGameObjects().Single(value => value.name == "MultitaskCore").GetComponent<M3GameController>();
+                GameController controller = scene.GetRootGameObjects().Single(value => value.name == "MultitaskCore").GetComponent<GameController>();
                 Assert.That(controller.AvailableDefinitions.Count, Is.EqualTo(30));
                 Assert.That(controller.Difficulties.Count, Is.EqualTo(6));
                 Assert.That(controller.Catalog, Is.EqualTo(catalog));

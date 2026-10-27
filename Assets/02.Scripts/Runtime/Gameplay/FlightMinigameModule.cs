@@ -83,7 +83,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnObstacle();
-                spawnTimer = Random.Range(2f, 4f);
+                spawnTimer = Random.Range(2f, 4f) * SpawnIntervalScale;
             }
 
             for (int index = obstacles.Count - 1; index >= 0; index--)
@@ -134,7 +134,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 2f;
+            spawnTimer = 2f * SpawnIntervalScale;
         }
 
         protected override void OnGameStopped()
@@ -187,7 +187,7 @@ namespace Multitask.Gameplay
                 Rect = obstacleRect,
                 Graphic = graphic,
                 ActiveSprite = activeSprite,
-                Speed = 120f,
+                Speed = 120f * ObjectSpeedScale,
                 TelegraphRemaining = warningSprite != null ? 0.72f : 0f,
                 ActiveSize = activeSize,
                 ActiveStartPosition = activePosition

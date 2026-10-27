@@ -1,0 +1,587 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Multitask.Audio;
+using Multitask.Bootstrap;
+using Multitask.Cloud;
+using Multitask.Feedback;
+using Multitask.Core;
+using Multitask.Data;
+using Multitask.Gameplay;
+using Multitask.Minigames;
+using Multitask.Progress;
+using Multitask.Session;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Multitask.UI
+{
+    [DisallowMultipleComponent]
+    [DefaultExecutionOrder(100)]
+    [RequireComponent(typeof(MultitaskBootstrap), typeof(GameAudioService), typeof(GameSettingsService))]
+    public sealed partial class GameController : MonoBehaviour
+    {
+        private const int DefaultSessionSeed = 1;
+
+        [SerializeField] private DifficultyDefinition[] difficultyDefinitions = Array.Empty<DifficultyDefinition>();
+        [SerializeField] private MinigameDefinition[] fixedDefinitions = Array.Empty<MinigameDefinition>();
+        [SerializeField] private Sprite dodgePlayerSprite;
+        [SerializeField] private Sprite dodgeProjectileSprite;
+        [SerializeField] private Sprite dodgeHeavySprite;
+        [SerializeField] private Sprite clickButtonSprite;
+        [SerializeField] private Sprite laneBoardSprite;
+        [SerializeField] private Sprite laneHazardSprite;
+        [SerializeField] private Sprite gridPlayerSprite;
+        [SerializeField] private Sprite gridHazardSprite;
+        [SerializeField] private Sprite flightPlayerSprite;
+        [SerializeField] private Sprite flightObstacleSprite;
+        [SerializeField] private Sprite jumpPlayerSprite;
+        [SerializeField] private Sprite jumpObstacleSprite;
+        [SerializeField] private string introSubtitle = "ORIGINAL PRESERVATION PORT";
+        [SerializeField] private MinigameDefinition[] availableDefinitions = Array.Empty<MinigameDefinition>();
+        [SerializeField] private GameSpriteLibrary spriteLibrary;
+        [SerializeField] private bool randomizedSession;
+        [Tooltip("When enabled, Initial Seed is used for reproducible play/tests. Product builds leave this off so start and retry roll a random seed.")]
+        [SerializeField] private bool useFixedSeedForTesting;
+        [SerializeField] private int initialSeed = DefaultSessionSeed;
+        [SerializeField] private CatalogDefinition catalog;
+        [SerializeField] private MinigameThemePalette themePalette;
+        [Tooltip("UI prefab (Assets/03.Prefabs/UI/GameUI.prefab). Edit it in the prefab editor; leave empty to build the UI from code (UiFactory).")]
+        [SerializeField] private UiLayout uiPrefab;
+
+        private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
+        private readonly CombinationGenerator combinationGenerator = new();
+        private MultitaskBootstrap bootstrap;
+        private GameAudioService audioService;
+        private GameSettingsService settingsService;
+        private MinigameModuleRegistry moduleRegistry;
+        private MinigameModuleFactory moduleFactory;
+        private GameUiPresenter uiPresenter;
+        private SessionHudPresenter hudPresenter;
+        private CatalogPresenter catalogPresenter;
+        private SessionFlowController sessionFlow;
+        private PracticeController practice;
+        private PlayerAccountStore accountStore;
+        private CloudSyncService cloudSync;
+        private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
+        private int currentSeed;
+        private int actionBindSlot;
+        private bool modulesNeedRebuild;
+
+        public UiView View { get; private set; }
+        public MultitaskBootstrap Bootstrap => bootstrap;
+        public IReadOnlyList<IMinigameModule> Modules => modules;
+        public IReadOnlyList<DifficultyDefinition> Difficulties => difficultyDefinitions;
+        public IReadOnlyList<MinigameDefinition> FixedDefinitions => fixedDefinitions;
+        public int ActiveGameCount => bootstrap?.Session?.ActiveGameCount ?? 0;
+        public bool WaitingForStageStart => bootstrap?.Session?.Phase == RunPhase.StageIntroduction;
+        public int ImportedSourceSpriteCount => new[] { dodgePlayerSprite, dodgeProjectileSprite, dodgeHeavySprite, clickButtonSprite }.Count(sprite => sprite != null);
+        public int ImportedMovementSpriteCount => new[] { laneBoardSprite, laneHazardSprite, gridPlayerSprite, gridHazardSprite,
+            flightPlayerSprite, flightObstacleSprite, jumpPlayerSprite, jumpObstacleSprite }.Count(sprite => sprite != null);
+        public string IntroSubtitle => introSubtitle;
+        public IReadOnlyList<MinigameDefinition> ActiveDefinitions => activeDefinitions;
+        public IReadOnlyList<MinigameDefinition> AvailableDefinitions => availableDefinitions;
+        public int CurrentSeed => currentSeed;
+        public bool RandomizedSession => randomizedSession;
+        public bool UseFixedSeedForTesting => useFixedSeedForTesting;
+        public CatalogDefinition Catalog => catalog;
+        public MinigameThemePalette ThemePalette => themePalette;
+        public GameSpriteLibrary GameSprites => spriteLibrary;
+        public PlayerAccountStore AccountStore => accountStore;
+        public bool IsRunInProgress => bootstrap?.AppFlow != null && bootstrap.AppFlow.CurrentState is
+            AppFlowState.SessionSetup or AppFlowState.StageIntroduction or AppFlowState.StageRunning;
+
+        private void Awake()
+        {
+            MinigameThemeColors.Bind(themePalette);
+            bootstrap = GetComponent<MultitaskBootstrap>();
+            audioService = GetComponent<GameAudioService>();
+            settingsService = GetComponent<GameSettingsService>();
+            accountStore = PlayerAccountStore.LoadPersistent();
+            audioService.Bind(bootstrap);
+            currentSeed = ResolveSeedForBoot();
+            ResolveActiveDefinitions();
+            View = CreateView();
+            RegisterSlotDamageFlashBridge();
+            moduleFactory = new MinigameModuleFactory(
+                spriteLibrary,
+                audioService,
+                dodgePlayerSprite,
+                dodgeProjectileSprite,
+                dodgeHeavySprite,
+                clickButtonSprite,
+                laneBoardSprite,
+                laneHazardSprite,
+                gridPlayerSprite,
+                gridHazardSprite,
+                flightPlayerSprite,
+                flightObstacleSprite,
+                jumpPlayerSprite,
+                jumpObstacleSprite);
+            ConfigureModuleRegistry();
+            uiPresenter = new GameUiPresenter(View, settingsService, accountStore);
+            cloudSync = GetComponent<CloudSyncService>();
+            if (cloudSync == null)
+            {
+                cloudSync = gameObject.AddComponent<CloudSyncService>();
+            }
+
+            cloudSync.Bind(accountStore, ApplyCloudSettings, HandleCloudFeedback);
+            hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart, () => activeDefinitions);
+            catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, uiPresenter, randomizedSession, catalog);
+            sessionFlow = new SessionFlowController(
+                bootstrap,
+                audioService,
+                View,
+                uiPresenter,
+                hudPresenter,
+                () => activeDefinitions,
+                () => modules,
+                () => currentSeed,
+                () => randomizedSession,
+                () => useFixedSeedForTesting,
+                () => WaitingForStageStart,
+                PrepareCombinationForSessionStart,
+                PrepareCombinationForRetry,
+                PrepareCombinationForNewCombination,
+                accountStore);
+            practice = new PracticeController(bootstrap, View, uiPresenter, moduleRegistry, () => availableDefinitions);
+            BuildModules();
+            uiPresenter.BindUi(this, audioService);
+            bootstrap.AppFlow.StateChanged += sessionFlow.HandleStateChanged;
+            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
+            uiPresenter.CaptureAndApplyVisualSettings();
+            RefreshCloudAccountUi();
+            uiPresenter.ShowOnly(View.MainMenuScreen);
+        }
+
+        private UiView CreateView()
+        {
+            if (uiPrefab == null)
+            {
+                return UiFactory.Create(transform, introSubtitle, randomizedSession);
+            }
+
+            UiLayout layout = Instantiate(uiPrefab, transform);
+            layout.name = UiLayout.RootName;
+            UiFactory.EnsureEventSystem(transform);
+            return layout.Bind();
+        }
+
+        public bool UsesUiPrefab => uiPrefab != null;
+
+        private void Start()
+        {
+            if (bootstrap.AppFlow.CurrentState == AppFlowState.Boot)
+            {
+                bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
+            }
+        }
+
+        private void Update()
+        {
+            if (PollActionKeyCapture())
+            {
+                hudPresenter.UpdateHud();
+                return;
+            }
+
+            if (!HandlePracticeKeys())
+            {
+                sessionFlow.HandleKeyboardShortcuts(CompleteIntro, BackFromDifficulty, CloseCatalog, CloseSettings);
+            }
+
+            practice.Tick(Time.deltaTime);
+            sessionFlow.UpdateStageFlow();
+            hudPresenter.UpdateHud();
+        }
+
+        private void OnDestroy()
+        {
+            if (bootstrap?.AppFlow != null && sessionFlow != null)
+            {
+                bootstrap.AppFlow.StateChanged -= sessionFlow.HandleStateChanged;
+            }
+
+            sessionFlow?.ClearPause();
+            hudPresenter?.Dispose();
+            hudPresenter = null;
+            SlotDamageFlashBridge.Clear();
+        }
+
+        // Leaving the window (tab switch, alt-tab, itch iframe blur) must not drain HP while nobody is looking.
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            // Batch-mode test runs have no real window focus, so they would pause spuriously.
+            if (Application.isBatchMode)
+            {
+                return;
+            }
+
+            if (!hasFocus && sessionFlow != null && bootstrap.AppFlow.CurrentState == AppFlowState.StageRunning)
+            {
+                sessionFlow.Pause();
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            OnApplicationFocus(!paused);
+        }
+
+        private void RegisterSlotDamageFlashBridge()
+        {
+            SlotDamageFlashBridge.Register(FlashDamagedSlot);
+        }
+
+        private void FlashDamagedSlot(int slotIndex)
+        {
+            if (slotIndex == PracticeOptions.SlotIndex)
+            {
+                View?.PracticeFlash?.Trigger();
+                return;
+            }
+
+            if (View?.SlotFlashes == null || slotIndex < 0 || slotIndex >= View.SlotFlashes.Length)
+            {
+                return;
+            }
+
+            View.SlotFlashes[slotIndex]?.Trigger();
+        }
+
+        public void CompleteIntro()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
+            {
+                return;
+            }
+
+            bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
+            uiPresenter.ShowOnly(View.MainMenuScreen);
+        }
+
+        public void OpenDifficultySelect()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.MainMenu)
+            {
+                return;
+            }
+
+            bootstrap.AppFlow.TransitionOrThrow(AppFlowState.DifficultySelect);
+            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
+            uiPresenter.ShowOnly(View.DifficultyScreen);
+        }
+
+        public void BackFromDifficulty()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.DifficultySelect)
+            {
+                return;
+            }
+
+            bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
+            uiPresenter.ShowOnly(View.MainMenuScreen);
+        }
+
+        public void OpenCatalog() => catalogPresenter.Open();
+
+        public void CloseCatalog()
+        {
+            practice.CloseSetup();
+            catalogPresenter.Close();
+        }
+
+        public void PreviousCatalogPage()
+        {
+            if (!practice.IsSetupOpen) catalogPresenter.PreviousPage();
+        }
+
+        public void NextCatalogPage()
+        {
+            if (!practice.IsSetupOpen) catalogPresenter.NextPage();
+        }
+
+        public PracticeController Practice => practice;
+        public void OpenPracticeSetup() => practice.OpenSetup(catalogPresenter.CurrentFamilyId, catalogPresenter.CurrentFamilyName);
+        public void ClosePracticeSetup() => practice.CloseSetup();
+        public void StartPractice(int optionIndex) => practice.Begin(optionIndex);
+        public void RestartPractice() => practice.Restart();
+
+        public void QuitPractice()
+        {
+            practice.Quit();
+            catalogPresenter.RefreshCurrentPage();
+        }
+
+        /// <summary>Esc closes the practice picker or ends practice; R restarts after a practice ends.</summary>
+        private bool HandlePracticeKeys()
+        {
+            AppFlowState state = bootstrap.AppFlow.CurrentState;
+            if (state == AppFlowState.Catalog && practice.IsSetupOpen)
+            {
+                if (bootstrap.Input.WasKeyPressedThisFrame(Key.Escape)) practice.CloseSetup();
+                return true;
+            }
+
+            if (state != AppFlowState.Practice)
+            {
+                return false;
+            }
+
+            if (bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+            {
+                QuitPractice();
+            }
+            else if (practice.IsFinished && bootstrap.Input.WasKeyPressedThisFrame(Key.R))
+            {
+                practice.Restart();
+            }
+
+            return true;
+        }
+
+        public void SelectDifficulty(int index)
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.DifficultySelect ||
+                index < 0 || index >= difficultyDefinitions.Length)
+            {
+                return;
+            }
+
+            DifficultyDefinition difficulty = difficultyDefinitions[index];
+            if (difficulty == null || !IsDifficultyUnlocked(difficulty.SourceId))
+            {
+                return;
+            }
+
+            sessionFlow.BeginSession(difficulty);
+        }
+
+        public bool IsPaused => sessionFlow != null && sessionFlow.IsPaused;
+        public void PauseRun() => sessionFlow.Pause();
+        public void ResumeRun() => sessionFlow.Resume();
+        public void QuitRunToMainMenu() => sessionFlow.QuitToMainMenu();
+
+        public void StartCurrentStage() => sessionFlow.StartCurrentStage();
+        public void PrepareNextStageIntroduction() => sessionFlow.PrepareNextStageIntroduction();
+        public void Retry() => sessionFlow.Retry();
+        public void NewCombination() => sessionFlow.NewCombination();
+
+        public void ReturnToMainMenu()
+        {
+            AppFlowState state = bootstrap.AppFlow.CurrentState;
+            if (state == AppFlowState.DifficultySelect)
+            {
+                BackFromDifficulty();
+                return;
+            }
+            if (state == AppFlowState.Catalog)
+            {
+                CloseCatalog();
+                return;
+            }
+            if (state == AppFlowState.Practice)
+            {
+                practice.Quit();
+                CloseCatalog();
+                return;
+            }
+            if (state == AppFlowState.Settings)
+            {
+                CloseSettings();
+                return;
+            }
+            if (state == AppFlowState.MainMenu)
+            {
+                uiPresenter.ShowOnly(View.MainMenuScreen);
+                return;
+            }
+            if (state == AppFlowState.Intro)
+            {
+                CompleteIntro();
+                return;
+            }
+
+            bootstrap.ReturnToMainMenu();
+            uiPresenter.ShowOnly(View.MainMenuScreen);
+        }
+
+        /// <summary>
+        /// Test-only helper: forces fixed-seed policy after Awake (PlayMode / harness).
+        /// </summary>
+        public void ConfigureSeedPolicyForTests(bool useFixedSeed, int seed)
+        {
+            accountStore?.IsolateInMemory();
+            uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
+            uiPresenter?.RefreshActionKeyLabels();
+            useFixedSeedForTesting = useFixedSeed;
+            initialSeed = seed;
+            currentSeed = seed;
+            if (!randomizedSession)
+            {
+                return;
+            }
+
+            activeDefinitions = combinationGenerator.Generate(availableDefinitions, currentSeed);
+            RebuildModules();
+        }
+
+        private void ConfigureModuleRegistry()
+        {
+            moduleRegistry = new MinigameModuleRegistry();
+            foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
+            {
+                if (kind != MinigameModuleKind.Unknown) moduleRegistry.Register(kind, moduleFactory.Create);
+            }
+        }
+
+        private void ResolveActiveDefinitions()
+        {
+            if (randomizedSession)
+            {
+                activeDefinitions = combinationGenerator.Generate(availableDefinitions, currentSeed);
+            }
+            else
+            {
+                activeDefinitions = fixedDefinitions.ToArray();
+            }
+
+            if (CombinationGenerator.IsValid(activeDefinitions))
+            {
+                return;
+            }
+
+            Debug.LogError("[MultitaskGameController] Combination overlapped an input band or family. Regenerating a valid set.");
+            currentSeed = CreateRandomSessionSeed();
+            activeDefinitions = combinationGenerator.Generate(availableDefinitions, currentSeed);
+        }
+
+        private int ResolveSeedForBoot()
+        {
+            if (!randomizedSession || useFixedSeedForTesting)
+            {
+                return initialSeed;
+            }
+
+            return CreateRandomSessionSeed();
+        }
+
+        private void PrepareCombinationForSessionStart()
+        {
+            if (randomizedSession)
+            {
+                currentSeed = useFixedSeedForTesting ? initialSeed : CreateRandomSessionSeed();
+            }
+
+            ResolveActiveDefinitions();
+            RebuildModules();
+        }
+
+        private void PrepareCombinationForRetry()
+        {
+            if (!randomizedSession || useFixedSeedForTesting)
+            {
+                if (modulesNeedRebuild)
+                {
+                    RebuildModules();
+                }
+
+                return;
+            }
+
+            currentSeed = CreateRandomSessionSeed();
+            ResolveActiveDefinitions();
+            RebuildModules();
+        }
+
+        private void PrepareCombinationForNewCombination()
+        {
+            if (!randomizedSession)
+            {
+                return;
+            }
+
+            currentSeed = useFixedSeedForTesting ? currentSeed + 1 : CreateRandomSessionSeed();
+            ResolveActiveDefinitions();
+            RebuildModules();
+        }
+
+        private static int CreateRandomSessionSeed()
+        {
+            unchecked
+            {
+                int mixed = Environment.TickCount * 397 ^ Guid.NewGuid().GetHashCode();
+                return mixed == int.MinValue ? 1 : mixed;
+            }
+        }
+
+        private void RebuildModules()
+        {
+            modulesNeedRebuild = false;
+            foreach (RectTransform area in View.SlotAreas)
+            {
+                bootstrap.Pool?.ReleaseTemplatesUnder(area);
+                foreach (MinigameModuleBase module in area.GetComponents<MinigameModuleBase>()) Destroy(module);
+                for (int child = area.childCount - 1; child >= 0; child--) Destroy(area.GetChild(child).gameObject);
+            }
+            modules.Clear();
+            BuildModules();
+        }
+
+        private void BuildModules()
+        {
+            modules.Clear();
+            if (activeDefinitions.Length != RunSession.RequiredSlotCount)
+            {
+                Debug.LogError($"[MultitaskGameController] Expected four definitions, found {activeDefinitions.Length}.");
+                return;
+            }
+
+            Canvas.ForceUpdateCanvases();
+            for (int index = 0; index < RunSession.RequiredSlotCount; index++)
+            {
+                RectTransform area = View.SlotAreas[index];
+                MinigameDefinition definition = activeDefinitions[index];
+                View.SlotTitles[index].text = RuntimeFontProvider.FormatForDisplay($"게임 {index + 1}");
+                modules.Add(moduleRegistry.Create(index, area, definition));
+            }
+            ApplySlotThemeColors();
+            hudPresenter.UpdateSlotTitles();
+            uiPresenter.RefreshCombinationUi(activeDefinitions, randomizedSession);
+            uiPresenter.CaptureAndApplyVisualSettings();
+        }
+
+        private bool IsDifficultyUnlocked(int sourceId)
+        {
+            return accountStore != null ? accountStore.IsUnlocked(sourceId) : sourceId <= 1;
+        }
+
+        private void ApplySlotThemeColors()
+        {
+            for (int index = 0; index < RunSession.RequiredSlotCount; index++)
+            {
+                Color theme = MinigameThemeColors.SlotBackground(activeDefinitions[index].ModuleKind);
+                if (View.SlotPanels[index] != null)
+                {
+                    View.SlotPanels[index].color = theme;
+                }
+
+                Image playAreaFill = View.SlotAreas[index] != null
+                    ? View.SlotAreas[index].GetComponent<Image>()
+                    : null;
+                if (playAreaFill != null)
+                {
+                    playAreaFill.color = theme;
+                }
+
+                View.SlotBaseColors[index] = theme;
+                if (View.SlotFlashes[index] != null)
+                {
+                    View.SlotFlashes[index].SetBasePanelColor(theme);
+                }
+            }
+        }
+    }
+}

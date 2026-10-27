@@ -20,6 +20,12 @@ namespace Multitask.Minigames
         /// </summary>
         protected bool HasGameplayInput => IsRunning && Context?.Input != null;
 
+        /// <summary>Difficulty curve: multiplies how fast hazards, items and gauges move (1 = original pace).</summary>
+        protected float ObjectSpeedScale => Context?.Difficulty != null ? Context.Difficulty.ObjectSpeedMultiplier : 1f;
+
+        /// <summary>Difficulty curve: multiplies the wait between spawns and target cycles (below 1 = more often).</summary>
+        protected float SpawnIntervalScale => Context?.Difficulty != null ? Context.Difficulty.SpawnIntervalMultiplier : 1f;
+
         public void SetDefinition(MinigameDefinition value)
         {
             definition = value;

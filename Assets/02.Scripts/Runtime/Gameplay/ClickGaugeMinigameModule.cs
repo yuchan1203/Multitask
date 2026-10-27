@@ -76,7 +76,8 @@ namespace Multitask.Gameplay
                 audioService?.PlayClick(gauge.Normalized);
             }
 
-            bool depleted = gauge.Step(deltaTime, pressed);
+            // Only the drain uses the scaled time; a press always adds the same amount.
+            bool depleted = gauge.Step(deltaTime * ObjectSpeedScale, pressed);
             if (depleted)
             {
                 Context.ApplyDamage(Random.Range(9, 12));

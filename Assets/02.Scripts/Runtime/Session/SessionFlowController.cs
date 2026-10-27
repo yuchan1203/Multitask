@@ -16,7 +16,7 @@ namespace Multitask.UI
     {
         private readonly MultitaskBootstrap bootstrap;
         private readonly GameAudioService audioService;
-        private readonly M3UiView view;
+        private readonly UiView view;
         private readonly GameUiPresenter uiPresenter;
         private readonly SessionHudPresenter hudPresenter;
         private readonly Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions;
@@ -35,7 +35,7 @@ namespace Multitask.UI
         public SessionFlowController(
             MultitaskBootstrap bootstrap,
             GameAudioService audioService,
-            M3UiView view,
+            UiView view,
             GameUiPresenter uiPresenter,
             SessionHudPresenter hudPresenter,
             Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions,
@@ -328,7 +328,7 @@ namespace Multitask.UI
                 ? accountStore.BestSeconds(completedDifficulty.SourceId)
                 : survived;
             view.ResultTitle.text = success ? "성공!" : "다시 도전!";
-            view.ResultTitle.color = success ? M3UiFactory.ResultSuccessInk : M3UiFactory.Magenta;
+            view.ResultTitle.color = success ? UiFactory.ResultSuccessInk : UiFactory.Magenta;
             view.ResultSummary.text = success
                 ? $"{completedDifficulty.DisplayName} 완료 | 남은 HP {Mathf.CeilToInt(session.Health)}"
                 : ResultPresentation.FailureSummary(survived, session.ActiveGameCount, best, newBest);

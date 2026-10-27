@@ -94,7 +94,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnHazard();
-                spawnTimer = Random.Range(2f, 4f);
+                spawnTimer = Random.Range(2f, 4f) * SpawnIntervalScale;
             }
 
             for (int index = hazards.Count - 1; index >= 0; index--)
@@ -136,7 +136,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 2f;
+            spawnTimer = 2f * SpawnIntervalScale;
         }
 
         protected override void OnGameStopped()
@@ -159,7 +159,7 @@ namespace Multitask.Gameplay
             Rect bounds = playArea.rect;
             int side = Random.Range(0, 4);
             int cell = Random.Range(GridMovementModel.MinimumCell, GridMovementModel.MaximumCell + 1);
-            float speed = HazardSpeed;
+            float speed = HazardSpeed * ObjectSpeedScale;
             Vector2 position;
             Vector2 velocity;
             float rotationZ;

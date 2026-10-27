@@ -120,7 +120,7 @@ namespace Multitask.Gameplay
                 Random.Range(bounds.yMin + halfY, bounds.yMax - halfY));
             target.gameObject.SetActive(true);
             targetActive = true;
-            cycleTimer = CycleSeconds;
+            cycleTimer = CycleSeconds * SpawnIntervalScale;
             if (IsRunning)
             {
                 audioService?.PlayTargetObjectSpawn();
@@ -170,7 +170,7 @@ namespace Multitask.Gameplay
             }
 
             float pulse = 0.86f + Mathf.Sin(Time.time * 6f) * 0.12f;
-            targetImage.color = Color.Lerp(new Color(1f, 0.4f, 0.6f), new Color(0.4f, 1f, 0.75f), Mathf.Clamp01(cycleTimer / CycleSeconds));
+            targetImage.color = Color.Lerp(new Color(1f, 0.4f, 0.6f), new Color(0.4f, 1f, 0.75f), Mathf.Clamp01(cycleTimer / (CycleSeconds * SpawnIntervalScale)));
             target.localScale = Vector3.one * pulse;
             if (targetSprites.Length > 0)
             {

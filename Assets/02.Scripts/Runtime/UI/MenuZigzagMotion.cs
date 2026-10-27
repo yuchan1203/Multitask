@@ -12,8 +12,22 @@ namespace Multitask.UI
         private const float UvSpan = 7f;
         private const float ScrollSpeed = 0.045f;
 
-        private RawImage image;
+        [SerializeField] private RawImage image;
         private float offset;
+
+        private void Awake()
+        {
+            // A prefab cannot keep the runtime repeat-wrapped copy of the stripe texture, so load it here.
+            if (image != null && image.texture == null)
+            {
+                Texture texture = UiFactory.LoadMenuZigzagTexture();
+                if (texture != null)
+                {
+                    image.texture = texture;
+                    image.color = Color.white;
+                }
+            }
+        }
 
         public void Bind(RawImage target)
         {

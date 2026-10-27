@@ -355,7 +355,7 @@ namespace Multitask.Tests.EditMode
             int upserts = mock.UpsertCount;
 
             GameSettingsService settings = host.AddComponent<GameSettingsService>();
-            GameUiPresenter presenter = new(new M3UiView(), settings, store);
+            GameUiPresenter presenter = new(new UiView(), settings, store);
             presenter.RefreshSettingsUi();
 
             Assert.That(mock.UpsertCount, Is.EqualTo(upserts));

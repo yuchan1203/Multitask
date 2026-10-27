@@ -15,7 +15,7 @@ namespace Multitask.Validation
     {
         public const string RootName = "LaneDodgeMinigameVerifyRoot";
 
-        public static object Run(bool vertical = true, Phase2SpriteLibrary spriteLibrary = null)
+        public static object Run(bool vertical = true, GameSpriteLibrary spriteLibrary = null)
         {
             var existing = GameObject.Find(RootName);
             if (existing != null)
@@ -23,7 +23,7 @@ namespace Multitask.Validation
                 Object.Destroy(existing);
             }
 
-            Phase2SpriteLibrary library = spriteLibrary ?? Object.FindFirstObjectByType<M3GameController>()?.Phase2Sprites;
+            GameSpriteLibrary library = spriteLibrary ?? Object.FindFirstObjectByType<GameController>()?.GameSprites;
 
             var root = new GameObject(RootName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = root.GetComponent<Canvas>();

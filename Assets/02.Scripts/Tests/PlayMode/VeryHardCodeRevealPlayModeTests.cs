@@ -18,7 +18,7 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
-            M3GameController controller = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<M3GameController>()).First(value => value != null);
+            GameController controller = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<GameController>()).First(value => value != null);
             controller.AccountStore.IsolateInMemory();
 
             controller.CompleteIntro();
@@ -48,7 +48,7 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.UnloadSceneAsync(scene);
         }
 
-        private static IEnumerator CompleteRun(M3GameController controller, params float[] stageDurations)
+        private static IEnumerator CompleteRun(GameController controller, params float[] stageDurations)
         {
             foreach (float duration in stageDurations)
             {

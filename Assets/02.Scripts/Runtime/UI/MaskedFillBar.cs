@@ -114,6 +114,32 @@ namespace Multitask.UI
             return bar;
         }
 
+        /// <summary>
+        /// Rebuilds the controller for a horizontal bar that already exists (for example inside the UI prefab).
+        /// The mask's current anchors are taken as the full-length range.
+        /// </summary>
+        public static MaskedFillBar AttachHorizontal(RectTransform maskRect, Image fillImage)
+        {
+            if (maskRect == null || fillImage == null)
+            {
+                return null;
+            }
+
+            Vector2 anchorMin = maskRect.anchorMin;
+            Vector2 anchorMax = maskRect.anchorMax;
+            var bar = new MaskedFillBar(
+                maskRect,
+                fillImage.rectTransform,
+                fillImage,
+                false,
+                Mathf.Max(0.0001f, anchorMax.x - anchorMin.x),
+                1f,
+                anchorMin,
+                anchorMax);
+            bar.SetNormalized(1f);
+            return bar;
+        }
+
         public void SetNormalized(float value)
         {
             Normalized = Mathf.Clamp01(value);

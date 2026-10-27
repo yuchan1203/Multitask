@@ -19,8 +19,9 @@ namespace Multitask.Core
                 [AppFlowState.StageRunning] = new() { AppFlowState.StageIntroduction, AppFlowState.Success, AppFlowState.Failure, AppFlowState.MainMenu },
                 [AppFlowState.Success] = new() { AppFlowState.MainMenu, AppFlowState.DifficultySelect, AppFlowState.SessionSetup },
                 [AppFlowState.Failure] = new() { AppFlowState.MainMenu, AppFlowState.DifficultySelect, AppFlowState.SessionSetup },
-                [AppFlowState.Catalog] = new() { AppFlowState.MainMenu },
-                [AppFlowState.Settings] = new() { AppFlowState.MainMenu }
+                [AppFlowState.Catalog] = new() { AppFlowState.MainMenu, AppFlowState.Practice },
+                [AppFlowState.Settings] = new() { AppFlowState.MainMenu },
+                [AppFlowState.Practice] = new() { AppFlowState.Catalog, AppFlowState.MainMenu }
             };
 
         public AppFlowState CurrentState { get; private set; } = AppFlowState.Boot;

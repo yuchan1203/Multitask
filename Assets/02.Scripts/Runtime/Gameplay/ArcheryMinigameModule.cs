@@ -195,7 +195,7 @@ namespace Multitask.Gameplay
             }
 
             Vector2 targetVelocity = targetDescending ? Vector2.down : Vector2.up;
-            target.anchoredPosition += targetVelocity * (TargetFallSpeed * deltaTime);
+            target.anchoredPosition += targetVelocity * (TargetFallSpeed * ObjectSpeedScale * deltaTime);
             if (targetDescending && target.anchoredPosition.y < playArea.rect.yMin - target.rect.height)
             {
                 Context.ApplyDamage(Random.Range(14, 17));
@@ -313,7 +313,7 @@ namespace Multitask.Gameplay
             {
                 target.gameObject.SetActive(false);
             }
-            targetRespawnRemaining = TargetRespawnSeconds;
+            targetRespawnRemaining = TargetRespawnSeconds * SpawnIntervalScale;
         }
 
         private void RestArrowOnBow()

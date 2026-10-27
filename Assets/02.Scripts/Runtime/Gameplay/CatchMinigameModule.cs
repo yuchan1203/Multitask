@@ -93,7 +93,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnItem();
-                spawnTimer = SpawnInterval;
+                spawnTimer = SpawnInterval * SpawnIntervalScale;
             }
 
             for (int index = items.Count - 1; index >= 0; index--)
@@ -198,7 +198,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 0.4f;
+            spawnTimer = 0.4f * SpawnIntervalScale;
         }
 
         protected override void OnGameStopped() => ReturnAll();
@@ -231,7 +231,7 @@ namespace Multitask.Gameplay
                 Instance = instance,
                 Rect = rect,
                 Graphic = image,
-                Speed = ItemSpeed,
+                Speed = ItemSpeed * ObjectSpeedScale,
                 MissFeedbackRemaining = 0f,
                 MissResolved = false
             });

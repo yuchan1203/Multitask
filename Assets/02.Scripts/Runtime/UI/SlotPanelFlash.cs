@@ -21,14 +21,15 @@ namespace Multitask.UI
 
         private static Sprite ownedOverlaySprite;
 
-        private int slotIndex = -1;
-        private Image panel;
-        private Image playAreaFill;
-        private Color panelBaseColor;
-        private Image overlay;
-        private TMP_Text title;
-        private Color titleBaseColor;
-        private Outline outline;
+        // Serialized so the UI prefab keeps the wiring that Configure set up.
+        [SerializeField] private int slotIndex = -1;
+        [SerializeField] private Image panel;
+        [SerializeField] private Image playAreaFill;
+        [SerializeField] private Color panelBaseColor;
+        [SerializeField] private Image overlay;
+        [SerializeField] private TMP_Text title;
+        [SerializeField] private Color titleBaseColor;
+        [SerializeField] private Outline outline;
         private float remaining;
 
         public int SlotIndex => slotIndex;
@@ -58,6 +59,8 @@ namespace Multitask.UI
         public void Trigger()
         {
             remaining = FlashSeconds;
+            // The overlay lives inside the play area, which is cleared whenever the minigame is rebuilt.
+            EnsureOverlay();
             ParentOverlayBehindSprites();
             if (overlay != null)
             {
@@ -151,7 +154,7 @@ namespace Multitask.UI
                 return;
             }
 
-            RectTransform rect = M3UiFactory.CreateStretchRect("HitFlash", parent);
+            RectTransform rect = UiFactory.CreateStretchRect("HitFlash", parent);
             overlay = rect.gameObject.AddComponent<Image>();
             overlay.sprite = GetOwnedOverlaySprite();
             overlay.type = Image.Type.Simple;

@@ -128,7 +128,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnHazard(Random.Range(0, LaneGridModel.LaneCount), Random.value < 0.5f);
-                spawnTimer = Random.Range(SpawnIntervalMin, SpawnIntervalMax);
+                spawnTimer = Random.Range(SpawnIntervalMin, SpawnIntervalMax) * SpawnIntervalScale;
             }
 
             Rect bounds = playArea.rect;
@@ -192,7 +192,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = SpawnIntervalMin;
+            spawnTimer = SpawnIntervalMin * SpawnIntervalScale;
         }
 
         protected override void OnGameStopped()
@@ -255,7 +255,7 @@ namespace Multitask.Gameplay
                 }
             }
 
-            SpawnHazardAt(startPosition, velocity, warningPosition, rotationZ, TelegraphSeconds);
+            SpawnHazardAt(startPosition, velocity * ObjectSpeedScale, warningPosition, rotationZ, TelegraphSeconds);
         }
 
         private void SpawnHazardAt(Vector2 startPosition, Vector2 velocity, Vector2 warningPosition, float rotationZ, float telegraphSeconds)

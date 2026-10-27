@@ -13,21 +13,21 @@ namespace Multitask.UI
 {
     public sealed class GameUiPresenter
     {
-        private readonly M3UiView view;
+        private readonly UiView view;
         private readonly GameSettingsService settingsService;
         private readonly PlayerAccountStore accountStore;
         private const float HighContrastDarkFillThreshold = 0.55f;
 
         private readonly Dictionary<Graphic, Color> baseGraphicColors = new();
 
-        public GameUiPresenter(M3UiView view, GameSettingsService settingsService, PlayerAccountStore accountStore = null)
+        public GameUiPresenter(UiView view, GameSettingsService settingsService, PlayerAccountStore accountStore = null)
         {
             this.view = view;
             this.settingsService = settingsService;
             this.accountStore = accountStore;
         }
 
-        public void BindUi(M3GameController host, GameAudioService audioService)
+        public void BindUi(GameController host, GameAudioService audioService)
         {
             view.IntroContinueButton.onClick.AddListener(host.CompleteIntro);
             view.StartButton.onClick.AddListener(host.OpenDifficultySelect);
@@ -62,6 +62,19 @@ namespace Multitask.UI
             view.ActionSpaceButton?.onClick.AddListener(host.BeginBindSpaceAction);
             view.PauseResumeButton?.onClick.AddListener(host.ResumeRun);
             view.PauseMenuButton?.onClick.AddListener(host.QuitRunToMainMenu);
+            view.CatalogPracticeButton?.onClick.AddListener(host.OpenPracticeSetup);
+            view.PracticeSetupBackButton?.onClick.AddListener(host.ClosePracticeSetup);
+            if (view.PracticeOptionButtons != null)
+            {
+                for (int index = 0; index < view.PracticeOptionButtons.Length; index++)
+                {
+                    int capturedIndex = index;
+                    view.PracticeOptionButtons[index]?.onClick.AddListener(() => host.StartPractice(capturedIndex));
+                }
+            }
+            view.PracticeQuitButton?.onClick.AddListener(host.QuitPractice);
+            view.PracticeRetryButton?.onClick.AddListener(host.RestartPractice);
+            view.PracticeResultBackButton?.onClick.AddListener(host.QuitPractice);
 
             foreach (Button button in view.Root.GetComponentsInChildren<Button>(true))
             {
@@ -81,7 +94,8 @@ namespace Multitask.UI
                 view.SessionScreen,
                 view.ResultScreen,
                 view.CatalogScreen,
-                view.SettingsScreen
+                view.SettingsScreen,
+                view.PracticeScreen
             };
             foreach (GameObject screen in screens)
             {

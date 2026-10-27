@@ -143,6 +143,23 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void DifficultyPace_DefaultsToOriginalSpeedAndClamps()
+        {
+            foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { "Assets/07.Datas/Difficulties" }))
+            {
+                var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<DifficultyDefinition>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                Assert.That(asset.ObjectSpeedMultiplier, Is.EqualTo(1f), asset.name);
+                Assert.That(asset.SpawnIntervalMultiplier, Is.EqualTo(1f), asset.name);
+            }
+
+            DifficultyDefinition difficulty = Track(ScriptableObject.CreateInstance<DifficultyDefinition>());
+            Assert.That(difficulty.ObjectSpeedMultiplier, Is.EqualTo(1f));
+            difficulty.ConfigurePace(9f, 0.01f);
+            Assert.That(difficulty.ObjectSpeedMultiplier, Is.EqualTo(DifficultyDefinition.MaximumMultiplier));
+            Assert.That(difficulty.SpawnIntervalMultiplier, Is.EqualTo(DifficultyDefinition.MinimumMultiplier));
+        }
+
+        [Test]
         public void ResultPresentation_FailureSummaryShowsRunAndRecord()
         {
             Assert.That(ResultPresentation.FailureSummary(23.44f, 3, 40f, newBest: false),

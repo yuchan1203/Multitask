@@ -13,13 +13,13 @@ namespace Multitask.UI
 {
     public sealed class SessionHudPresenter
     {
-        private readonly M3UiView view;
+        private readonly UiView view;
         private readonly MultitaskBootstrap bootstrap;
         private readonly Func<bool> waitingForStageStart;
         private readonly Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions;
 
         public SessionHudPresenter(
-            M3UiView view,
+            UiView view,
             MultitaskBootstrap bootstrap,
             Func<bool> waitingForStageStart,
             Func<IReadOnlyList<MinigameDefinition>> getActiveDefinitions)
@@ -47,12 +47,12 @@ namespace Multitask.UI
             if (view.HealthBar != null)
             {
                 view.HealthBar.SetNormalized(normalized);
-                view.HealthBar.Color = Color.Lerp(M3UiFactory.Magenta, M3UiFactory.Lime, normalized);
+                view.HealthBar.Color = Color.Lerp(UiFactory.Magenta, UiFactory.Lime, normalized);
             }
             else if (view.HealthFill != null)
             {
                 view.HealthFill.fillAmount = normalized;
-                view.HealthFill.color = Color.Lerp(M3UiFactory.Magenta, M3UiFactory.Lime, normalized);
+                view.HealthFill.color = Color.Lerp(UiFactory.Magenta, UiFactory.Lime, normalized);
             }
 
             view.HealthText.text = $"HP {Mathf.CeilToInt(session.Health)} / {Mathf.CeilToInt(maximumHealth)}";
@@ -168,7 +168,7 @@ namespace Multitask.UI
             {
                 if (view.SlotTitles[index] != null)
                 {
-                    view.SlotTitles[index].color = M3UiFactory.SlotTitle;
+                    view.SlotTitles[index].color = UiFactory.SlotTitle;
                 }
             }
         }

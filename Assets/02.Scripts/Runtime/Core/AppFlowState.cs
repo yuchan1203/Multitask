@@ -12,6 +12,7 @@ namespace Multitask.Core
         Success,
         Failure,
         Catalog,
-        Settings
+        Settings,
+        Practice
     }
 }

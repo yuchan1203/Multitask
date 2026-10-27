@@ -18,5 +18,5 @@ jobs:
       - name: Combination coverage (30 variants)
         shell: pwsh
         run: |
-          ./Tools/Validation/Invoke-Phase4CombinationEvidence.ps1 `
+          ./Tools/Validation/Invoke-CombinationCheck.ps1 `
             -EvidenceDir ValidationArtifacts/ci

@@ -101,7 +101,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnHazard();
-                spawnTimer = Random.Range(1f, 2f);
+                spawnTimer = Random.Range(1f, 2f) * SpawnIntervalScale;
             }
 
             for (int index = hazards.Count - 1; index >= 0; index--)
@@ -163,7 +163,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = 1f;
+            spawnTimer = 1f * SpawnIntervalScale;
         }
 
         protected override void OnGameStopped()
@@ -200,7 +200,7 @@ namespace Multitask.Gameplay
         {
             Rect bounds = playArea.rect;
             bool heavy = Random.value < HeavySpawnChance;
-            float speed = heavy ? HeavyProjectileSpeed : ProjectileSpeed;
+            float speed = (heavy ? HeavyProjectileSpeed : ProjectileSpeed) * ObjectSpeedScale;
             if (verticalMovement)
             {
                 SpawnHazardAt(

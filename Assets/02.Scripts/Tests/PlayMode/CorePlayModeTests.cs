@@ -90,7 +90,7 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
-            M3GameController controller = FindController(scene);
+            GameController controller = FindController(scene);
             // Product default uses random seeds; lock seed for reproducible PlayMode assertions.
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
             GameAudioService audio = controller.GetComponent<GameAudioService>();
@@ -104,8 +104,8 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.InstructionOverlay.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.InstructionKeyText, Is.Not.Null);
             Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
-            Assert.That(controller.Phase2Sprites.AssignedStateSpriteCount, Is.EqualTo(30));
-            Assert.That(controller.Phase2Sprites.CatchItems, Has.Length.EqualTo(7));
+            Assert.That(controller.GameSprites.AssignedStateSpriteCount, Is.EqualTo(30));
+            Assert.That(controller.GameSprites.CatchItems, Has.Length.EqualTo(7));
             Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
             TMP_Text[] runtimeTexts = controller.View.Root.GetComponentsInChildren<TMP_Text>(true);
             Assert.That(runtimeTexts, Is.Not.Empty);
@@ -183,7 +183,7 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
-            M3GameController controller = FindController(scene);
+            GameController controller = FindController(scene);
             controller.AccountStore.IsolateInMemory();
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
@@ -230,7 +230,7 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
-            M3GameController controller = FindController(scene);
+            GameController controller = FindController(scene);
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
             try
             {
@@ -281,7 +281,7 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
             yield return null;
             Scene scene = SceneManager.GetSceneByPath(scenePath);
-            M3GameController controller = FindController(scene);
+            GameController controller = FindController(scene);
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
 
             controller.CompleteIntro();
@@ -301,7 +301,64 @@ namespace Multitask.Tests.PlayMode
             yield return SceneManager.UnloadSceneAsync(scene);
         }
 
-        public static IEnumerator CompleteRun(M3GameController controller, params float[] stageDurations)
+        [UnityTest]
+        public IEnumerator Practice_RunsOneGameWithFixedDamageAndLeavesCountsAlone()
+        {
+            const string scenePath = "Assets/01.Scenes/Main.unity";
+            yield return SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+            yield return null;
+            Scene scene = SceneManager.GetSceneByPath(scenePath);
+            GameController controller = FindController(scene);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+
+            controller.CompleteIntro();
+            controller.OpenCatalog();
+            Assert.That(controller.UsesUiPrefab, Is.True, "Main scene should build its UI from GameUI.prefab.");
+            Assert.That(controller.View.Root.GetComponent<UiLayout>(), Is.Not.Null);
+            Assert.That(controller.View.HealthBar, Is.Not.Null);
+            Assert.That(controller.View.PracticeHealthBar, Is.Not.Null);
+            controller.OpenPracticeSetup();
+            Assert.That(controller.Practice.IsSetupOpen, Is.True);
+            Assert.That(controller.View.PracticeSetupPanel.activeSelf, Is.True);
+
+            controller.StartPractice(1);
+            yield return null;
+            PracticeController practice = controller.Practice;
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Practice));
+            Assert.That(controller.View.PracticeScreen.activeSelf, Is.True);
+            Assert.That(practice.IsPlaying, Is.True);
+            Assert.That(practice.Definition.FamilyId, Is.EqualTo("dodge"));
+            Assert.That(practice.Definition.ControlScheme, Is.EqualTo(MinigameControlScheme.WasdHorizontal));
+            Assert.That(practice.Health, Is.EqualTo(100f));
+
+            practice.ApplyDamage(11f);
+            practice.ApplyDamage(4f);
+            Assert.That(practice.Health, Is.EqualTo(98f), "Every hit costs exactly 1 HP in practice.");
+
+            for (int hit = 0; hit < 98; hit++)
+            {
+                practice.ApplyDamage(5f);
+            }
+            Assert.That(practice.IsFinished, Is.True);
+            Assert.That(practice.IsPlaying, Is.False);
+
+            controller.RestartPractice();
+            Assert.That(practice.IsPlaying, Is.True);
+            Assert.That(practice.Health, Is.EqualTo(100f));
+
+            controller.QuitPractice();
+            yield return null;
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Catalog));
+            Assert.That(controller.View.PracticeArea.childCount, Is.EqualTo(0));
+            Assert.That(controller.AccountStore.Plays(1), Is.EqualTo(0));
+            Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(0));
+            Assert.That(controller.AccountStore.BestSeconds(1), Is.EqualTo(0f));
+
+            controller.AccountStore.IsolateInMemory();
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        public static IEnumerator CompleteRun(GameController controller, params float[] stageDurations)
         {
             foreach (float duration in stageDurations)
             {
@@ -311,9 +368,9 @@ namespace Multitask.Tests.PlayMode
             }
         }
 
-        private static M3GameController FindController(Scene scene)
+        private static GameController FindController(Scene scene)
         {
-            M3GameController controller = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<M3GameController>()).FirstOrDefault(value => value != null);
+            GameController controller = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<GameController>()).FirstOrDefault(value => value != null);
             Assert.That(controller, Is.Not.Null);
             return controller;
         }

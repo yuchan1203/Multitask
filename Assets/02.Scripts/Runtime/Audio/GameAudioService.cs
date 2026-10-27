@@ -240,6 +240,7 @@ namespace Multitask.Audio
                 case AppFlowState.DifficultySelect:
                 case AppFlowState.Catalog:
                 case AppFlowState.Settings:
+                case AppFlowState.Practice:
                     PlayMusic(mainMusic);
                     break;
                 case AppFlowState.SessionSetup:

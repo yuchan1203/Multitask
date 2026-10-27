@@ -9,7 +9,7 @@ namespace Multitask.UI
 {
     public sealed class CatalogPresenter
     {
-        private readonly M3UiView view;
+        private readonly UiView view;
         private readonly MultitaskBootstrap bootstrap;
         private readonly GameAudioService audioService;
         private readonly GameUiPresenter uiPresenter;
@@ -18,7 +18,7 @@ namespace Multitask.UI
         private int catalogIndex;
 
         public CatalogPresenter(
-            M3UiView view,
+            UiView view,
             MultitaskBootstrap bootstrap,
             GameAudioService audioService,
             GameUiPresenter uiPresenter,
@@ -78,6 +78,11 @@ namespace Multitask.UI
         }
 
         private int PageCount => catalog != null ? catalog.PageCount : 0;
+
+        public string CurrentFamilyId => catalog != null ? catalog.GetFamilyId(catalogIndex) : string.Empty;
+        public string CurrentFamilyName => catalog != null ? catalog.GetFamilyName(catalogIndex) : string.Empty;
+
+        public void RefreshCurrentPage() => RefreshPage();
 
         private void RefreshPage()
         {

@@ -15,7 +15,7 @@ namespace Multitask.Validation
     {
         public const string RootName = "GridDodgeMinigameVerifyRoot";
 
-        public static object Run(Phase2SpriteLibrary spriteLibrary = null)
+        public static object Run(GameSpriteLibrary spriteLibrary = null)
         {
             var existing = GameObject.Find(RootName);
             if (existing != null)
@@ -23,15 +23,15 @@ namespace Multitask.Validation
                 Object.Destroy(existing);
             }
 
-            Phase2SpriteLibrary library = spriteLibrary ?? Object.FindFirstObjectByType<M3GameController>()?.Phase2Sprites;
-            var controller = Object.FindFirstObjectByType<M3GameController>();
+            GameSpriteLibrary library = spriteLibrary ?? Object.FindFirstObjectByType<GameController>()?.GameSprites;
+            var controller = Object.FindFirstObjectByType<GameController>();
             Sprite hazardSprite = null;
             Sprite playerSprite = null;
             if (controller != null)
             {
-                var hazardField = typeof(M3GameController).GetField("gridHazardSprite",
+                var hazardField = typeof(GameController).GetField("gridHazardSprite",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                var playerField = typeof(M3GameController).GetField("gridPlayerSprite",
+                var playerField = typeof(GameController).GetField("gridPlayerSprite",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 hazardSprite = hazardField?.GetValue(controller) as Sprite;
                 playerSprite = playerField?.GetValue(controller) as Sprite;
