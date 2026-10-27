@@ -14,24 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: VFolders::VFolders.VFoldersData
   folderDatas_byGuid:
     keys:
-    - 95b9f2fb5a418be4fac1bc6a2cac6998
     - c00e807f4d926e64eaad2791c539df1f
     - 913079e588578064c840c072fa1e61ef
     - a67b91a38594e384aba5b44b920fc35c
     - 0d9fe2ab99c01ff4f88e6fb260c6df9d
-    - 7494f6961bfce5d498b6135d3d754133
-    - b93358b85df7655408b3740539566e3c
-    - 3f745ae1bf9a9484ab52b5f0ebe67bf6
-    - 9504882a8c96bbc408fa6baa727bf9dd
-    - 2410ea8b57ccd0447bbeb25076ecf734
-    - 1d6a7ff953f6ba64299300b205c6584a
     - 791563decd0eee14baefeff70cc9a0f4
-    - 109ccfb08b9fd4bf5a9d8deee2ace2ed
     - e9f693669af91aa45ad615fc681ed29f
     - 81bb4a48ae304c8da91a90e99056bdc4
     - 5ccd4d95eb432f249a24168cfadef847
-    - 474142ed288d11c48ba6dc14063fbcb8
-    - c280238eece36004dbd4967094e79ab6
     - 0220aab0833d04faeb927d84ca6cc40c
     - 10b6fef1ce7e51447bd7a73bafe3b88c
     - 4d4f22ff5308e3e4a910a675a533384b
@@ -39,27 +29,7 @@ MonoBehaviour:
     - 16cceb14474414e42b4f7b8aa5e50ed0
     - 80ebc0ca729a6e045884383c0ae8c527
     - 5013595090b66e74eada12bec64d6920
-    - 99f159c9fd674b849a126e4cd43a03cc
-    - f82c4aa42edd3a74bb87c28114ed7174
-    - a7bd6cd3c4a08f64cb5426bebce80d74
-    - 62f562064473dba428775b5455cffdfb
-    - 99c3d09d8a9666a4b85705bd731362d5
-    - 4b68be26a920549439e5a5c852e0e439
-    - b1a230650badec84183533387c815aa5
-    - 6aa8844d35b0ed54ba9ba9af33254a3e
-    - 54473adbfa1531b4dbb952779a713f7c
-    - cd2dff299dae8d14991d3014bb6daa39
-    - 7826e3404a4741049be82a9b5570141a
-    - 30191b485192178458d2e1adf2479dcb
-    - 8f87c9adb883165408e3bc5a03f5962d
-    - a9afca737225c3947a4178ee9ce9190e
-    - 714b903ec4bfca14d9dae732bd66ce8e
-    - 78157967586e49d08e226cbd47953d0e
     values:
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
     - iconNameOrGuid: AudioSource Icon
       colorIndex: 3
       isIconRecursive: 0
@@ -76,44 +46,8 @@ MonoBehaviour:
       colorIndex: 8
       isIconRecursive: 0
       isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 3
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 3
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 6
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 6
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 6
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
     - iconNameOrGuid: cs Script Icon
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 1
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 1
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 1
+      colorIndex: 0
       isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
@@ -156,69 +90,5 @@ MonoBehaviour:
       colorIndex: 1
       isIconRecursive: 0
       isColorRecursive: 1
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 4
-      isIconRecursive: 0
-      isColorRecursive: 0
   bookmarks:
   - guid: 9504882a8c96bbc408fa6baa727bf9dd
