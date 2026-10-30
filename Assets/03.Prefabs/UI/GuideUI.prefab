@@ -10497,7 +10497,6 @@ MonoBehaviour:
     CatalogScreen: {fileID: 1463501496741269413}
     SettingsScreen: {fileID: 0}
     SettingsCard: {fileID: 0}
-    IntroContinueButton: {fileID: 0}
     IntroVideoImage: {fileID: 0}
     IntroSkipHint: {fileID: 0}
     StartButton: {fileID: 0}

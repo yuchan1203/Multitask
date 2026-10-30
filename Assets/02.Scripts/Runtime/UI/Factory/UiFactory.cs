@@ -80,13 +80,13 @@ namespace Multitask.UI
         }
 
         /// <summary>Whole UI on one canvas (every scene's half). Used by tests and the UI factory checks.</summary>
-        public static UiView Create(Transform owner, string introSubtitle = "ORIGINAL PRESERVATION PORT", bool randomizedSession = true)
+        public static UiView Create(Transform owner, bool randomizedSession = true)
         {
             var view = new UiView();
             RectTransform canvas = CreateCanvas(owner, "MultitaskRuntimeUI");
             view.Root = canvas.gameObject;
             EnsureEventSystem(owner);
-            BuildTitleScreens(view, canvas, introSubtitle, randomizedSession);
+            BuildTitleScreens(view, canvas, randomizedSession);
             BuildGuideScreens(view, canvas, randomizedSession);
             BuildSettingsScreen(view, canvas);
             BuildGameScreens(view, canvas);
@@ -94,7 +94,7 @@ namespace Multitask.UI
         }
 
         /// <summary>The UI half that lives in one content scene (TitleScene, GuideScene, SettingScene or GameScene).</summary>
-        public static UiView CreateHalf(Transform owner, UiHalf half, string introSubtitle = "ORIGINAL PRESERVATION PORT", bool randomizedSession = true)
+        public static UiView CreateHalf(Transform owner, UiHalf half, bool randomizedSession = true)
         {
             var view = new UiView();
             RectTransform canvas = CreateCanvas(owner, CanvasName(half));
@@ -102,7 +102,7 @@ namespace Multitask.UI
             switch (half)
             {
                 case UiHalf.Title:
-                    BuildTitleScreens(view, canvas, introSubtitle, randomizedSession);
+                    BuildTitleScreens(view, canvas, randomizedSession);
                     break;
                 case UiHalf.Guide:
                     BuildGuideScreens(view, canvas, randomizedSession);
@@ -121,17 +121,11 @@ namespace Multitask.UI
         public static string CanvasName(UiHalf half) => half + "UI";
 
         /// <summary>TitleScene: intro, main menu and difficulty select.</summary>
-        private static void BuildTitleScreens(UiView view, RectTransform canvas, string introSubtitle, bool randomizedSession)
+        private static void BuildTitleScreens(UiView view, RectTransform canvas, bool randomizedSession)
         {
-            view.IntroScreen = CreateScreen("IntroScreen", canvas, menuBackdrop: true);
-            CreateText("LogoMulti", view.IntroScreen.transform, "MULTI", 116, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.60f), new Vector2(0.8f, 0.78f), MenuTitle);
-            CreateText("LogoTask", view.IntroScreen.transform, "TASK", 116, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.43f), new Vector2(0.8f, 0.61f), MenuTitle);
-            CreateText("Subtitle", view.IntroScreen.transform, $"CLASSIC REMAKE  |  {introSubtitle}", 30, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), MenuInk);
-            view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | NUMPAD 0 | SPACE로 시작", 26,
-                new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
+            // The intro is only the video on black (same black as the boot loading cover). If the video cannot play
+            // the game goes straight to the main menu, so there is no logo screen underneath.
+            view.IntroScreen = CreatePanel("IntroScreen", canvas, Vector2.zero, Vector2.one, Background);
             BuildIntroVideo(view);
 
             view.MainMenuScreen = CreatePanel("MainMenuScreen", canvas, Vector2.zero, Vector2.one, Color.clear);
@@ -167,8 +161,8 @@ namespace Multitask.UI
         }
 
         /// <summary>
-        /// Full-screen video layer and skip hint on top of the intro logo screen. The logo stays underneath as the
-        /// fallback when the video cannot play. Safe to call on an existing view (used to update the prefab).
+        /// Full-screen video layer and skip hint on the black intro screen. Safe to call on an existing view (used to
+        /// update the prefab).
         /// </summary>
         internal static void BuildIntroVideo(UiView view)
         {

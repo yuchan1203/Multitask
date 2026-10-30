@@ -30,7 +30,6 @@ namespace Multitask.UI
         /// <summary>Wires the buttons of a freshly loaded UI half (menu or game); buttons of the other half are empty.</summary>
         public void BindUi(GameController host, UiView half)
         {
-            Bind(half.IntroContinueButton, host.CompleteIntro);
             Bind(half.StartButton, host.OpenDifficultySelect);
             Bind(half.CatalogButton, host.OpenCatalog);
             Bind(half.SettingsButton, host.OpenSettings);
@@ -226,8 +225,6 @@ namespace Multitask.UI
             SetButtonLabel(view.ActionSpaceButton, waitingSpace
                 ? ActionKeyMap.WaitingFeedback
                 : $"동작 B | {ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)}");
-            SetButtonLabel(view.IntroContinueButton,
-                $"W/A/S/D | 방향키 | {ActionKeyMap.DisplayName(ActionKeyMap.RightShiftKey)} | {ActionKeyMap.DisplayName(ActionKeyMap.SpaceKey)}로 시작");
         }
 
         private static void SetButtonLabel(Button button, string label)

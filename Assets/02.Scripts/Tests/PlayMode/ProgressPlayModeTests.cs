@@ -66,8 +66,6 @@ namespace Multitask.Tests.PlayMode
 
             controller.CloseSettings();
             yield return PlayModeBoot.Wait(controller);
-            // The intro button lives in TitleScene, which is loaded again only after leaving settings.
-            Assert.That(ButtonLabel(controller.View.IntroContinueButton), Does.Contain("ENTER"));
             controller.OpenDifficultySelect();
             yield return PlayModeBoot.Wait(controller);
             Assert.That(controller.View.DifficultyButtons[0].interactable, Is.True);

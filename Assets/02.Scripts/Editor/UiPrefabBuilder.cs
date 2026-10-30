@@ -71,6 +71,35 @@ namespace Multitask.EditorTools
         }
 
         /// <summary>
+        /// Removes the legacy logo screen (MULTI / TASK, subtitle, start button, stripes) from TitleUI.prefab in place,
+        /// leaving the intro video, the main menu and every other prefab edit alone.
+        /// Batch: -executeMethod Multitask.EditorTools.UiPrefabBuilder.RemoveLegacyIntroFromTitlePrefab
+        /// </summary>
+        [MenuItem("Multitask/UI/Remove Legacy Intro Logo From Title Prefab")]
+        public static void RemoveLegacyIntroFromTitlePrefab()
+        {
+            string path = UiPrefabPath(UiHalf.Title);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                UiLayout layout = root.GetComponent<UiLayout>();
+                if (layout == null || !UiLayout.RemoveLegacyIntroLogo(layout.View))
+                {
+                    Debug.Log($"[UiPrefabBuilder] {path} has no legacy intro logo");
+                    return;
+                }
+
+                EditorUtility.SetDirty(layout);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log($"[UiPrefabBuilder] removed the legacy intro logo from {path}");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
         /// Replaces the main menu inside TitleUI.prefab with the quadrant menu (images from
         /// Assets/Resources/UI/MainMenu), leaving the intro, difficulty and every other prefab edit alone.
         /// Batch: -executeMethod Multitask.EditorTools.UiPrefabBuilder.RebuildTitleMainMenu

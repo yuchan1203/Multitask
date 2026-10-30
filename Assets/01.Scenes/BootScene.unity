@@ -179,7 +179,6 @@ MonoBehaviour:
   flightObstacleSprite: {fileID: 3286163911610860551, guid: cefedb8ef068cf94e80470bbbb8d7213, type: 3}
   jumpPlayerSprite: {fileID: 3286163911610860551, guid: 2344cb541eb6bc142adac78c51dff5eb, type: 3}
   jumpObstacleSprite: {fileID: 3286163911610860551, guid: 69806fafb206625409f379866766721a, type: 3}
-  introSubtitle: ORIGINAL PRESERVATION PORT
   availableDefinitions:
   - {fileID: 11400000, guid: 662bb333f8efac144840341abcee6891, type: 2}
   - {fileID: 11400000, guid: 6c0703ea0e39ccc44825bc3e4120dbcb, type: 2}

@@ -18,7 +18,7 @@ namespace Multitask.Tests.EditMode
                 MethodInfo create = factoryType.GetMethod("Create", BindingFlags.Public | BindingFlags.Static);
                 Assert.That(create, Is.Not.Null);
 
-                UiView view = (UiView)create.Invoke(null, new object[] { owner.transform, "CHARACTERIZATION", true });
+                UiView view = (UiView)create.Invoke(null, new object[] { owner.transform, true });
 
                 Assert.That(view.Root, Is.Not.Null);
                 Assert.That(view.Root.name, Is.EqualTo("MultitaskRuntimeUI"));

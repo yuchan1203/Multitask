@@ -10,8 +10,11 @@ namespace Multitask.UI
 {
     /// <summary>
     /// Plays the boot intro (StreamingAssets/Intro/multitask-intro.mp4, made with Tools/IntroVideo) into a RawImage.
-    /// The video has no sound; the caller starts the intro music when <c>started</c> fires, and the video then follows
-    /// the music's clock (<c>clock</c>) so a hitch or a late-starting audio stream never puts the beats out of step.
+    /// The video has no sound; the caller starts the intro music when <c>started</c> fires, and from then on the video
+    /// is pulled back onto the music's clock (<c>clock</c>) whenever they drift apart, so a hitch or a late-starting
+    /// audio stream never puts the beats out of step. (The player runs on its own clock: with
+    /// <see cref="VideoTimeReference.ExternalTime"/> it never fires <c>started</c> while the external time sits at 0,
+    /// and the music only starts on <c>started</c>, so the intro used to stall until its timeout.)
     /// The video ends on the main menu's own frame (title only), so the caller moves on as soon as it finishes and
     /// <see cref="FadeOutAndStop"/> cross-fades the held frame into the real menu. When the video cannot play
     /// (missing file, decode error, batch mode) it finishes at once with the image hidden.
@@ -26,6 +29,8 @@ namespace Multitask.UI
         private const int SettleFrames = 4;
         private const float SettleFrameSeconds = 0.05f;
         private const float SettleTimeoutSeconds = 1.5f;
+        // Re-seek the video when it is further than this from the music (about three frames).
+        private const double MaxDriftSeconds = 0.1;
 
         private VideoPlayer player;
         private RenderTexture texture;
@@ -33,7 +38,6 @@ namespace Multitask.UI
         private Action onStarted;
         private Action onFinished;
         private Func<double> clock;
-        private float startedAt = -1f;
         private float preparedAt = -1f;
         private int smoothFrames;
         private float waitingSince = -1f;
@@ -92,10 +96,8 @@ namespace Multitask.UI
             player.audioOutputMode = VideoAudioOutputMode.None;
             player.waitForFirstFrame = true;
             player.skipOnDrop = true;
-            // The music is the master clock: the video waits on its first frame until the music moves, and skips or
-            // holds frames to stay on its beat (see Update).
-            player.timeReference = VideoTimeReference.ExternalTime;
-            player.externalReferenceTime = 0d;
+            // The music is the master clock; Update seeks the video back onto it when they drift apart.
+            player.timeReference = VideoTimeReference.InternalTime;
             player.prepareCompleted += HandlePrepared;
             player.started += HandleStarted;
             player.loopPointReached += HandleEnded;
@@ -221,11 +223,14 @@ namespace Multitask.UI
                 Settle();
             }
 
-            if (IsPlaying && player != null)
+            if (IsPlaying && player != null && player.isPlaying)
             {
+                // Without the music (missing audio import) the video keeps its own pace.
                 double music = clock?.Invoke() ?? -1d;
-                // Without the music (missing audio import) the video keeps its own pace from its first frame.
-                player.externalReferenceTime = music >= 0d ? music : Time.realtimeSinceStartup - startedAt;
+                if (music >= 0d && music < player.length && System.Math.Abs(player.time - music) > MaxDriftSeconds)
+                {
+                    player.time = music;
+                }
             }
 
             // Web browsers can block or stall media; never leave the player stuck on a black screen.
@@ -264,14 +269,12 @@ namespace Multitask.UI
             }
 
             preparedAt = -1f;
-            player.externalReferenceTime = 0d;
             player.Play();
         }
 
         private void HandleStarted(VideoPlayer source)
         {
             IsPlaying = true;
-            startedAt = Time.realtimeSinceStartup;
             waitingSince = -1f;
             if (target != null)
             {

@@ -197,12 +197,9 @@ namespace Multitask.Validation
                 }
             }
 
-            TMP_Text[] logoLines = controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true)
-                .Where(text => text.name == "LogoMulti" || text.name == "LogoTask")
-                .ToArray();
-            if (logoLines.Length != 2 || logoLines.Any(text => text.text.Contains("\n")))
+            if (controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true).Any(text => text.name != "IntroSkipHint"))
             {
-                errors.Add("Intro logo must use two independent single-line TMP elements.");
+                errors.Add("The intro screen must hold only the video and its skip hint (no legacy logo screen).");
             }
         }
 

@@ -3454,7 +3454,6 @@ MonoBehaviour:
     CatalogScreen: {fileID: 0}
     SettingsScreen: {fileID: 0}
     SettingsCard: {fileID: 0}
-    IntroContinueButton: {fileID: 0}
     StartButton: {fileID: 0}
     CatalogButton: {fileID: 0}
     SettingsButton: {fileID: 0}

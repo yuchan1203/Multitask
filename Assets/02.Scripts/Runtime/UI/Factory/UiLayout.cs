@@ -55,6 +55,38 @@ namespace Multitask.UI
             return true;
         }
 
+        /// <summary>
+        /// Removes the pre-video logo screen (MULTI / TASK logo, subtitle, start button, zigzag stripes) from a Title
+        /// half and turns the intro screen black, keeping the video layer and skip hint. Returns true if it changed.
+        /// </summary>
+        public static bool RemoveLegacyIntroLogo(UiView target)
+        {
+            if (target?.IntroScreen == null)
+            {
+                return false;
+            }
+
+            bool changed = false;
+            Transform screen = target.IntroScreen.transform;
+            for (int index = screen.childCount - 1; index >= 0; index--)
+            {
+                GameObject child = screen.GetChild(index).gameObject;
+                if (child.name is "LogoMulti" or "LogoTask" or "Subtitle" or "IntroContinue" or "MenuZigzag")
+                {
+                    Object.DestroyImmediate(child);
+                    changed = true;
+                }
+            }
+
+            if (screen.TryGetComponent(out Image background) && background.color != Color.black)
+            {
+                background.color = Color.black;
+                changed = true;
+            }
+
+            return changed;
+        }
+
         /// <summary>Colour of a main menu cell from the exported layout (0 top left, 1 top right, 2 bottom left, 3 bottom right).</summary>
         public static Color MainMenuCellColor(int quadrant)
         {
@@ -101,9 +133,9 @@ namespace Multitask.UI
         /// Builds the code-defined UI under <paramref name="owner"/> with a <see cref="UiLayout"/> on its root and
         /// clears references to runtime-generated sprites, textures and materials, ready to be saved as a prefab.
         /// </summary>
-        public static UiLayout BuildForPrefab(Transform owner, UiHalf half, string introSubtitle = "ORIGINAL PRESERVATION PORT")
+        public static UiLayout BuildForPrefab(Transform owner, UiHalf half)
         {
-            UiView built = UiFactory.CreateHalf(owner, half, introSubtitle, randomizedSession: true);
+            UiView built = UiFactory.CreateHalf(owner, half, randomizedSession: true);
             UiLayout layout = built.Root.AddComponent<UiLayout>();
             layout.half = half;
             layout.Capture(built);

@@ -98,16 +98,13 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.UseFixedSeedForTesting, Is.True);
             Assert.That(controller.CurrentSeed, Is.EqualTo(1));
             Assert.That(controller.View.DifficultyBackButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
-            Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
             Assert.That(controller.GameSprites.AssignedStateSpriteCount, Is.EqualTo(30));
             Assert.That(controller.GameSprites.CatchItems, Has.Length.EqualTo(7));
             AssertBundledFont(controller.View.Root);
 
-            TMP_Text[] introLogos = controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true)
-                .Where(text => text.name == "LogoMulti" || text.name == "LogoTask")
-                .ToArray();
-            Assert.That(introLogos, Has.Length.EqualTo(2));
-            Assert.That(introLogos.All(text => !text.text.Contains("\n")), Is.True);
+            // The intro is the video on black; the old logo screen (logo, subtitle, start button) is gone.
+            Assert.That(controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true).Select(text => text.name),
+                Is.EquivalentTo(new[] { "IntroSkipHint" }));
 
             controller.CompleteIntro();
             // Checked at the end so a missing audio import (LFS) does not hide the UI checks below.

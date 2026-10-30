@@ -47,7 +47,6 @@ namespace Multitask.UI
         [SerializeField] private Sprite flightObstacleSprite;
         [SerializeField] private Sprite jumpPlayerSprite;
         [SerializeField] private Sprite jumpObstacleSprite;
-        [SerializeField] private string introSubtitle = "ORIGINAL PRESERVATION PORT";
         [SerializeField] private MinigameDefinition[] availableDefinitions = Array.Empty<MinigameDefinition>();
         [SerializeField] private GameSpriteLibrary spriteLibrary;
         [SerializeField] private bool randomizedSession;
@@ -99,7 +98,6 @@ namespace Multitask.UI
         public int ImportedSourceSpriteCount => new[] { dodgePlayerSprite, dodgeProjectileSprite, dodgeHeavySprite, clickButtonSprite }.Count(sprite => sprite != null);
         public int ImportedMovementSpriteCount => new[] { laneBoardSprite, laneHazardSprite, gridPlayerSprite, gridHazardSprite,
             flightPlayerSprite, flightObstacleSprite, jumpPlayerSprite, jumpObstacleSprite }.Count(sprite => sprite != null);
-        public string IntroSubtitle => introSubtitle;
         public IReadOnlyList<MinigameDefinition> ActiveDefinitions => activeDefinitions;
         public IReadOnlyList<MinigameDefinition> AvailableDefinitions => availableDefinitions;
         public int CurrentSeed => currentSeed;
