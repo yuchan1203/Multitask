@@ -59,6 +59,8 @@ namespace Multitask.UI
         [SerializeField] private MinigameViewSet minigameViews;
         [Tooltip("Cross-fade from the intro video's frame to the main menu (seconds).")]
         [SerializeField, Min(0f)] private float introHandoffSeconds = 0.3f;
+        [Tooltip("Black loading time after boot before the intro video starts, so scene loading hitches do not cut its first frames (seconds).")]
+        [SerializeField, Min(0f)] private float introLoadingSeconds = 1f;
 
         private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
         private readonly CombinationGenerator combinationGenerator = new();
@@ -82,6 +84,8 @@ namespace Multitask.UI
         private string loadedContentScene;
         private string loadingContentScene;
         private Action afterContentLoaded;
+        private GameObject loadingCover;
+        private float bootStartedAt;
 
         public UiView View { get; private set; }
         public MultitaskBootstrap Bootstrap => bootstrap;
@@ -108,6 +112,8 @@ namespace Multitask.UI
 
         private void Awake()
         {
+            bootStartedAt = Time.unscaledTime;
+            loadingCover = LoadingCover.Create(transform);
             MinigameThemeColors.Bind(themePalette);
             bootstrap = GetComponent<MultitaskBootstrap>();
             audioService = GetComponent<GameAudioService>();
@@ -192,13 +198,44 @@ namespace Multitask.UI
                 return;
             }
 
+            StartCoroutine(PlayIntroAfterLoading());
+        }
+
+        /// <summary>Keeps the black cover up for <see cref="introLoadingSeconds"/> after boot, then starts the video; the cover lifts on its first frame.</summary>
+        private IEnumerator PlayIntroAfterLoading()
+        {
+            while (!Application.isBatchMode && Time.unscaledTime - bootStartedAt < introLoadingSeconds &&
+                   bootstrap.AppFlow.CurrentState == AppFlowState.Intro)
+            {
+                yield return null;
+            }
+
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
+            {
+                yield break;
+            }
+
             if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(true);
             audioService.PreloadIntroMusic();
-            introPlayer.Play(View.IntroVideoImage, audioService.PlayIntroMusic, () =>
+            introPlayer.Play(View.IntroVideoImage, () =>
             {
+                HideLoadingCover();
+                audioService.PlayIntroMusic();
+            }, () =>
+            {
+                HideLoadingCover();
                 if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(false);
                 CompleteIntro();
             }, audioService.IntroMusicTime);
+        }
+
+        private void HideLoadingCover()
+        {
+            if (loadingCover != null)
+            {
+                Destroy(loadingCover);
+                loadingCover = null;
+            }
         }
 
         private bool HandleIntroKeys()
@@ -387,6 +424,11 @@ namespace Multitask.UI
 
         private void Update()
         {
+            if (loadingCover != null && bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
+            {
+                HideLoadingCover();
+            }
+
             if (PollActionKeyCapture())
             {
                 return;
@@ -469,6 +511,7 @@ namespace Multitask.UI
                 return;
             }
 
+            HideLoadingCover();
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
             // The video's last frame is the menu without labels; fade whatever frame is showing into the real menu.
             ShowScreen(UiScreen.MainMenu, () => introPlayer.FadeOutAndStop(View.IntroScreen, introHandoffSeconds));
