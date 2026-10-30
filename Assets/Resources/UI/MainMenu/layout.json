@@ -1,0 +1,64 @@
+{
+  "source": "B3. 메인 메뉴와 같은 마지막 화면 (MULTITASK 우측 위 칸)",
+  "colors": [
+    "#FF8A8A",
+    "#FFE07A",
+    "#9BE58A",
+    "#7FC8FF"
+  ],
+  "lineColor": "#1A4E78",
+  "lineWidthOfHeight": 0.008333333333333333,
+  "title": {
+    "file": "title",
+    "anchorMin": [
+      0.54921875,
+      0.6787037037037037
+    ],
+    "anchorMax": [
+      0.9614583333333333,
+      0.8384259259259259
+    ]
+  },
+  "labels": [
+    {
+      "file": "label-play",
+      "anchorMin": [
+        0.18515625,
+        0.6972222222222222
+      ],
+      "anchorMax": [
+        0.32447916666666665,
+        0.8138888888888889
+      ],
+      "id": "play",
+      "quadrant": 0
+    },
+    {
+      "file": "label-guide",
+      "anchorMin": [
+        0.17421875,
+        0.1958333333333333
+      ],
+      "anchorMax": [
+        0.33229166666666665,
+        0.31527777777777777
+      ],
+      "id": "guide",
+      "quadrant": 2
+    },
+    {
+      "file": "label-setting",
+      "anchorMin": [
+        0.6424479166666667,
+        0.1958333333333333
+      ],
+      "anchorMax": [
+        0.8614583333333333,
+        0.31527777777777777
+      ],
+      "id": "setting",
+      "quadrant": 3
+    }
+  ],
+  "musicTailSeconds": 8.6
+}

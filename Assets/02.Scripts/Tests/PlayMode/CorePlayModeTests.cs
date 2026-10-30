@@ -97,12 +97,10 @@ namespace Multitask.Tests.PlayMode
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
             Assert.That(controller.UseFixedSeedForTesting, Is.True);
             Assert.That(controller.CurrentSeed, Is.EqualTo(1));
-            Assert.That(controller.View.StartButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
+            Assert.That(controller.View.DifficultyBackButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
             Assert.That(controller.View.IntroContinueButton.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("아무 키"));
             Assert.That(controller.GameSprites.AssignedStateSpriteCount, Is.EqualTo(30));
             Assert.That(controller.GameSprites.CatchItems, Has.Length.EqualTo(7));
-            // Checked at the end so a missing audio import (LFS) does not hide the UI checks below.
-            bool introMusicAtBoot = audio.CurrentMusic == audio.HiddenMusic && audio.HiddenMusic != null;
             AssertBundledFont(controller.View.Root);
 
             TMP_Text[] introLogos = controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true)
@@ -112,6 +110,8 @@ namespace Multitask.Tests.PlayMode
             Assert.That(introLogos.All(text => !text.text.Contains("\n")), Is.True);
 
             controller.CompleteIntro();
+            // Checked at the end so a missing audio import (LFS) does not hide the UI checks below.
+            bool introMusicAtBoot = audio.CurrentMusic == audio.HiddenMusic && audio.HiddenMusic != null;
             controller.OpenCatalog();
             yield return PlayModeBoot.Wait(controller);
             string firstCatalogPage = controller.View.CatalogDetailText.text;
@@ -174,27 +174,54 @@ namespace Multitask.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Boot_OpensTheIntroAndEscLeavesItForTheMainMenu()
+        public IEnumerator Boot_IntroHandsOverToTheQuadrantMenuWithTheSymbolMusicTail()
         {
             GameController controller = null;
             yield return PlayModeBoot.Load(value => controller = value);
             controller.AccountStore.IsolateInMemory();
+            GameAudioService audio = controller.GetComponent<GameAudioService>();
 
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Intro));
-            Assert.That(controller.View.IntroScreen.activeSelf, Is.True);
+            // Batch runs cannot play the video, so the intro has already handed over; in the editor this skips it (Esc path).
             Assert.That(controller.View.IntroVideoImage, Is.Not.Null);
-            Assert.That(controller.View.IntroSkipHint, Is.Not.Null);
-            // Batch runs skip the video: it finishes at once and leaves the logo screen as the fallback.
-            Assert.That(controller.Intro.IsFinished, Is.True);
-            Assert.That(controller.View.IntroVideoImage.gameObject.activeSelf, Is.False);
-
             controller.CompleteIntro();
-            yield return PlayModeBoot.Wait(controller);
+            while (controller.Intro.IsFadingOut) yield return null;
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
             Assert.That(controller.View.MainMenuScreen.activeSelf, Is.True);
             Assert.That(controller.View.IntroScreen.activeSelf, Is.False);
+            bool tailAtBoot = audio.HiddenMusic != null && audio.CurrentMusic == audio.HiddenMusic && audio.IsIntroTailActive &&
+                              !audio.IsMusicLooping && audio.MusicPlaybackTime >= audio.IntroTailStartSeconds - 0.05f;
+
+            // Labels fade in one after another; in hover mode they hide again until a cell is pointed at.
+            QuadrantMenu menu = controller.View.MainMenu;
+            Assert.That(menu, Is.Not.Null);
+            yield return new WaitForSecondsRealtime(menu.FullyRevealedAfter + 0.15f);
+            Assert.That(menu.Items.Select(item => item.Label.alpha), Has.All.EqualTo(1f).Within(0.01f));
+            menu.LabelReveal = QuadrantLabelReveal.OnHover;
+            yield return new WaitForSecondsRealtime(menu.FadeSeconds + 0.15f);
+            Assert.That(menu.Items.Select(item => item.Label.alpha), Has.All.EqualTo(0f).Within(0.01f));
+            menu.Items[0].OnPointerEnter(null);
+            yield return new WaitForSecondsRealtime(menu.FadeSeconds + 0.15f);
+            Assert.That(menu.Items[0].Label.alpha, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(menu.Items[0].Highlight.alpha, Is.GreaterThan(0f));
+            Assert.That(menu.Items[1].Label.alpha, Is.EqualTo(0f).Within(0.01f));
+            menu.LabelReveal = QuadrantLabelReveal.OnEnter;
+
+            // Pressing the PLAY cell opens difficulty select; the symbol music is retired for the rest of the run.
+            controller.View.StartButton.onClick.Invoke();
+            yield return PlayModeBoot.Wait(controller);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.DifficultySelect));
+            Assert.That(audio.IsIntroTailActive, Is.False);
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
+            controller.BackFromDifficulty();
+            yield return PlayModeBoot.Wait(controller);
+            Assert.That(audio.IsIntroTailActive, Is.False);
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
+            controller.View.CatalogButton.onClick.Invoke();
+            yield return PlayModeBoot.Wait(controller);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Catalog));
 
             yield return PlayModeBoot.Unload(controller);
+            Assert.That(tailAtBoot, Is.True, "The first main menu plays hidden.wav on from 8.6 s, once (needs the LFS audio files).");
         }
 
         [UnityTest]
@@ -205,13 +232,13 @@ namespace Multitask.Tests.PlayMode
             controller.AccountStore.IsolateInMemory();
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
-            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Intro));
-            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic), "The intro plays the symbol music.");
+            controller.CompleteIntro();
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic), "The first main menu carries on the intro's symbol music.");
             Assert.That(audio.MusicForDifficulty(controller.Bootstrap.Difficulties.First(value => value.SourceId == 6)), Is.EqualTo(audio.HiddenMusic));
 
-            controller.CompleteIntro();
-            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
             controller.OpenDifficultySelect();
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
             yield return PlayModeBoot.Wait(controller);
             controller.SelectDifficulty(0);
             yield return PlayModeBoot.Wait(controller);

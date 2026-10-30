@@ -55,6 +55,39 @@ namespace Multitask.UI
             return true;
         }
 
+        /// <summary>Colour of a main menu cell from the exported layout (0 top left, 1 top right, 2 bottom left, 3 bottom right).</summary>
+        public static Color MainMenuCellColor(int quadrant)
+        {
+            ColorUtility.TryParseHtmlString(UiFactory.LoadMainMenuLayout().colors[quadrant], out Color color);
+            return color;
+        }
+
+        /// <summary>Number of label images in the exported main menu layout (PLAY, GUIDE, SETTING).</summary>
+        public static int MainMenuLabelCount => UiFactory.LoadMainMenuLayout().labels?.Length ?? 0;
+
+        /// <summary>
+        /// Swaps the contents of the main menu screen for the quadrant menu (the screen object itself stays, so its
+        /// place among the Title screens is kept). Returns false when the half has no main menu.
+        /// </summary>
+        public static bool RebuildMainMenu(UiView target)
+        {
+            if (target?.MainMenuScreen == null)
+            {
+                return false;
+            }
+
+            Transform screen = target.MainMenuScreen.transform;
+            for (int index = screen.childCount - 1; index >= 0; index--)
+            {
+                Object.DestroyImmediate(screen.GetChild(index).gameObject);
+            }
+
+            foreach (QuadrantMenu old in screen.GetComponents<QuadrantMenu>()) Object.DestroyImmediate(old);
+            if (screen.TryGetComponent(out Image background)) background.color = Color.clear;
+            UiFactory.BuildQuadrantMainMenu(target, screen, randomizedSession: true);
+            return true;
+        }
+
         /// <summary>Name of the canvas (and prefab) for a scene half, e.g. "TitleUI".</summary>
         public static string CanvasName(UiHalf target) => UiFactory.CanvasName(target);
 

@@ -49,6 +49,12 @@ namespace Multitask.Audio
         [SerializeField, Min(0f)] private float musicFadeOutSeconds = 0.35f;
         [SerializeField, Min(0f)] private float musicFadeInSeconds = 0.45f;
 
+        [Header("Intro Tail")]
+        [Tooltip("Where the intro video ends in the symbol music. The first main menu carries on from here.")]
+        [SerializeField, Min(0f)] private float introTailStartSeconds = 8.6f;
+        [Tooltip("When the symbol music runs out on the first main menu: fade in the main theme (on) or stay silent (off).")]
+        [SerializeField] private bool mainMusicAfterIntroTail = true;
+
         private readonly List<IDisposable> subscriptions = new();
         private AudioSource effectsSource;
         private AudioSource musicSource;
@@ -57,6 +63,8 @@ namespace Multitask.Audio
         private Coroutine musicFadeRoutine;
         private bool musicPaused;
         private bool timerWarningPlayed;
+        private bool introTailActive;
+        private bool introTailHeard;
 
         public AudioClip MainMusic => mainMusic;
         public AudioClip VeryEasyMusic => veryEasyMusic;
@@ -91,6 +99,10 @@ namespace Multitask.Audio
         public float TargetMusicVolume => musicVolume;
         public float MusicFadeOutSeconds => musicFadeOutSeconds;
         public float MusicFadeInSeconds => musicFadeInSeconds;
+        public float IntroTailStartSeconds => introTailStartSeconds;
+        /// <summary>True while the first main menu plays the rest of the symbol music (once per launch).</summary>
+        public bool IsIntroTailActive => introTailActive;
+        public bool IsMusicLooping => musicSource != null && musicSource.loop;
         public int AssignedMusicCount => CountAssigned(
             mainMusic, veryEasyMusic, easyMusic, normalMusic, hardMusic, veryHardMusic, hiddenMusic);
         public int AssignedEffectCount => CountAssigned(
@@ -221,11 +233,86 @@ namespace Multitask.Audio
                 StopOutcome();
             }
 
-            if (previous != AppFlowState.Boot)
+            bool introHandoff = previous == AppFlowState.Intro && current == AppFlowState.MainMenu;
+            // The intro flows straight into the menu (same picture, same song), so no transition sound there.
+            if (previous != AppFlowState.Boot && !introHandoff)
             {
                 PlayScreenTransition();
             }
+
+            if (introHandoff)
+            {
+                BeginIntroTail();
+                return;
+            }
+
+            introTailActive = false;
             ApplyMusicForState(current);
+        }
+
+        /// <summary>
+        /// First main menu: the symbol music keeps going from where the intro video ended (jumping there when the
+        /// intro was skipped) and plays once to the end. Leaving the menu or reaching the end retires it for good.
+        /// </summary>
+        private void BeginIntroTail()
+        {
+            EnsureSources();
+            CancelMusicFade();
+            if (hiddenMusic == null || introTailStartSeconds >= hiddenMusic.length)
+            {
+                FinishIntroTail();
+                return;
+            }
+
+            if (musicSource.clip != hiddenMusic)
+            {
+                musicSource.Stop();
+                musicSource.clip = hiddenMusic;
+            }
+
+            musicSource.loop = false;
+            musicSource.volume = musicVolume;
+            musicPaused = false;
+            if (!musicSource.isPlaying) musicSource.Play();
+            if (musicSource.time < introTailStartSeconds) musicSource.time = introTailStartSeconds;
+            introTailActive = true;
+            introTailHeard = false;
+        }
+
+        private void FinishIntroTail()
+        {
+            introTailActive = false;
+            if (bootstrap?.AppFlow?.CurrentState != AppFlowState.MainMenu)
+            {
+                return;
+            }
+
+            if (mainMusicAfterIntroTail)
+            {
+                ResumeMusicWithFade(mainMusic);
+            }
+            else
+            {
+                StopMusic();
+            }
+        }
+
+        private void Update()
+        {
+            if (!introTailActive || musicSource == null)
+            {
+                return;
+            }
+
+            // Streamed and web audio can report "not playing" for a moment after Play(); only an end after it was heard counts.
+            if (musicSource.isPlaying)
+            {
+                introTailHeard = true;
+            }
+            else if (introTailHeard && !musicPaused && !AudioListener.pause)
+            {
+                FinishIntroTail();
+            }
         }
 
         private void ApplyMusicForState(AppFlowState state)
@@ -259,7 +346,24 @@ namespace Multitask.Audio
             }
         }
 
-        /// <summary>Starts the intro (symbol) music from the top, in step with the intro video.</summary>
+        /// <summary>Loads the symbol music ahead of the intro so its first play does not stall the video.</summary>
+        public void PreloadIntroMusic()
+        {
+            if (hiddenMusic != null && hiddenMusic.loadState == AudioDataLoadState.Unloaded) hiddenMusic.LoadAudioData();
+        }
+
+        /// <summary>Position of the intro music in seconds, or -1 while it is not the playing clip (the intro video's clock).</summary>
+        public double IntroMusicTime()
+        {
+            if (musicSource == null || hiddenMusic == null || musicSource.clip != hiddenMusic || !musicSource.isPlaying)
+            {
+                return -1d;
+            }
+
+            return (double)musicSource.timeSamples / hiddenMusic.frequency;
+        }
+
+        /// <summary>Starts the intro (symbol) music from the top, in step with the intro video. It does not loop.</summary>
         public void PlayIntroMusic()
         {
             EnsureSources();
@@ -267,6 +371,7 @@ namespace Multitask.Audio
             musicSource.Stop();
             musicSource.clip = null;
             PlayMusic(hiddenMusic);
+            musicSource.loop = false;
         }
 
         private void PlayMusic(AudioClip clip)

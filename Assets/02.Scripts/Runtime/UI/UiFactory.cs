@@ -134,20 +134,8 @@ namespace Multitask.UI
                 new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
             BuildIntroVideo(view);
 
-            view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas, menuBackdrop: true);
-            CreateText("MenuTitle", view.MainMenuScreen.transform, "MULTI TASK", 76, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.7f), new Vector2(0.8f, 0.88f), MenuTitle);
-            CreateText("MenuSubtitle", view.MainMenuScreen.transform, "네 개의 규칙을 동시에 버텨 보세요", 28, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.61f), new Vector2(0.8f, 0.69f), MenuInk);
-            view.StartButton = CreateButton("StartButton", view.MainMenuScreen.transform, "게임 시작", 38,
-                new Vector2(0.35f, 0.42f), new Vector2(0.65f, 0.54f), MenuButtonAccent);
-            view.CatalogButton = CreateButton("CatalogButton", view.MainMenuScreen.transform, "게임 도감", 30,
-                new Vector2(0.39f, randomizedSession ? 0.29f : 0.27f), new Vector2(0.61f, randomizedSession ? 0.39f : 0.37f), MenuButtonFill);
-            view.SettingsButton = CreateButton("SettingsButton", view.MainMenuScreen.transform, "설정", 26,
-                new Vector2(0.41f, 0.17f), new Vector2(0.59f, 0.25f), MenuButtonFill);
-            view.SettingsButton.gameObject.SetActive(randomizedSession);
-            CreateText("MenuHint", view.MainMenuScreen.transform, "난이도를 고른 뒤 게임별 표시 조작키를 사용하세요", 24, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.18f, 0.055f), new Vector2(0.82f, 0.135f), MenuInk);
+            view.MainMenuScreen = CreatePanel("MainMenuScreen", canvas, Vector2.zero, Vector2.one, Color.clear);
+            BuildQuadrantMainMenu(view, view.MainMenuScreen.transform, randomizedSession);
 
             view.DifficultyScreen = CreateScreen("DifficultyScreen", canvas, menuBackdrop: true);
             CreateText("DifficultyTitle", view.DifficultyScreen.transform, "난이도 선택", 54, FontStyle.Bold, TextAnchor.MiddleCenter,

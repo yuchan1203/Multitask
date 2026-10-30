@@ -27,6 +27,7 @@ namespace Multitask.UI
         public Button StartButton;
         public Button CatalogButton;
         public Button SettingsButton;
+        public QuadrantMenu MainMenu;
         public Button DifficultyBackButton;
         public Button[] DifficultyButtons;
         public Image HealthFill;

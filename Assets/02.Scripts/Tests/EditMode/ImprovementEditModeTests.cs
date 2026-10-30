@@ -7,6 +7,7 @@ using Multitask.Session;
 using Multitask.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Multitask.Tests.EditMode
 {
@@ -160,12 +161,48 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void Intro_EscSkipsAnytimeOtherInputOnlyAfterTheVideo()
+        public void MainMenu_IsFourCellsWithWholeCellButtonsMatchingTheIntroEnd()
         {
-            Assert.That(IntroVideoPlayer.ShouldLeave(finished: false, escapePressed: true, otherInputPressed: false), Is.True);
-            Assert.That(IntroVideoPlayer.ShouldLeave(finished: false, escapePressed: false, otherInputPressed: true), Is.False);
-            Assert.That(IntroVideoPlayer.ShouldLeave(finished: true, escapePressed: false, otherInputPressed: true), Is.True);
-            Assert.That(IntroVideoPlayer.ShouldLeave(finished: true, escapePressed: false, otherInputPressed: false), Is.False);
+            var owner = Track(new GameObject("MainMenuOwner"));
+            UiView view = UiLayout.BuildForPrefab(owner.transform, UiHalf.Title).View;
+            Assert.That(UiLayout.MainMenuLabelCount, Is.EqualTo(3), "Run render_intro.py --export-menu (Resources/UI/MainMenu).");
+
+            QuadrantMenu menu = view.MainMenu;
+            Assert.That(menu, Is.Not.Null);
+            Assert.That(menu.gameObject, Is.SameAs(view.MainMenuScreen));
+            Assert.That(menu.LabelReveal, Is.EqualTo(QuadrantLabelReveal.OnEnter));
+            Assert.That(menu.Items, Has.Length.EqualTo(3));
+
+            // PLAY top left, GUIDE bottom left, SETTING bottom right: the whole colour cell is the button.
+            AssertCell(view.StartButton, new Vector2(0f, 0.5f), UiLayout.MainMenuCellColor(0));
+            AssertCell(view.CatalogButton, new Vector2(0f, 0f), UiLayout.MainMenuCellColor(2));
+            AssertCell(view.SettingsButton, new Vector2(0.5f, 0f), UiLayout.MainMenuCellColor(3));
+            Assert.That(menu.Items[0].gameObject, Is.SameAs(view.StartButton.gameObject));
+            Assert.That(menu.Items[1].gameObject, Is.SameAs(view.CatalogButton.gameObject));
+            Assert.That(menu.Items[2].gameObject, Is.SameAs(view.SettingsButton.gameObject));
+            foreach (QuadrantMenuItem item in menu.Items)
+            {
+                Assert.That(item.Label.GetComponent<Image>().sprite, Is.Not.Null, item.name);
+                Assert.That(item.Label.alpha, Is.Zero, "Labels start hidden: the intro ends on the title alone.");
+                Assert.That(item.Label.blocksRaycasts, Is.False);
+            }
+
+            // MULTITASK sits in the top right cell, which is not a button.
+            Image title = view.MainMenuScreen.transform.Find("MenuTitle").GetComponent<Image>();
+            Assert.That(title.sprite, Is.Not.Null);
+            Assert.That(title.rectTransform.anchorMin.x, Is.GreaterThanOrEqualTo(0.5f));
+            Assert.That(title.rectTransform.anchorMin.y, Is.GreaterThanOrEqualTo(0.5f));
+            Assert.That(title.raycastTarget, Is.False);
+            Assert.That(view.MainMenuScreen.GetComponentsInChildren<Button>(true), Has.Length.EqualTo(3));
+        }
+
+        private static void AssertCell(Button button, Vector2 anchorMin, Color expected)
+        {
+            var rect = (RectTransform)button.transform;
+            Assert.That(rect.anchorMin, Is.EqualTo(anchorMin), button.name);
+            Assert.That(rect.anchorMax, Is.EqualTo(anchorMin + new Vector2(0.5f, 0.5f)), button.name);
+            Assert.That(((Image)button.targetGraphic).color, Is.EqualTo(expected), button.name);
+            Assert.That(button.interactable, Is.True, button.name);
         }
 
         [Test]

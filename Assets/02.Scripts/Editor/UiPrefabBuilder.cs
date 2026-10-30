@@ -70,6 +70,36 @@ namespace Multitask.EditorTools
             }
         }
 
+        /// <summary>
+        /// Replaces the main menu inside TitleUI.prefab with the quadrant menu (images from
+        /// Assets/Resources/UI/MainMenu), leaving the intro, difficulty and every other prefab edit alone.
+        /// Batch: -executeMethod Multitask.EditorTools.UiPrefabBuilder.RebuildTitleMainMenu
+        /// </summary>
+        [MenuItem("Multitask/UI/Rebuild Main Menu In Title Prefab")]
+        public static void RebuildTitleMainMenu()
+        {
+            AssetDatabase.Refresh();
+            string path = UiPrefabPath(UiHalf.Title);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                UiLayout layout = root.GetComponent<UiLayout>();
+                if (layout == null || !UiLayout.RebuildMainMenu(layout.View))
+                {
+                    Debug.LogError($"[UiPrefabBuilder] {path} has no main menu screen");
+                    return;
+                }
+
+                EditorUtility.SetDirty(layout);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log($"[UiPrefabBuilder] rebuilt the quadrant main menu in {path}");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         [MenuItem("Multitask/Minigames/Rebuild View Prefabs From Code")]
         public static void RebuildMinigamesFromMenu()
         {

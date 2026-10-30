@@ -57,6 +57,8 @@ namespace Multitask.UI
         [SerializeField] private MinigameThemePalette themePalette;
         [Tooltip("Minigame view prefabs per family (Assets/07.Datas/MinigameViews.asset). Families without one are built from code.")]
         [SerializeField] private MinigameViewSet minigameViews;
+        [Tooltip("Cross-fade from the intro video's frame to the main menu (seconds).")]
+        [SerializeField, Min(0f)] private float introHandoffSeconds = 0.3f;
 
         private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
         private readonly CombinationGenerator combinationGenerator = new();
@@ -175,12 +177,14 @@ namespace Multitask.UI
                 bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Intro);
             }
 
+            // Start reading the symbol music while TitleScene loads, so its first play does not stall the intro.
+            audioService.PreloadIntroMusic();
             ShowScreen(UiScreen.Intro, BeginIntro);
         }
 
         public IntroVideoPlayer Intro => introPlayer;
 
-        /// <summary>Boot intro: video plus symbol music; Esc skips, any input after the video ends continues.</summary>
+        /// <summary>Boot intro: video plus symbol music. It hands over to the main menu when it ends; Esc skips.</summary>
         private void BeginIntro()
         {
             if (bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
@@ -189,10 +193,12 @@ namespace Multitask.UI
             }
 
             if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(true);
+            audioService.PreloadIntroMusic();
             introPlayer.Play(View.IntroVideoImage, audioService.PlayIntroMusic, () =>
             {
                 if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(false);
-            });
+                CompleteIntro();
+            }, audioService.IntroMusicTime);
         }
 
         private bool HandleIntroKeys()
@@ -202,10 +208,7 @@ namespace Multitask.UI
                 return false;
             }
 
-            bool escape = bootstrap.Input.WasKeyPressedThisFrame(Key.Escape);
-            bool other = bootstrap.Input.TryGetPressedKeyThisFrame(out _) ||
-                         (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
-            if (!IsSceneLoading && IntroVideoPlayer.ShouldLeave(introPlayer.IsFinished, escape, other))
+            if (!IsSceneLoading && bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
             {
                 CompleteIntro();
             }
@@ -466,9 +469,9 @@ namespace Multitask.UI
                 return;
             }
 
-            introPlayer.Stop();
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
-            ShowScreen(UiScreen.MainMenu);
+            // The video's last frame is the menu without labels; fade whatever frame is showing into the real menu.
+            ShowScreen(UiScreen.MainMenu, () => introPlayer.FadeOutAndStop(View.IntroScreen, introHandoffSeconds));
         }
 
         public void OpenDifficultySelect()

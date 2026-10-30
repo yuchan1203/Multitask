@@ -80,9 +80,11 @@ def find_ffmpeg():
 class IntroRenderer:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.w, self.h = cfg["size"]
-        self.ss = cfg.get("supersample", 2)
-        self.W, self.H = self.w * self.ss, self.h * self.ss
+        # outputScale renders the same design bigger (1.5 -> 1920x1080) without touching the 1280x720 numbers.
+        k = cfg.get("outputScale", 1.0)
+        self.w, self.h = int(round(cfg["size"][0] * k)), int(round(cfg["size"][1] * k))
+        self.ss = cfg.get("supersample", 2) * k
+        self.W, self.H = int(round(cfg["size"][0] * self.ss)), int(round(cfg["size"][1] * self.ss))
         music = cfg["music"]
         self.beat = 60.0 / music["bpm"]
         self.offset = music["firstBeatSeconds"]
@@ -102,6 +104,8 @@ class IntroRenderer:
         self.word_font = load_font(f["word"], int(cfg["word"]["size"] * self.ss))
         self.title_font = load_font(f["title"], int(cfg["title"]["size"] * self.ss))
         self.prompt_font = load_font(f["prompt"], int(cfg["prompt"]["size"] * self.ss))
+        label_cfg = cfg.get("menuLabel")
+        self.label_font = load_font(f.get("label", f["title"]), int(label_cfg["size"] * self.ss)) if label_cfg else None
         self.rng = random.Random(cfg.get("seed", 7))
 
     def time_of(self, beat):
@@ -258,6 +262,30 @@ class IntroRenderer:
             draw.rectangle([cx - lw / 2, 0, cx + lw / 2, self.H], fill=c)
 
     # ---- 4. MULTI / TASK
+    def title_words(self):
+        """(text, quadrant) pairs: "split" puts MULTI / TASK in the top two cells, "quadrant" one word in one cell."""
+        cfg = self.cfg["title"]
+        if cfg.get("layout") == "quadrant":
+            return [(cfg.get("text", WORD), cfg.get("quadrant", 1))]
+        return [("MULTI", 0), ("TASK", 1)]
+
+    def text_glyph(self, text, font, style, alpha=1.0):
+        glyph = Image.new("RGBA", (int(font.getlength(text) + font.size), int(font.size * 1.7)), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glyph)
+        if style.get("shadow"):
+            gd.text((glyph.size[0] / 2 + 6 * self.ss, glyph.size[1] / 2 + 6 * self.ss), text, font=font,
+                    fill=hex_rgb(style["shadow"]) + (int(150 * alpha),), anchor="mm")
+        gd.text((glyph.size[0] / 2, glyph.size[1] / 2), text, font=font, fill=hex_rgb(style["color"]) + (int(255 * alpha),),
+                anchor="mm", stroke_width=int(style.get("stroke", 0) * self.ss),
+                stroke_fill=hex_rgb(style.get("strokeColor", "#000000")))
+        return glyph
+
+    def place_in_quadrant(self, img, glyph, quadrant, dy=0.0):
+        x0, y0, x1, y1 = self.quad_rects()[quadrant]
+        gx = int((x0 + x1) / 2 - glyph.size[0] / 2)
+        gy = int((y0 + y1) / 2 + dy - glyph.size[1] / 2)
+        img.paste(glyph, (gx, gy), glyph)
+
     def draw_title(self, img, b):
         cfg, tl = self.cfg["title"], self.tl
         start = tl["titleBeat"]
@@ -268,21 +296,51 @@ class IntroRenderer:
         scale = ease_out_back(t, 2.5) if anim == "slam" else 1.0
         alpha = ease_out_cubic(t) if anim == "fade" else 1.0
         dy = -(1 - ease_out_back(t, 1.6)) * self.H * 0.5 if anim == "drop" else 0.0
-        color = hex_rgb(cfg["color"])
-        for word, (x0, y0, x1, y1) in zip(("MULTI", "TASK"), self.quad_rects()[:2]):
-            font = self.title_font
-            glyph = Image.new("RGBA", (int(font.getlength(word) + font.size), int(font.size * 1.7)), (0, 0, 0, 0))
-            gd = ImageDraw.Draw(glyph)
-            if cfg.get("shadow"):
-                gd.text((glyph.size[0] / 2 + 6 * self.ss, glyph.size[1] / 2 + 6 * self.ss), word, font=font,
-                        fill=hex_rgb(cfg["shadow"]) + (int(150 * alpha),), anchor="mm")
-            gd.text((glyph.size[0] / 2, glyph.size[1] / 2), word, font=font, fill=color + (int(255 * alpha),), anchor="mm",
-                    stroke_width=int(cfg.get("stroke", 0) * self.ss), stroke_fill=hex_rgb(cfg.get("strokeColor", "#000000")))
+        for word, quadrant in self.title_words():
+            glyph = self.text_glyph(word, self.title_font, cfg, alpha)
             if scale != 1.0:
                 glyph = glyph.resize((max(1, int(glyph.size[0] * scale)), max(1, int(glyph.size[1] * scale))), Image.LANCZOS)
-            gx = int((x0 + x1) / 2 - glyph.size[0] / 2)
-            gy = int((y0 + y1) / 2 + dy - glyph.size[1] / 2)
-            img.paste(glyph, (gx, gy), glyph)
+            self.place_in_quadrant(img, glyph, quadrant, dy)
+
+    def export_menu(self, out_dir):
+        """Main-menu parts that match the last video frame: title/label PNGs plus layout.json for Unity."""
+        os.makedirs(out_dir, exist_ok=True)
+
+        def save_layer(name, draw):
+            layer = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
+            draw(layer)
+            box = layer.getbbox()
+            crop = layer.crop(box)
+            down = self.W / self.w  # supersampled -> output pixels (1920x1080 with --scale 1.5)
+            size = (max(1, round(crop.size[0] / down)), max(1, round(crop.size[1] / down)))
+            crop.resize(size, Image.LANCZOS).save(os.path.join(out_dir, name + ".png"))
+            x0, y0, x1, y1 = box
+            # Unity anchors: x left to right, y bottom to top.
+            return {"file": name, "anchorMin": [x0 / self.W, 1 - y1 / self.H], "anchorMax": [x1 / self.W, 1 - y0 / self.H]}
+
+        title_cfg = self.cfg["title"]
+        title = save_layer("title", lambda layer: [self.place_in_quadrant(layer, self.text_glyph(w, self.title_font, title_cfg), q)
+                                                   for w, q in self.title_words()])
+        labels = []
+        label_cfg = self.cfg.get("menuLabel", {})
+        for item in label_cfg.get("items", []):
+            name = "label-" + item["id"]
+            entry = save_layer(name, lambda layer, item=item: self.place_in_quadrant(
+                layer, self.text_glyph(item["text"], self.label_font, label_cfg), item["quadrant"]))
+            entry.update({"id": item["id"], "quadrant": item["quadrant"]})
+            labels.append(entry)
+        layout = {
+            "source": self.cfg.get("name", ""),
+            "colors": self.cfg["quadrants"]["colors"],
+            "lineColor": self.cfg["lines"]["color"],
+            "lineWidthOfHeight": self.cfg["lines"]["width"] / self.cfg["size"][1],
+            "title": title,
+            "labels": labels,
+            "musicTailSeconds": round(self.duration, 3),
+        }
+        with open(os.path.join(out_dir, "layout.json"), "w", encoding="utf-8") as fh:
+            json.dump(layout, fh, ensure_ascii=False, indent=2)
+        print(f"menu parts -> {out_dir}")
 
     def draw_prompt(self, img, b, seconds):
         cfg, tl = self.cfg["prompt"], self.tl
@@ -339,7 +397,11 @@ def render_video(renderer, out_path):
     is_webm = out_path.lower().endswith(".webm")
     fade = float(music.get("fadeOutSeconds", 1.0))
     video_codec = ["-c:v", "libvpx", "-b:v", "4M", "-deadline", "good"] if is_webm else \
-        ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart"]
+        ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart",
+         # Convert and tag as BT.709 so players (Unity's VideoPlayer, browsers) decode the same colours the
+         # main menu draws; ffmpeg's untagged default (BT.601) shifts the quadrant colours by ~10 levels.
+         "-vf", "scale=out_color_matrix=bt709:out_range=tv",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
     audio_codec = ["-c:a", "libvorbis"] if is_webm else ["-c:a", "aac", "-b:a", "160k"]
     cmd = [ffmpeg, "-v", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{renderer.w}x{renderer.h}", "-r", str(fps), "-i", "-"]
@@ -364,13 +426,21 @@ def render_video(renderer, out_path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("variant")
-    parser.add_argument("--out", required=True, help=".mp4 / .webm video, or .png with --frame")
+    parser.add_argument("--out", help=".mp4 / .webm video, or .png with --frame")
     parser.add_argument("--frame", type=float, help="render one still at this time in seconds")
     parser.add_argument("--sheet", action="store_true", help="write a contact sheet of key moments (png)")
     parser.add_argument("--no-audio", action="store_true", help="video only (the game plays the music itself)")
+    parser.add_argument("--scale", type=float, help="output scale over the 1280x720 design (1.5 = 1920x1080)")
+    parser.add_argument("--export-menu", metavar="DIR", help="write the main-menu title/label PNGs and layout.json")
     args = parser.parse_args()
     with open(args.variant, encoding="utf-8") as fh:
-        renderer = IntroRenderer(json.load(fh))
+        cfg = json.load(fh)
+    if args.scale:
+        cfg["outputScale"] = args.scale
+    renderer = IntroRenderer(cfg)
+    if args.export_menu:
+        renderer.export_menu(args.export_menu)
+        return
     if args.no_audio:
         renderer.cfg["music"]["includeAudio"] = False
     if args.frame is not None:

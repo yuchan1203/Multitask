@@ -47,6 +47,7 @@ Assets/
 - 미니게임 오브젝트 배치·크기·그림: `Assets/03.Prefabs/Minigames/*View.prefab`, 가족별 연결 `Data/MinigameViews.asset`
 - 씬 전환: `Runtime/UI/GameController.cs`의 `ShowScreen`·`ScenePathFor`
 - 부팅 인트로 영상: `Assets/StreamingAssets/Intro/multitask-intro.mp4`(재생 `Runtime/UI/IntroVideoPlayer.cs`). 새로 만들 때는 `Tools/IntroVideo`(README 참고)로 렌더링해 같은 이름으로 덮어쓴다. TitleUI 프리팹의 `IntroVideo`·`IntroSkipHint`가 화면 요소다.
+- 4분할 메인 메뉴: 그림은 `Assets/Resources/UI/MainMenu`(인트로 생성기 `--export-menu`로 만든 제목·글자 PNG와 `layout.json`), 배치 코드 `Runtime/UI/UiFactory.MainMenu.cs`, 글자 표시·강조 `Runtime/UI/QuadrantMenu.cs`·`QuadrantMenuItem.cs`(인스펙터 `Label Reveal`: `OnEnter`/`OnHover`). 그림을 다시 내보낸 뒤 `Multitask > UI > Rebuild Main Menu In Title Prefab`. 첫 메인 메뉴의 상징 음악 이어 재생은 `GameAudioService`의 `Intro Tail` 항목.
 - 검증 전용 코드: `Runtime/Validation` (별도 어셈블리 `Multitask.Validation`). 에디터와 `MULTITASK_VALIDATION` 정의가 있는 빌드에만 들어간다. 스모크 빌드(`SmokeTestBuild`)는 항상, 릴리스 웹 빌드(`ReleaseWebBuild`)는 `--with-validation`을 줄 때만 넣는다. 제품 빌드에는 없다.
 - UI 기본 배치 코드: `Runtime/UI/UiFactory.cs` (프리팹을 처음 만들 때·프리팹이 없을 때 사용. 메뉴 버튼 색은 `MenuButtonFill`·`MenuButtonAccent` 두 상수)
 - UI 요소 참조 목록: `Runtime/UI/UiView.cs`, 프리팹 루트 컴포넌트 `Runtime/UI/UiLayout.cs`
