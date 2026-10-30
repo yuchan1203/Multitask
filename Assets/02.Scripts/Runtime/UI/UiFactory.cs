@@ -132,6 +132,7 @@ namespace Multitask.UI
                 new Vector2(0.2f, 0.35f), new Vector2(0.8f, 0.44f), MenuInk);
             view.IntroContinueButton = CreateButton("IntroContinue", view.IntroScreen.transform, "W/A/S/D | 방향키 | NUMPAD 0 | SPACE로 시작", 26,
                 new Vector2(0.34f, 0.18f), new Vector2(0.66f, 0.28f), Magenta);
+            BuildIntroVideo(view);
 
             view.MainMenuScreen = CreateScreen("MainMenuScreen", canvas, menuBackdrop: true);
             CreateText("MenuTitle", view.MainMenuScreen.transform, "MULTI TASK", 76, FontStyle.Bold, TextAnchor.MiddleCenter,
@@ -175,6 +176,33 @@ namespace Multitask.UI
                 randomizedSession ? "조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.19f, 0.08f), new Vector2(0.81f, 0.15f), MenuTitle);
 
+        }
+
+        /// <summary>
+        /// Full-screen video layer and skip hint on top of the intro logo screen. The logo stays underneath as the
+        /// fallback when the video cannot play. Safe to call on an existing view (used to update the prefab).
+        /// </summary>
+        internal static void BuildIntroVideo(UiView view)
+        {
+            Transform screen = view.IntroScreen.transform;
+            if (view.IntroVideoImage == null)
+            {
+                RectTransform rect = CreateRect("IntroVideo", screen, Vector2.zero, Vector2.one);
+                RawImage image = rect.gameObject.AddComponent<RawImage>();
+                image.color = Color.black;
+                image.raycastTarget = true;
+                view.IntroVideoImage = image;
+            }
+
+            view.IntroVideoImage.transform.SetAsLastSibling();
+            if (view.IntroSkipHint == null)
+            {
+                // In-game style overlay text (outside the menu button colour rule): white on the video.
+                view.IntroSkipHint = CreateText("IntroSkipHint", screen, "ESC 건너뛰기", 22, FontStyle.Bold, TextAnchor.MiddleRight,
+                    new Vector2(0.78f, 0.93f), new Vector2(0.98f, 0.99f), Color.white);
+            }
+
+            view.IntroSkipHint.transform.SetAsLastSibling();
         }
 
         /// <summary>GuideScene: the catalog and the practice picker.</summary>

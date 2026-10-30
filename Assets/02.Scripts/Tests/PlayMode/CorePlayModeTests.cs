@@ -102,7 +102,7 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.GameSprites.AssignedStateSpriteCount, Is.EqualTo(30));
             Assert.That(controller.GameSprites.CatchItems, Has.Length.EqualTo(7));
             // Checked at the end so a missing audio import (LFS) does not hide the UI checks below.
-            bool mainMusicAtBoot = audio.CurrentMusic == audio.MainMusic && audio.MainMusic != null;
+            bool introMusicAtBoot = audio.CurrentMusic == audio.HiddenMusic && audio.HiddenMusic != null;
             AssertBundledFont(controller.View.Root);
 
             TMP_Text[] introLogos = controller.View.IntroScreen.GetComponentsInChildren<TMP_Text>(true)
@@ -170,7 +170,31 @@ namespace Multitask.Tests.PlayMode
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);
 
             yield return PlayModeBoot.Unload(controller);
-            Assert.That(mainMusicAtBoot, Is.True, "Boot should start the main menu music (needs the LFS audio files).");
+            Assert.That(introMusicAtBoot, Is.True, "Boot should start the intro (symbol) music (needs the LFS audio files).");
+        }
+
+        [UnityTest]
+        public IEnumerator Boot_OpensTheIntroAndEscLeavesItForTheMainMenu()
+        {
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
+            controller.AccountStore.IsolateInMemory();
+
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Intro));
+            Assert.That(controller.View.IntroScreen.activeSelf, Is.True);
+            Assert.That(controller.View.IntroVideoImage, Is.Not.Null);
+            Assert.That(controller.View.IntroSkipHint, Is.Not.Null);
+            // Batch runs skip the video: it finishes at once and leaves the logo screen as the fallback.
+            Assert.That(controller.Intro.IsFinished, Is.True);
+            Assert.That(controller.View.IntroVideoImage.gameObject.activeSelf, Is.False);
+
+            controller.CompleteIntro();
+            yield return PlayModeBoot.Wait(controller);
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.MainMenu));
+            Assert.That(controller.View.MainMenuScreen.activeSelf, Is.True);
+            Assert.That(controller.View.IntroScreen.activeSelf, Is.False);
+
+            yield return PlayModeBoot.Unload(controller);
         }
 
         [UnityTest]
@@ -181,7 +205,8 @@ namespace Multitask.Tests.PlayMode
             controller.AccountStore.IsolateInMemory();
             GameAudioService audio = controller.GetComponent<GameAudioService>();
 
-            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.MainMusic));
+            Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.Intro));
+            Assert.That(audio.CurrentMusic, Is.EqualTo(audio.HiddenMusic), "The intro plays the symbol music.");
             Assert.That(audio.MusicForDifficulty(controller.Bootstrap.Difficulties.First(value => value.SourceId == 6)), Is.EqualTo(audio.HiddenMusic));
 
             controller.CompleteIntro();

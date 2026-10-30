@@ -234,7 +234,8 @@ namespace Multitask.Audio
             {
                 case AppFlowState.Boot:
                 case AppFlowState.Intro:
-                    PlayMusic(hiddenMusic);
+                    // Started by PlayIntroMusic when the intro video's first frame shows, so picture and beat line up.
+                    StopMusic();
                     break;
                 case AppFlowState.MainMenu:
                 case AppFlowState.DifficultySelect:
@@ -256,6 +257,16 @@ namespace Multitask.Audio
                     StopMusic();
                     break;
             }
+        }
+
+        /// <summary>Starts the intro (symbol) music from the top, in step with the intro video.</summary>
+        public void PlayIntroMusic()
+        {
+            EnsureSources();
+            CancelMusicFade();
+            musicSource.Stop();
+            musicSource.clip = null;
+            PlayMusic(hiddenMusic);
         }
 
         private void PlayMusic(AudioClip clip)

@@ -43,6 +43,18 @@ namespace Multitask.UI
             return view;
         }
 
+        /// <summary>Adds the intro video layer and skip hint to a Title half that predates them. Returns true if it changed.</summary>
+        public static bool EnsureIntroVideo(UiView target)
+        {
+            if (target?.IntroScreen == null || (target.IntroVideoImage != null && target.IntroSkipHint != null))
+            {
+                return false;
+            }
+
+            UiFactory.BuildIntroVideo(target);
+            return true;
+        }
+
         /// <summary>Name of the canvas (and prefab) for a scene half, e.g. "TitleUI".</summary>
         public static string CanvasName(UiHalf target) => UiFactory.CanvasName(target);
 

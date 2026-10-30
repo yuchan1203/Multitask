@@ -367,9 +367,12 @@ def main():
     parser.add_argument("--out", required=True, help=".mp4 / .webm video, or .png with --frame")
     parser.add_argument("--frame", type=float, help="render one still at this time in seconds")
     parser.add_argument("--sheet", action="store_true", help="write a contact sheet of key moments (png)")
+    parser.add_argument("--no-audio", action="store_true", help="video only (the game plays the music itself)")
     args = parser.parse_args()
     with open(args.variant, encoding="utf-8") as fh:
         renderer = IntroRenderer(json.load(fh))
+    if args.no_audio:
+        renderer.cfg["music"]["includeAudio"] = False
     if args.frame is not None:
         renderer.frame(args.frame).save(args.out)
     elif args.sheet:

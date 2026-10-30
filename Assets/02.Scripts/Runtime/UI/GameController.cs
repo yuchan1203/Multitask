@@ -70,6 +70,7 @@ namespace Multitask.UI
         private CatalogPresenter catalogPresenter;
         private SessionFlowController sessionFlow;
         private PracticeController practice;
+        private IntroVideoPlayer introPlayer;
         private PlayerAccountStore accountStore;
         private CloudSyncService cloudSync;
         private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
@@ -114,6 +115,12 @@ namespace Multitask.UI
             currentSeed = ResolveSeedForBoot();
             ResolveActiveDefinitions();
             View = new UiView();
+            introPlayer = GetComponent<IntroVideoPlayer>();
+            if (introPlayer == null)
+            {
+                introPlayer = gameObject.AddComponent<IntroVideoPlayer>();
+            }
+
             UiFactory.EnsureEventSystem(transform);
             RegisterSlotDamageFlashBridge();
             moduleFactory = new MinigameModuleFactory(
@@ -162,7 +169,48 @@ namespace Multitask.UI
             practice = new PracticeController(bootstrap, View, uiPresenter, moduleRegistry, () => availableDefinitions,
                 then => ShowScreen(UiScreen.Practice, then), ShowMenuAt);
             bootstrap.AppFlow.StateChanged += sessionFlow.HandleStateChanged;
-            ShowScreen(UiScreen.MainMenu);
+            // Enter Intro before TitleScene loads: on the web the load can finish before Start() runs.
+            if (bootstrap.AppFlow.CurrentState == AppFlowState.Boot)
+            {
+                bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Intro);
+            }
+
+            ShowScreen(UiScreen.Intro, BeginIntro);
+        }
+
+        public IntroVideoPlayer Intro => introPlayer;
+
+        /// <summary>Boot intro: video plus symbol music; Esc skips, any input after the video ends continues.</summary>
+        private void BeginIntro()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
+            {
+                return;
+            }
+
+            if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(true);
+            introPlayer.Play(View.IntroVideoImage, audioService.PlayIntroMusic, () =>
+            {
+                if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(false);
+            });
+        }
+
+        private bool HandleIntroKeys()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
+            {
+                return false;
+            }
+
+            bool escape = bootstrap.Input.WasKeyPressedThisFrame(Key.Escape);
+            bool other = bootstrap.Input.TryGetPressedKeyThisFrame(out _) ||
+                         (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+            if (!IsSceneLoading && IntroVideoPlayer.ShouldLeave(introPlayer.IsFinished, escape, other))
+            {
+                CompleteIntro();
+            }
+
+            return true;
         }
 
         /// <summary>Editor tooling: a factory that builds the code-default minigame views from this controller's sprites.</summary>
@@ -330,7 +378,7 @@ namespace Multitask.UI
         {
             if (bootstrap.AppFlow.CurrentState == AppFlowState.Boot)
             {
-                bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
+                bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Intro);
             }
         }
 
@@ -341,7 +389,7 @@ namespace Multitask.UI
                 return;
             }
 
-            if (!HandlePracticeKeys())
+            if (!HandleIntroKeys() && !HandlePracticeKeys())
             {
                 sessionFlow.HandleKeyboardShortcuts(CompleteIntro, BackFromDifficulty, CloseCatalog, CloseSettings);
             }
@@ -418,6 +466,7 @@ namespace Multitask.UI
                 return;
             }
 
+            introPlayer.Stop();
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.MainMenu);
             ShowScreen(UiScreen.MainMenu);
         }

@@ -42,6 +42,34 @@ namespace Multitask.EditorTools
             foreach (UiHalf half in Halves) BuildUiPrefab(half);
         }
 
+        /// <summary>
+        /// Adds the intro video layer and skip hint to TitleUI.prefab in place, keeping every manual prefab edit.
+        /// Batch: -executeMethod Multitask.EditorTools.UiPrefabBuilder.AddIntroVideoToTitlePrefab
+        /// </summary>
+        [MenuItem("Multitask/UI/Add Intro Video To Title Prefab")]
+        public static void AddIntroVideoToTitlePrefab()
+        {
+            string path = UiPrefabPath(UiHalf.Title);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                UiLayout layout = root.GetComponent<UiLayout>();
+                if (layout == null || !UiLayout.EnsureIntroVideo(layout.View))
+                {
+                    Debug.Log($"[UiPrefabBuilder] {path} already has the intro video layer");
+                    return;
+                }
+
+                EditorUtility.SetDirty(layout);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log($"[UiPrefabBuilder] added the intro video layer to {path}");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         [MenuItem("Multitask/Minigames/Rebuild View Prefabs From Code")]
         public static void RebuildMinigamesFromMenu()
         {

@@ -22,6 +22,8 @@ namespace Multitask.UI
         public GameObject SettingsScreen;
         public RectTransform SettingsCard;
         public Button IntroContinueButton;
+        public RawImage IntroVideoImage;
+        public TMP_Text IntroSkipHint;
         public Button StartButton;
         public Button CatalogButton;
         public Button SettingsButton;

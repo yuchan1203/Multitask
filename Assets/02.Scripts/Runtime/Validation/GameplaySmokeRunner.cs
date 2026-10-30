@@ -62,6 +62,16 @@ namespace Multitask.Validation
                    Application.absoluteURL.IndexOf("gameplay-smoke=1", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        private static IEnumerator WaitForScene(GameController controller)
+        {
+            float started = Time.realtimeSinceStartup;
+            yield return null;
+            while (controller.IsSceneLoading && Time.realtimeSinceStartup - started < 30f)
+            {
+                yield return null;
+            }
+        }
+
         private IEnumerator Start()
         {
             var errors = new List<string>();
@@ -83,21 +93,28 @@ namespace Multitask.Validation
                 yield break;
             }
 
+            // Boot opens the intro in TitleScene; leave it like a player pressing Esc, then wait for each scene swap.
+            yield return WaitForScene(controller);
+            controller.CompleteIntro();
+            yield return WaitForScene(controller);
             yield return new WaitForEndOfFrame();
             ValidateTexts(controller, errors);
             CaptureNow(outputDirectory, "01-main-menu.png");
 
             controller.OpenCatalog();
+            yield return WaitForScene(controller);
             for (int page = 0; page < 11; page++)
             {
                 ValidateTexts(controller, errors);
                 controller.NextCatalogPage();
             }
             controller.CloseCatalog();
+            yield return WaitForScene(controller);
             controller.OpenDifficultySelect();
             yield return new WaitForEndOfFrame();
             CaptureNow(outputDirectory, "02-difficulty.png");
             controller.SelectDifficulty(0);
+            yield return WaitForScene(controller);
             yield return new WaitForEndOfFrame();
             ValidateTexts(controller, errors);
             CaptureNow(outputDirectory, "03-session-introduction.png");

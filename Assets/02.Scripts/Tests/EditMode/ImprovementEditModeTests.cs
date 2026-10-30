@@ -160,6 +160,30 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void Intro_EscSkipsAnytimeOtherInputOnlyAfterTheVideo()
+        {
+            Assert.That(IntroVideoPlayer.ShouldLeave(finished: false, escapePressed: true, otherInputPressed: false), Is.True);
+            Assert.That(IntroVideoPlayer.ShouldLeave(finished: false, escapePressed: false, otherInputPressed: true), Is.False);
+            Assert.That(IntroVideoPlayer.ShouldLeave(finished: true, escapePressed: false, otherInputPressed: true), Is.True);
+            Assert.That(IntroVideoPlayer.ShouldLeave(finished: true, escapePressed: false, otherInputPressed: false), Is.False);
+        }
+
+        [Test]
+        public void IntroVideo_IsARealH264FileInStreamingAssets()
+        {
+            string path = System.IO.Path.Combine(Application.streamingAssetsPath, IntroVideoPlayer.RelativePath);
+            Assert.That(System.IO.File.Exists(path), Is.True, path);
+            byte[] head = new byte[12];
+            using (var stream = System.IO.File.OpenRead(path))
+            {
+                Assert.That(stream.Length, Is.GreaterThan(10_000), "Looks like a Git LFS pointer, not the video.");
+                stream.Read(head, 0, head.Length);
+            }
+
+            Assert.That(System.Text.Encoding.ASCII.GetString(head, 4, 4), Is.EqualTo("ftyp"), "Expected an MP4 container.");
+        }
+
+        [Test]
         public void ResultPresentation_FailureSummaryShowsRunAndRecord()
         {
             Assert.That(ResultPresentation.FailureSummary(23.44f, 3, 40f, newBest: false),

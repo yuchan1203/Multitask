@@ -252,11 +252,6 @@ namespace Multitask.UI
                 Pause();
                 return;
             }
-            if (state == AppFlowState.Intro && bootstrap.Input.AllowedGameplayKeyWasPressedThisFrame())
-            {
-                completeIntro();
-                return;
-            }
             if (state == AppFlowState.DifficultySelect && bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
             {
                 backFromDifficulty();
