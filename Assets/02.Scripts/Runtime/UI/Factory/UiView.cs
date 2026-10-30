@@ -55,8 +55,16 @@ namespace Multitask.UI
         public Button ResultMenuButton;
         public Button CatalogBackButton;
         public TMP_Text CatalogDetailText;
-        public Button CatalogPreviousButton;
-        public Button CatalogNextButton;
+        public Button[] CatalogRows;
+        public Image[] CatalogRowBorders;
+        public Image[] CatalogRowFills;
+        public Image[] CatalogRowTags;
+        public TMP_Text[] CatalogRowNames;
+        public Image CatalogHeader;
+        public TMP_Text CatalogHeaderTitle;
+        public TMP_Text CatalogHeaderInfo;
+        public RawImage CatalogVideoImage;
+        public TMP_Text CatalogVideoFallback;
         public TMP_Text CombinationText;
         public TMP_Text SettingsSummary;
         public Button SettingsBackButton;

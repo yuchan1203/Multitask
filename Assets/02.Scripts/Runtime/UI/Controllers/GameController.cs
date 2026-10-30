@@ -9,6 +9,7 @@ using Multitask.Feedback;
 using Multitask.Core;
 using Multitask.Data;
 using Multitask.Gameplay;
+using Multitask.Input;
 using Multitask.Minigames;
 using Multitask.Progress;
 using Multitask.Session;
@@ -75,6 +76,7 @@ namespace Multitask.UI
         private SessionFlowController sessionFlow;
         private PracticeController practice;
         private IntroVideoPlayer introPlayer;
+        private CatalogVideoPlayer catalogVideo;
         private PlayerAccountStore accountStore;
         private CloudSyncService cloudSync;
         private MinigameDefinition[] activeDefinitions = Array.Empty<MinigameDefinition>();
@@ -157,7 +159,14 @@ namespace Multitask.UI
 
             cloudSync.Bind(accountStore, ApplyCloudSettings, HandleCloudFeedback);
             hudPresenter = new SessionHudPresenter(View, bootstrap, () => WaitingForStageStart, () => activeDefinitions);
-            catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, randomizedSession, catalog, (screen, after) => ShowScreen(screen, after));
+            catalogVideo = GetComponent<CatalogVideoPlayer>();
+            if (catalogVideo == null)
+            {
+                catalogVideo = gameObject.AddComponent<CatalogVideoPlayer>();
+            }
+
+            catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, randomizedSession, catalog, () => availableDefinitions,
+                catalogVideo, uiPresenter.SetBaseColor, (screen, after) => ShowScreen(screen, after));
             sessionFlow = new SessionFlowController(
                 bootstrap,
                 audioService,
@@ -434,7 +443,7 @@ namespace Multitask.UI
                 return;
             }
 
-            if (!HandleIntroKeys() && !HandlePracticeKeys())
+            if (!HandleIntroKeys() && !HandlePracticeKeys() && !HandleCatalogKeys())
             {
                 sessionFlow.HandleKeyboardShortcuts(CompleteIntro, BackFromDifficulty, CloseCatalog, CloseSettings);
             }
@@ -555,6 +564,44 @@ namespace Multitask.UI
         public void NextCatalogPage()
         {
             if (!practice.IsSetupOpen) catalogPresenter.NextPage();
+        }
+
+        public void SelectCatalogPage(int index)
+        {
+            if (!practice.IsSetupOpen) catalogPresenter.SelectPage(index);
+        }
+
+        public int CatalogPageIndex => catalogPresenter.CurrentIndex;
+        public CatalogVideoPlayer CatalogVideo => catalogVideo;
+
+        /// <summary>Catalog list keys (§6.3): W/↑ previous, S/↓ next, Enter opens the practice picker.</summary>
+        private bool HandleCatalogKeys()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Catalog || practice.IsSetupOpen || !randomizedSession)
+            {
+                return false;
+            }
+
+            InputRouter input = bootstrap.Input;
+            if (input.WasKeyPressedThisFrame(Key.UpArrow) || input.WasKeyPressedThisFrame(Key.W))
+            {
+                PreviousCatalogPage();
+                return true;
+            }
+
+            if (input.WasKeyPressedThisFrame(Key.DownArrow) || input.WasKeyPressedThisFrame(Key.S))
+            {
+                NextCatalogPage();
+                return true;
+            }
+
+            if (input.WasKeyPressedThisFrame(Key.Enter) || input.WasKeyPressedThisFrame(Key.NumpadEnter))
+            {
+                OpenPracticeSetup();
+                return true;
+            }
+
+            return false;
         }
 
         public PracticeController Practice => practice;

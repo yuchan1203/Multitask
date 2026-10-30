@@ -47,8 +47,15 @@ namespace Multitask.UI
             Bind(half.NewCombinationButton, host.NewCombination);
             Bind(half.ResultMenuButton, host.ReturnToMainMenu);
             Bind(half.CatalogBackButton, host.CloseCatalog);
-            Bind(half.CatalogPreviousButton, host.PreviousCatalogPage);
-            Bind(half.CatalogNextButton, host.NextCatalogPage);
+            if (half.CatalogRows != null)
+            {
+                for (int index = 0; index < half.CatalogRows.Length; index++)
+                {
+                    int capturedIndex = index;
+                    Bind(half.CatalogRows[index], () => host.SelectCatalogPage(capturedIndex));
+                }
+            }
+
             Bind(half.SettingsBackButton, host.CloseSettings);
             Bind(half.VolumeDownButton, host.DecreaseVolume);
             Bind(half.VolumeUpButton, host.IncreaseVolume);
@@ -301,6 +308,18 @@ namespace Multitask.UI
             return new Color(original.r * scale, original.g * scale, original.b * scale, original.a);
         }
 
+        /// <summary>
+        /// Changes a graphic's own colour (selection, theme) so the high-contrast pass keeps it instead of restoring
+        /// the colour it first captured.
+        /// </summary>
+        public void SetBaseColor(Graphic graphic, Color color)
+        {
+            if (graphic == null) return;
+            baseGraphicColors[graphic] = color;
+            bool highContrast = settingsService != null && settingsService.HighContrast && !ShouldSkipVisualSettings(graphic);
+            graphic.color = highContrast ? HighContrastColor(color, graphic is TMP_Text) : color;
+        }
+
         public int TrackedGraphicCount => baseGraphicColors.Count;
 
         private void PruneDestroyedGraphics()
@@ -327,7 +346,8 @@ namespace Multitask.UI
             Transform current = graphic.transform;
             while (current != null)
             {
-                if (current.name == "HitFlash" || current.name == "MenuZigzag" || current.name == "IntroVideo")
+                if (current.name == "HitFlash" || current.name == "MenuZigzag" || current.name == "IntroVideo" ||
+                    current.name == UiFactory.CatalogVideoName)
                 {
                     return true;
                 }

@@ -5,6 +5,7 @@
     "Multitask.Runtime",
     "Nobi.UiRoundedCorners",
     "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework",
     "Unity.TextMeshPro"
   ],
   "optionalUnityReferences": [

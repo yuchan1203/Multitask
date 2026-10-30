@@ -193,30 +193,6 @@ namespace Multitask.UI
             view.IntroSkipHint.transform.SetAsLastSibling();
         }
 
-        /// <summary>GuideScene: the catalog and the practice picker.</summary>
-        private static void BuildGuideScreens(UiView view, RectTransform canvas, bool randomizedSession)
-        {
-            view.CatalogScreen = CreateScreen("CatalogScreen", canvas, menuBackdrop: true);
-            CreateText("CatalogTitle", view.CatalogScreen.transform, "게임 도감", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.3f, 0.84f), new Vector2(0.7f, 0.95f), MenuInk);
-            view.CatalogBackButton = CreateButton("CatalogBack", view.CatalogScreen.transform, "메인 메뉴", 22,
-                new Vector2(0.03f, 0.88f), new Vector2(0.17f, 0.95f), MenuButtonFill);
-            const string catalogBody = "01 / 11  피하기\n\n조작  방향키 또는 W S\n목표  날아오는 물체를 피해 HP를 지키세요\n위험  작은 투사체와 큰 투사체의 속도가 다릅니다";
-            view.CatalogDetailText = CreateText("CatalogDetail", view.CatalogScreen.transform, catalogBody,
-                31, FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0.22f, 0.27f), new Vector2(0.78f, 0.75f), MenuInk);
-            view.CatalogPreviousButton = CreateButton("CatalogPrevious", view.CatalogScreen.transform, "이전", 23,
-                new Vector2(0.25f, 0.18f), new Vector2(0.40f, 0.25f), MenuButtonFill);
-            view.CatalogNextButton = CreateButton("CatalogNext", view.CatalogScreen.transform, "다음", 23,
-                new Vector2(0.60f, 0.18f), new Vector2(0.75f, 0.25f), MenuButtonFill);
-            view.CatalogPreviousButton.gameObject.SetActive(randomizedSession);
-            view.CatalogNextButton.gameObject.SetActive(randomizedSession);
-            view.CatalogPracticeButton = CreateButton("CatalogPractice", view.CatalogScreen.transform, "연습하기", 23,
-                new Vector2(0.42f, 0.18f), new Vector2(0.58f, 0.25f), MenuButtonFill);
-            view.CatalogPracticeButton.gameObject.SetActive(randomizedSession);
-            BuildPracticeSetupPanel(view);
-
-        }
-
         private static void BuildGameScreens(UiView view, RectTransform canvas)
         {
             view.SessionScreen = CreateScreen("SessionScreen", canvas);
@@ -301,26 +277,6 @@ namespace Multitask.UI
                 new Vector2(0.51f, 0.27f), new Vector2(0.69f, 0.38f), MenuButtonFill);
 
             BuildPracticeScreen(view, canvas);
-        }
-
-        private static void BuildPracticeSetupPanel(UiView view)
-        {
-            view.PracticeSetupPanel = CreatePanel("PracticeSetupPanel", view.CatalogScreen.transform, Vector2.zero, Vector2.one, Hex(0x0A1A2A99));
-            RectTransform card = CreateCard("PracticeSetupCard", view.PracticeSetupPanel.transform, new Vector2(0.3f, 0.3f), new Vector2(0.7f, 0.72f));
-            view.PracticeSetupTitle = CreateText("PracticeSetupTitle", card, "연습 | 조작 선택", 34, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.74f), new Vector2(0.94f, 0.93f), MenuInk);
-            CreateText("PracticeSetupHint", card, "HP 100 · 피격당 1 · ESC로 언제든 종료", 20, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.6f), new Vector2(0.94f, 0.73f), MenuInk);
-            view.PracticeOptionButtons = new Button[PracticeOptions.Count];
-            for (int index = 0; index < view.PracticeOptionButtons.Length; index++)
-            {
-                float left = 0.06f + index * 0.3f;
-                view.PracticeOptionButtons[index] = CreateButton($"PracticeOption{index + 1}", card, "-", 22,
-                    new Vector2(left, 0.3f), new Vector2(left + 0.28f, 0.52f), MenuButtonFill);
-            }
-            view.PracticeSetupBackButton = CreateButton("PracticeSetupBack", card, "취소", 20,
-                new Vector2(0.36f, 0.07f), new Vector2(0.64f, 0.22f), MenuButtonFill);
-            view.PracticeSetupPanel.SetActive(false);
         }
 
         private static void BuildPracticeScreen(UiView view, Transform canvas)

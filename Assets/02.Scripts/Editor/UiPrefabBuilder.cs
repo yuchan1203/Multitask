@@ -100,6 +100,21 @@ namespace Multitask.EditorTools
             }
         }
 
+        /// <summary>
+        /// Rebuilds GuideUI.prefab (catalog and practice picker) from code and GuideScene with it, leaving the other
+        /// UI prefabs alone. The catalog has no manual prefab edits; its layout lives in UiFactory.Catalog.
+        /// Batch: -executeMethod Multitask.EditorTools.UiPrefabBuilder.RebuildGuideUi
+        /// </summary>
+        [MenuItem("Multitask/UI/Rebuild Guide UI (Catalog)")]
+        public static void RebuildGuideUi()
+        {
+            BuildUiPrefab(UiHalf.Guide);
+            BuildContentScene(UiHalf.Guide);
+            EditorSceneManager.OpenScene(GameController.BootScenePath, OpenSceneMode.Single);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[UiPrefabBuilder] rebuilt {UiPrefabPath(UiHalf.Guide)} and {ScenePath(UiHalf.Guide)}");
+        }
+
         [MenuItem("Multitask/Minigames/Rebuild View Prefabs From Code")]
         public static void RebuildMinigamesFromMenu()
         {
