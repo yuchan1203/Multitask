@@ -29,8 +29,9 @@ namespace Multitask.Tests.EditMode
             ActionKeyMap.ResetToDefaults();
         }
 
+        // Named apart from InputTestFixture.TearDown so both run (that one removes the test devices).
         [TearDown]
-        public void TearDown()
+        public void DestroyTrackedObjects()
         {
             foreach (UnityEngine.Object item in cleanup)
             {

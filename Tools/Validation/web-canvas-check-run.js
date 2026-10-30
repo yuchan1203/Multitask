@@ -42,7 +42,7 @@ async page => {
     await page.locator("canvas").first().waitFor({ state: "visible", timeout: 60000 });
   }
 
-  for (let attempt = 0; attempt < 180 && !report; attempt++) {
+  for (let attempt = 0; attempt < 480 && !report; attempt++) { // 120 s: the report now waits for a scene round trip
     await page.waitForTimeout(250);
   }
   if (!report) {

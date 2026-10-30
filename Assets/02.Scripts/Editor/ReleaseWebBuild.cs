@@ -10,6 +10,7 @@ namespace Multitask.Editor
     {
         private const string OutputArgument = "--validation-build-output=";
         private const string VersionArgument = "--build-version=";
+        private const string ValidationArgument = "--with-validation";
 
         public static void BuildWebGlRelease()
         {
@@ -41,7 +42,11 @@ namespace Multitask.Editor
                 scenes = scenes,
                 locationPathName = output,
                 target = BuildTarget.WebGL,
-                options = BuildOptions.None
+                options = BuildOptions.None,
+                // Release builds leave out Multitask.Validation; pass --with-validation for the web canvas check build.
+                extraScriptingDefines = HasArgument(ValidationArgument)
+                    ? new[] { SmokeTestBuild.ValidationDefine }
+                    : Array.Empty<string>()
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
             bool succeeded = report.summary.result == BuildResult.Succeeded;
@@ -58,6 +63,11 @@ namespace Multitask.Editor
             }
 
             return Path.GetFullPath(value.Trim('"'));
+        }
+
+        private static bool HasArgument(string name)
+        {
+            return Environment.GetCommandLineArgs().Any(value => string.Equals(value, name, StringComparison.OrdinalIgnoreCase));
         }
 
         private static string ReadArgument(string prefix)

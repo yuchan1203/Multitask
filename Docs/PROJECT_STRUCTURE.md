@@ -45,6 +45,7 @@ Assets/
 - 화면과 버튼 배치: `Assets/03.Prefabs/UI/TitleUI·GuideUI·SettingUI·GameUI.prefab` (프리팹 편집기에서 직접 수정. 아래 '씬과 프리팹')
 - 미니게임 오브젝트 배치·크기·그림: `Assets/03.Prefabs/Minigames/*View.prefab`, 가족별 연결 `Data/MinigameViews.asset`
 - 씬 전환: `Runtime/UI/GameController.cs`의 `ShowScreen`·`ScenePathFor`
+- 검증 전용 코드: `Runtime/Validation` (별도 어셈블리 `Multitask.Validation`). 에디터와 `MULTITASK_VALIDATION` 정의가 있는 빌드에만 들어간다. 스모크 빌드(`SmokeTestBuild`)는 항상, 릴리스 웹 빌드(`ReleaseWebBuild`)는 `--with-validation`을 줄 때만 넣는다. 제품 빌드에는 없다.
 - UI 기본 배치 코드: `Runtime/UI/UiFactory.cs` (프리팹을 처음 만들 때·프리팹이 없을 때 사용. 메뉴 버튼 색은 `MenuButtonFill`·`MenuButtonAccent` 두 상수)
 - UI 요소 참조 목록: `Runtime/UI/UiView.cs`, 프리팹 루트 컴포넌트 `Runtime/UI/UiLayout.cs`
 - 연습 모드: `Runtime/UI/PracticeController.cs`, 조작 선택 규칙 `Runtime/UI/PracticeOptions.cs`, 도감 페이지별 가족 ID `Data/Catalog.asset`의 `familyId`

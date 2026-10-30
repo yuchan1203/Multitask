@@ -539,7 +539,7 @@ namespace Multitask.UI
             TMP_InputField input = root.AddComponent<TMP_InputField>();
             TMP_Text text = CreateText("Text", root.transform, string.Empty, 16, FontStyle.Bold, TextAnchor.UpperLeft,
                 new Vector2(0.03f, 0.06f), new Vector2(0.97f, 0.94f), Color.white);
-            text.enableWordWrapping = true;
+            text.textWrappingMode = TextWrappingModes.Normal;
             text.overflowMode = TextOverflowModes.Overflow;
             text.alignment = TextAlignmentOptions.TopLeft;
             TMP_Text placeholder = CreateText("Placeholder", root.transform, "MT6- 계정 코드", 18, FontStyle.Normal, TextAnchor.MiddleCenter,
@@ -565,7 +565,7 @@ namespace Multitask.UI
             TMP_InputField input = root.AddComponent<TMP_InputField>();
             TMP_Text text = CreateText("Text", root.transform, string.Empty, 18, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), Color.white);
-            text.enableWordWrapping = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Overflow;
             TMP_Text placeholderText = CreateText("Placeholder", root.transform, placeholder, 18, FontStyle.Normal, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), Muted);

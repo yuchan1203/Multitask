@@ -8,6 +8,7 @@ namespace Multitask.Editor
 {
     public static class SmokeTestBuild
     {
+        public const string ValidationDefine = "MULTITASK_VALIDATION";
         private const string OutputArgument = "--validation-build-output=";
 
         public static void BuildWindows()
@@ -44,7 +45,9 @@ namespace Multitask.Editor
                 scenes = scenes,
                 locationPathName = output,
                 target = target,
-                options = BuildOptions.Development
+                options = BuildOptions.Development,
+                // Multitask.Validation (smoke runner, verifiers) is only compiled into builds with this define.
+                extraScriptingDefines = new[] { ValidationDefine }
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
             bool succeeded = report.summary.result == BuildResult.Succeeded;

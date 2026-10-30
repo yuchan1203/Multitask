@@ -1,0 +1,15 @@
+{
+  "name": "Multitask.Validation",
+  "rootNamespace": "Multitask.Validation",
+  "references": [
+    "Multitask.Runtime",
+    "Nobi.UiRoundedCorners",
+    "Unity.TextMeshPro",
+    "Unity.InputSystem",
+    "Unity.ugui"
+  ],
+  "defineConstraints": [
+    "UNITY_EDITOR || MULTITASK_VALIDATION"
+  ],
+  "autoReferenced": false
+}

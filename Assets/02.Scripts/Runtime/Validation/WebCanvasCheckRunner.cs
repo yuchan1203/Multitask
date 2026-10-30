@@ -29,6 +29,8 @@ namespace Multitask.Validation
             public bool settingsKoreanVisible;
             public int screenWidth;
             public int screenHeight;
+            public string[] sceneSteps;
+            public float slowestSceneSeconds;
             public string[] errors;
         }
 
@@ -80,9 +82,9 @@ namespace Multitask.Validation
                 controller.CompleteIntro();
             }
 
-            yield return new WaitForEndOfFrame();
+            yield return WaitForScene(controller, GameController.TitleScenePath, "boot -> title", errors);
             controller.OpenSettings();
-            yield return new WaitForEndOfFrame();
+            yield return WaitForScene(controller, GameController.SettingScenePath, "title -> settings", errors);
             if (controller.Bootstrap.AppFlow.CurrentState != AppFlowState.Settings)
             {
                 errors.Add($"Settings did not open; AppFlow is {controller.Bootstrap.AppFlow.CurrentState}.");
@@ -132,10 +134,58 @@ namespace Multitask.Validation
                 yield return new WaitForEndOfFrame();
             }
 
+            // Scene split round trip: every content scene must load additively and bind on the web too.
+            controller.CloseSettings();
+            yield return WaitForScene(controller, GameController.TitleScenePath, "settings -> title", errors);
+            controller.OpenCatalog();
+            yield return WaitForScene(controller, GameController.GuideScenePath, "title -> guide", errors);
+            controller.CloseCatalog();
+            yield return WaitForScene(controller, GameController.TitleScenePath, "guide -> title", errors);
+            controller.OpenDifficultySelect();
+            controller.SelectDifficulty(0);
+            yield return WaitForScene(controller, GameController.GameScenePath, "title -> game", errors);
+            if (controller.Bootstrap.AppFlow.CurrentState != AppFlowState.StageIntroduction)
+            {
+                errors.Add($"Session did not start after loading GameScene; AppFlow is {controller.Bootstrap.AppFlow.CurrentState}.");
+            }
+
+            if (controller.Modules.Count != 4)
+            {
+                errors.Add($"GameScene built {controller.Modules.Count} minigames instead of 4.");
+            }
+
+            controller.ReturnToMainMenu();
+            yield return WaitForScene(controller, GameController.TitleScenePath, "game -> title", errors);
+            if (controller.View.MainMenuScreen == null || !controller.View.MainMenuScreen.activeInHierarchy)
+            {
+                errors.Add("Main menu is not visible after returning from GameScene.");
+            }
+
             Finish(CreateReport(controller, errors, korean));
         }
 
-        private static ValidationReport CreateReport(GameController controller, List<string> errors, bool korean = false)
+        private readonly List<string> sceneSteps = new();
+        private float slowestSceneSeconds;
+
+        private IEnumerator WaitForScene(GameController controller, string scenePath, string step, List<string> errors)
+        {
+            float started = Time.realtimeSinceStartup;
+            yield return null;
+            while (controller.IsSceneLoading && Time.realtimeSinceStartup - started < 30f)
+            {
+                yield return null;
+            }
+
+            float seconds = Time.realtimeSinceStartup - started;
+            slowestSceneSeconds = Mathf.Max(slowestSceneSeconds, seconds);
+            sceneSteps.Add($"{step} {seconds:0.00}s");
+            if (controller.IsSceneLoading || controller.LoadedContentScene != scenePath)
+            {
+                errors.Add($"{step}: expected {scenePath}, loaded {controller.LoadedContentScene} (loading={controller.IsSceneLoading}).");
+            }
+        }
+
+        private ValidationReport CreateReport(GameController controller, List<string> errors, bool korean = false)
         {
             UiView view = controller != null ? controller.View : null;
             return new ValidationReport
@@ -152,6 +202,8 @@ namespace Multitask.Validation
                 settingsKoreanVisible = korean,
                 screenWidth = Screen.width,
                 screenHeight = Screen.height,
+                sceneSteps = sceneSteps.ToArray(),
+                slowestSceneSeconds = slowestSceneSeconds,
                 errors = errors.ToArray()
             };
         }

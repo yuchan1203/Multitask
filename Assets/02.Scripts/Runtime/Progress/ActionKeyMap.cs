@@ -86,7 +86,9 @@ namespace Multitask.Progress
             switch (key)
             {
                 case Key.None:
+#pragma warning disable CS0618 // Obsolete dummy key, but the Input System can still report it; keep it rejected.
                 case Key.IMESelected:
+#pragma warning restore CS0618
                 case Key.W:
                 case Key.A:
                 case Key.S:
