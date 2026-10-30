@@ -19,16 +19,11 @@ MonoBehaviour:
     - a67b91a38594e384aba5b44b920fc35c
     - 0d9fe2ab99c01ff4f88e6fb260c6df9d
     - 791563decd0eee14baefeff70cc9a0f4
-    - e9f693669af91aa45ad615fc681ed29f
-    - 81bb4a48ae304c8da91a90e99056bdc4
     - 5ccd4d95eb432f249a24168cfadef847
-    - 0220aab0833d04faeb927d84ca6cc40c
     - 10b6fef1ce7e51447bd7a73bafe3b88c
-    - 4d4f22ff5308e3e4a910a675a533384b
     - c4dffe9650c93f244b429f036b1d2373
     - 16cceb14474414e42b4f7b8aa5e50ed0
     - 80ebc0ca729a6e045884383c0ae8c527
-    - 5013595090b66e74eada12bec64d6920
     values:
     - iconNameOrGuid: AudioSource Icon
       colorIndex: 3
@@ -55,26 +50,10 @@ MonoBehaviour:
       isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
-      colorIndex: 1
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 1
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 1
-      isIconRecursive: 0
-      isColorRecursive: 1
-    - iconNameOrGuid: 
       colorIndex: 4
       isIconRecursive: 0
       isColorRecursive: 0
     - iconNameOrGuid: 
-      colorIndex: 1
-      isIconRecursive: 0
-      isColorRecursive: 0
-    - iconNameOrGuid: 
       colorIndex: 6
       isIconRecursive: 0
       isColorRecursive: 0
@@ -86,9 +65,5 @@ MonoBehaviour:
       colorIndex: 6
       isIconRecursive: 0
       isColorRecursive: 0
-    - iconNameOrGuid: 
-      colorIndex: 1
-      isIconRecursive: 0
-      isColorRecursive: 1
   bookmarks:
   - guid: 9504882a8c96bbc408fa6baa727bf9dd
