@@ -400,8 +400,13 @@ def render_video(renderer, out_path):
         ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart",
          # Convert and tag as BT.709 so players (Unity's VideoPlayer, browsers) decode the same colours the
          # main menu draws; ffmpeg's untagged default (BT.601) shifts the quadrant colours by ~10 levels.
-         "-vf", "scale=out_color_matrix=bt709:out_range=tv",
-         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+         # setparams stamps the frames themselves: the scale filter alone only tags the matrix, so the stream
+         # kept primaries/transfer unspecified and Windows Media Foundation warned "Color primaries 0".
+         "-vf", "scale=out_color_matrix=bt709:out_range=tv,"
+                "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+         # Baseline without B-frames keeps presentation timestamps monotonic (no Unity "Unexpected timestamp" warning).
+         "-profile:v", "baseline", "-level", "4.2", "-bf", "0"]
     audio_codec = ["-c:a", "libvorbis"] if is_webm else ["-c:a", "aac", "-b:a", "160k"]
     cmd = [ffmpeg, "-v", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{renderer.w}x{renderer.h}", "-r", str(fps), "-i", "-"]

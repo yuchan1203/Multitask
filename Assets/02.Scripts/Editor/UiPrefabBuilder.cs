@@ -141,6 +141,15 @@ namespace Multitask.EditorTools
             try
             {
                 UiLayout layout = UiLayout.BuildForPrefab(owner.transform, half);
+                if (half == UiHalf.Title)
+                {
+                    // The scene loads before GameController calls ShowOnly; only the intro may be visible in between.
+                    foreach (Transform child in layout.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (child.name == "MainMenuScreen" || child.name == "DifficultyScreen") child.gameObject.SetActive(false);
+                    }
+                }
+
                 StripNonAssetReferences(layout.gameObject);
                 return Save(layout.gameObject, UiPrefabPath(half));
             }
