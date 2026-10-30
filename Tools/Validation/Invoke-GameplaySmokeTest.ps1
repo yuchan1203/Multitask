@@ -11,6 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Resolve-Python.ps1')
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $artifactRoot = Join-Path $projectRoot "ValidationArtifacts\GameplaySmoke\$timestamp"
@@ -168,7 +169,7 @@ if (-not $SkipWeb) {
     $serverStdout = Join-Path $webArtifacts 'server.stdout.log'
     $serverStderr = Join-Path $webArtifacts 'server.stderr.log'
     $quotedWebPath = '"' + $webPath + '"'
-    $server = Start-Process -FilePath 'python' -ArgumentList @('-m', 'http.server', $port, '--bind', '127.0.0.1', '--directory', $quotedWebPath) -PassThru -WindowStyle Hidden -RedirectStandardOutput $serverStdout -RedirectStandardError $serverStderr
+    $server = Start-Process -FilePath (Resolve-Python) -ArgumentList @('-m', 'http.server', $port, '--bind', '127.0.0.1', '--directory', $quotedWebPath) -PassThru -WindowStyle Hidden -RedirectStandardOutput $serverStdout -RedirectStandardError $serverStderr
     try {
         $ready = $false
         for ($attempt = 0; $attempt -lt 20; $attempt++) {

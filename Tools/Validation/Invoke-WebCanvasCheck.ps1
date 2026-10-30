@@ -6,6 +6,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Resolve-Python.ps1')
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $WebBuild) {
     $WebBuild = Join-Path $projectRoot 'ValidationArtifacts\WebRelease\web'
@@ -27,7 +28,7 @@ $listener.Stop()
 $serverStdout = Join-Path $webArtifacts 'server.stdout.log'
 $serverStderr = Join-Path $webArtifacts 'server.stderr.log'
 $quotedWebPath = '"' + $webPath + '"'
-$server = Start-Process -FilePath 'python' -ArgumentList @('-m', 'http.server', "$port", '--bind', '127.0.0.1', '--directory', $quotedWebPath) -PassThru -WindowStyle Hidden -RedirectStandardOutput $serverStdout -RedirectStandardError $serverStderr
+$server = Start-Process -FilePath (Resolve-Python) -ArgumentList @('-m', 'http.server', "$port", '--bind', '127.0.0.1', '--directory', $quotedWebPath) -PassThru -WindowStyle Hidden -RedirectStandardOutput $serverStdout -RedirectStandardError $serverStderr
 try {
     $ready = $false
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
