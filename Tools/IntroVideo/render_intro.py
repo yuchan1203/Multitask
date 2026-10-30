@@ -86,7 +86,16 @@ class IntroRenderer:
         music = cfg["music"]
         self.beat = 60.0 / music["bpm"]
         self.offset = music["firstBeatSeconds"]
-        tl = cfg["timeline"]
+        tl = dict(cfg["timeline"])
+        # Any "...Seconds" entry (e.g. measured in a video editor) overrides the matching beat entry.
+        for key, value in cfg["timeline"].items():
+            if not key.endswith("Seconds"):
+                continue
+            base = key[:-len("Seconds")]
+            if isinstance(value, list):
+                tl[base + "Beats"] = [self.beat_at(v) for v in value]
+            else:
+                tl[base + "Beat"] = self.beat_at(value)
         self.tl = tl
         self.duration = self.time_of(tl["endBeat"])
         f = cfg["fonts"]
@@ -328,6 +337,7 @@ def render_video(renderer, out_path):
     music = cfg["music"]
     audio = resolve(music["file"])
     is_webm = out_path.lower().endswith(".webm")
+    fade = float(music.get("fadeOutSeconds", 1.0))
     video_codec = ["-c:v", "libvpx", "-b:v", "4M", "-deadline", "good"] if is_webm else \
         ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart"]
     audio_codec = ["-c:a", "libvorbis"] if is_webm else ["-c:a", "aac", "-b:a", "160k"]
@@ -335,7 +345,7 @@ def render_video(renderer, out_path):
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{renderer.w}x{renderer.h}", "-r", str(fps), "-i", "-"]
     if music.get("includeAudio", True) and os.path.exists(audio):
         cmd += ["-ss", str(music.get("audioStartSeconds", 0)), "-t", f"{renderer.duration:.3f}", "-i", audio,
-                "-af", f"afade=t=out:st={max(0.0, renderer.duration - 1.0):.3f}:d=1"]
+                "-af", f"afade=t=out:st={max(0.0, renderer.duration - fade):.3f}:d={fade:.3f}"]
         cmd += video_codec + audio_codec + ["-shortest"]
     else:
         cmd += video_codec

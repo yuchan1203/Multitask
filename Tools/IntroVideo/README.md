@@ -9,7 +9,7 @@
 3. 네 칸이 `quadrantBeats`의 박자마다 채워짐(왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래)
 4. `titleBeat`에 MULTI / TASK, `promptBeat`에 시작 안내, `endBeat`에 끝
 
-박자는 `music.bpm`과 `music.firstBeatSeconds`(첫 박이 나오는 초)로 초로 바뀐다. `hidden.wav` 앞부분을 분석한 값은 105.04 BPM, 첫 박 0.10초다(한 박 0.571초).
+박자는 `music.bpm`과 `music.firstBeatSeconds`(첫 박이 나오는 초)로 초로 바뀐다. 편집 프로그램에서 잰 시각을 그대로 쓰려면 같은 항목 이름의 `...Seconds`(예: `quadrantSeconds`, `titleSeconds`, `endSeconds`)를 넣는다. 초 값이 있으면 박자 값보다 우선한다. `hidden.wav` 앞부분을 분석한 값은 105.04 BPM, 첫 박 0.10초다(한 박 0.571초).
 
 ## 실행
 
@@ -35,4 +35,5 @@ python Tools/IntroVideo/render_intro.py Tools/IntroVideo/variants/original.json 
 | `quadrants` | `colors`, `anim`, `flashWhite` | 네 칸 색, `instant`/`grow`(교차점에서 커짐)/`wipe`(옆으로 닦아냄), 흰 번쩍임 |
 | `title` | `anim`, `stroke`, `shadow` | `instant`/`slam`/`drop`/`fade`, 외곽선·그림자 |
 | `prompt` | `text`, `blinkBeats` | 시작 안내 문구와 깜빡임 주기(박) |
+| `music` | `fadeOutSeconds` | 영상 끝 음악 페이드 길이(기본 1초) |
 | `shake`, `flash` | `beats`, `pixels`, `strength` | 지정 박자에 화면 흔들림·번쩍임 |
