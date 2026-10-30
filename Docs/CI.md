@@ -1,8 +1,11 @@
 # Unity CI
 
 정본 Unity 버전은 `ProjectSettings/ProjectVersion.txt`의 `6000.3.22f1`이다.
-`.github/workflows/unity-tests.yml`은 `main` push(Assets·Packages·ProjectSettings·워크플로 변경 시)와
-수동 실행에서 EditMode와 PlayMode Test Runner를 실행하고 결과 XML과 로그를 artifact로 보관한다.
+`.github/workflows/unity-tests.yml`은 **수동 실행으로만** EditMode와 PlayMode Test Runner를 실행하고
+결과 XML과 로그를 artifact로 보관한다. 비공개 저장소라 Actions 사용 시간이 과금되므로 push로는 실행되지 않는다
+(2026-10-30 사용자 결정). 실행은 GitHub Actions 탭의 `Unity tests` → `Run workflow`, 또는
+`gh workflow run "Unity tests" --ref main`. 평소 검증은 로컬 Unity 배치 테스트로 하고, 로컬로 확인할 수 없는
+경우(리눅스 러너, 깨끗한 checkout, LFS, 헤드리스 실행 속도)에만 돌린다.
 develop 브랜치는 쓰지 않으며 커밋은 main에 바로 올린다(2026-10-27 사용자 결정).
 기존 `lightweight-validation.yml`의 30개 조합 검증은 별도 빠른 게이트로 유지한다.
 
