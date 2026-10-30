@@ -33,6 +33,7 @@ python Tools/IntroVideo/render_intro.py Tools/IntroVideo/variants/game_theme_v3.
 - 영상의 마지막 화면이 곧 메인 메뉴다. `--export-menu`는 같은 화면의 제목(`title.png`), 칸 글자(`label-*.png`, 변형의 `menuLabel.items`), 칸 색·선 굵기·위치(`layout.json`)를 내보낸다. 글자 PNG는 `MainMenuSpriteImporter`가 UI 스프라이트로 가져온다.
 - 내보낸 뒤 Unity에서 `Multitask > UI > Rebuild Main Menu In Title Prefab`을 실행하면 TitleUI 프리팹의 메인 메뉴만 새로 만든다(다른 프리팹 수정은 유지).
 - Unity가 영상을 재생 중(Play 일시정지 포함)이면 mp4를 덮어쓸 수 없다. Play를 끝낸 뒤 렌더링한다.
+- mp4는 모든 프레임을 키프레임(`-g 1`)으로 만든다. 게임이 끊김 뒤 영상을 음악 위치로 옮길 때 그 이동이 바로 끝나야 하기 때문이다(약 2.6MB).
 
 ## 주요 값
 

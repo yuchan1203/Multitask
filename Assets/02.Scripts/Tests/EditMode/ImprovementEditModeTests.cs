@@ -221,6 +221,74 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void IntroSync_SeeksOnlyPastTheDriftAndNeverOverAPendingSeek()
+        {
+            Assert.That(IntroVideoPlayer.ShouldSeek(3.00, 3.10, 8.6, false, 10f, 0f), Is.False, "Within the drift band.");
+            Assert.That(IntroVideoPlayer.ShouldSeek(0.03, 2.70, 8.6, false, 10f, 0f), Is.True);
+            Assert.That(IntroVideoPlayer.ShouldSeek(0.03, 2.70, 8.6, true, 10f, 0f), Is.False, "A seek is still on its way.");
+            Assert.That(IntroVideoPlayer.ShouldSeek(0.03, 2.70, 8.6, false, 10f, 10.2f), Is.False, "Cooling down after a seek.");
+            Assert.That(IntroVideoPlayer.ShouldSeek(0.03, -1.0, 8.6, false, 10f, 0f), Is.False, "No music playing.");
+            Assert.That(IntroVideoPlayer.ShouldSeek(0.03, 8.55, 8.6, false, 10f, 0f), Is.False, "Too close to the end.");
+        }
+
+        [Test]
+        public void IntroSync_RecoversFromAHitchWithAFewSeeksEvenAtAThousandFramesPerSecond()
+        {
+            // The 2026-10-30 editor trace: after a hitch the picture sat on frame 1 while the music was at 2.7 s, and the
+            // old code re-seeked every frame (about 1000 fps), so no seek ever landed. A seek here takes 80 ms to land.
+            const float frame = 0.001f;
+            const float seekLatency = 0.08f;
+            double music = 2.7, video = 0.033, landingTarget = 0;
+            float now = 0f, nextSeekAt = 0f, landsAt = -1f;
+            int seeks = 0;
+            for (; now < 3f; now += frame, music += frame)
+            {
+                if (landsAt >= 0f)
+                {
+                    if (now < landsAt) continue;
+                    video = landingTarget;
+                    landsAt = -1f;
+                    nextSeekAt = now + IntroVideoPlayer.SeekCooldownSeconds;
+                }
+                else
+                {
+                    video += frame;
+                }
+
+                if (IntroVideoPlayer.ShouldSeek(video, music, 8.6, landsAt >= 0f, now, nextSeekAt))
+                {
+                    seeks++;
+                    landingTarget = music;
+                    landsAt = now + seekLatency;
+                }
+            }
+
+            Assert.That(System.Math.Abs(video - music), Is.LessThanOrEqualTo(IntroVideoPlayer.MaxDriftSeconds));
+            Assert.That(seeks, Is.LessThanOrEqualTo(2), "One seek should land it; a second at most.");
+        }
+
+        [Test]
+        public void IntroStart_AnyKeyButEscAndBareModifiers()
+        {
+            Assert.That(GameController.IsIntroStartKey(UnityEngine.InputSystem.Key.Space), Is.True);
+            Assert.That(GameController.IsIntroStartKey(UnityEngine.InputSystem.Key.W), Is.True);
+            Assert.That(GameController.IsIntroStartKey(UnityEngine.InputSystem.Key.Escape), Is.False, "Esc skips the intro.");
+            Assert.That(GameController.IsIntroStartKey(UnityEngine.InputSystem.Key.LeftAlt), Is.False, "Alt+Tab back into the window.");
+            Assert.That(GameController.IsIntroStartKey(UnityEngine.InputSystem.Key.None), Is.False);
+        }
+
+        [Test]
+        public void LoadingCover_ReadsLoadingThenPressAnyKey()
+        {
+            var parent = new GameObject("CoverParent");
+            cleanup.Add(parent);
+            LoadingCover cover = LoadingCover.Create(parent.transform);
+            Assert.That(cover.Message, Is.EqualTo("LOADING..."));
+            cover.Show(LoadingCover.PressAnyKeyText, blink: true);
+            Assert.That(cover.Message, Is.EqualTo("PRESS ANY KEY TO START"));
+        }
+
+        [Test]
         public void ResultPresentation_FailureSummaryShowsRunAndRecord()
         {
             Assert.That(ResultPresentation.FailureSummary(23.44f, 3, 40f, newBest: false),

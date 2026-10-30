@@ -346,10 +346,37 @@ namespace Multitask.Audio
             }
         }
 
-        /// <summary>Loads the symbol music ahead of the intro so its first play does not stall the video.</summary>
+        /// <summary>
+        /// Loads the symbol music ahead of the intro so it starts at once with the video's first frame (it is imported
+        /// compressed in memory with preload on; a streamed clip started late by a varying amount).
+        /// </summary>
         public void PreloadIntroMusic()
         {
             if (hiddenMusic != null && hiddenMusic.loadState == AudioDataLoadState.Unloaded) hiddenMusic.LoadAudioData();
+        }
+
+        /// <summary>The symbol music is in memory (or missing / failed, so the intro goes on without it).</summary>
+        public bool IsIntroMusicReady => hiddenMusic == null ||
+                                         hiddenMusic.loadState is AudioDataLoadState.Loaded or AudioDataLoadState.Failed;
+
+        /// <summary>Holds the intro music while the window is out of focus; the intro video pauses with it.</summary>
+        public void SetIntroMusicPaused(bool paused)
+        {
+            if (musicSource == null || hiddenMusic == null || musicSource.clip != hiddenMusic)
+            {
+                return;
+            }
+
+            if (paused && musicSource.isPlaying)
+            {
+                musicSource.Pause();
+                musicPaused = true;
+            }
+            else if (!paused && musicPaused)
+            {
+                musicSource.UnPause();
+                musicPaused = false;
+            }
         }
 
         /// <summary>Position of the intro music in seconds, or -1 while it is not the playing clip (the intro video's clock).</summary>

@@ -406,7 +406,10 @@ def render_video(renderer, out_path):
                 "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
          # Baseline without B-frames keeps presentation timestamps monotonic (no Unity "Unexpected timestamp" warning).
-         "-profile:v", "baseline", "-level", "4.2", "-bf", "0"]
+         "-profile:v", "baseline", "-level", "4.2", "-bf", "0",
+         # Every frame a keyframe: the game re-seeks the video onto the music after a hitch, and with the default
+         # 250-frame GOP each seek decoded from frame 0 and never landed before the next one replaced it.
+         "-g", "1"]
     audio_codec = ["-c:a", "libvorbis"] if is_webm else ["-c:a", "aac", "-b:a", "160k"]
     cmd = [ffmpeg, "-v", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{renderer.w}x{renderer.h}", "-r", str(fps), "-i", "-"]

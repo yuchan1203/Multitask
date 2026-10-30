@@ -10,11 +10,12 @@ namespace Multitask.UI
 {
     /// <summary>
     /// Plays the boot intro (StreamingAssets/Intro/multitask-intro.mp4, made with Tools/IntroVideo) into a RawImage.
-    /// The video has no sound; the caller starts the intro music when <c>started</c> fires, and from then on the video
-    /// is pulled back onto the music's clock (<c>clock</c>) whenever they drift apart, so a hitch or a late-starting
-    /// audio stream never puts the beats out of step. (The player runs on its own clock: with
-    /// <see cref="VideoTimeReference.ExternalTime"/> it never fires <c>started</c> while the external time sits at 0,
-    /// and the music only starts on <c>started</c>, so the intro used to stall until its timeout.)
+    /// <see cref="Prepare"/> loads the video and holds it before its first frame while the boot cover asks for a key;
+    /// <see cref="Begin"/> starts it on that key press. The video has no sound: the caller starts the intro music when
+    /// <c>started</c> fires, and the music is the one clock. When the video is more than <see cref="MaxDriftSeconds"/>
+    /// off it is seeked onto the music once, and no new seek is issued until that one lands (every frame of the video
+    /// is a keyframe, so a seek is cheap). Seeking every frame with the old 250-frame GOP never landed and froze the
+    /// picture after any hitch. <see cref="SetPaused"/> holds the video while the window is out of focus.
     /// The video ends on the main menu's own frame (title only), so the caller moves on as soon as it finishes and
     /// <see cref="FadeOutAndStop"/> cross-fades the held frame into the real menu. When the video cannot play
     /// (missing file, decode error, batch mode) it finishes at once with the image hidden.
@@ -23,14 +24,16 @@ namespace Multitask.UI
     public sealed class IntroVideoPlayer : MonoBehaviour
     {
         public const string RelativePath = "Intro/multitask-intro.mp4";
-        private const float StartTimeoutSeconds = 6f;
-        // Playback (video and music together) starts only after this many smooth frames: loading hitches right after
-        // boot would otherwise let the music run on while the picture freezes, and the video would skip the first letters.
-        private const int SettleFrames = 4;
-        private const float SettleFrameSeconds = 0.05f;
-        private const float SettleTimeoutSeconds = 1.5f;
-        // Re-seek the video when it is further than this from the music (about three frames).
-        private const double MaxDriftSeconds = 0.1;
+        // Give up on a video that does not prepare or start in this long. Each frame counts at most
+        // MaxCountedFrameSeconds, so a frozen window (focus loss, loading) does not use the time up.
+        private const float WaitTimeoutSeconds = 10f;
+        private const float MaxCountedFrameSeconds = 0.1f;
+        // Seek onto the music past this drift (a clean run stays within about 0.07 s).
+        public const double MaxDriftSeconds = 0.15;
+        // After a seek lands (or playback resumes), let the player settle before judging the drift again.
+        public const float SeekCooldownSeconds = 0.5f;
+        // Some platforms may never report a finished seek; stop waiting for it after this long.
+        private const float SeekTimeoutSeconds = 1f;
 
         private VideoPlayer player;
         private RenderTexture texture;
@@ -38,26 +41,42 @@ namespace Multitask.UI
         private Action onStarted;
         private Action onFinished;
         private Func<double> clock;
-        private float preparedAt = -1f;
-        private int smoothFrames;
-        private float waitingSince = -1f;
+        private float waited = -1f;
+        private float seekPendingSince = -1f;
+        private float nextSeekAt;
 
+        /// <summary>Prepared and holding before its first frame, waiting for <see cref="Begin"/>.</summary>
+        public bool IsReady { get; private set; }
         public bool IsPlaying { get; private set; }
+        public bool IsPaused { get; private set; }
         public bool IsFadingOut { get; private set; }
         public bool IsFinished { get; private set; } = true;
+        /// <summary>Seeks issued onto the music since the last <see cref="Prepare"/> (diagnostics).</summary>
+        public int SeekCount { get; private set; }
         public bool ShowsVideo => target != null && target.gameObject.activeSelf && texture != null;
 
         public static string Url => Application.streamingAssetsPath + "/" + RelativePath;
 
         /// <summary>
-        /// Starts the intro. <paramref name="clock"/> returns the intro music's position in seconds (negative while it is
-        /// not playing); the video follows it. Returns false when it finished immediately without a video.
+        /// Whether to seek the video onto the music now: only past <see cref="MaxDriftSeconds"/>, never while a seek is
+        /// still on its way or during the cool-down after one, and not in the last moment of the video.
         /// </summary>
-        public bool Play(RawImage image, Action started, Action finished, Func<double> clock = null)
+        public static bool ShouldSeek(double videoTime, double musicTime, double length, bool seekPending, float now, float nextSeekAt)
+        {
+            return !seekPending && now >= nextSeekAt && musicTime >= 0d && musicTime < length - MaxDriftSeconds &&
+                   Math.Abs(videoTime - musicTime) > MaxDriftSeconds;
+        }
+
+        /// <summary>
+        /// Loads the intro and holds it before its first frame (<see cref="IsReady"/>). <paramref name="musicClock"/>
+        /// returns the intro music's position in seconds (negative while it is not playing). Returns false when it
+        /// finished immediately without a video.
+        /// </summary>
+        public bool Prepare(RawImage image, Func<double> musicClock, Action finished)
         {
             try
             {
-                return PlayInternal(image, started, finished, clock);
+                return PrepareInternal(image, musicClock, finished);
             }
             catch (Exception exception)
             {
@@ -67,14 +86,14 @@ namespace Multitask.UI
             }
         }
 
-        private bool PlayInternal(RawImage image, Action started, Action finished, Func<double> musicClock)
+        private bool PrepareInternal(RawImage image, Func<double> musicClock, Action finished)
         {
             Stop();
             clock = musicClock;
             target = image;
-            onStarted = started;
             onFinished = finished;
             IsFinished = false;
+            SeekCount = 0;
             if (image == null || Application.isBatchMode || !VideoExists())
             {
                 Finish(keepLastFrame: false);
@@ -96,21 +115,55 @@ namespace Multitask.UI
             player.audioOutputMode = VideoAudioOutputMode.None;
             player.waitForFirstFrame = true;
             player.skipOnDrop = true;
-            // The music is the master clock; Update seeks the video back onto it when they drift apart.
             player.timeReference = VideoTimeReference.InternalTime;
             player.prepareCompleted += HandlePrepared;
             player.started += HandleStarted;
             player.loopPointReached += HandleEnded;
             player.errorReceived += HandleError;
+            player.seekCompleted += HandleSeekCompleted;
 
-            // Black until the first frame arrives, so the logo screen underneath never flashes through.
+            // Black until the first frame arrives.
             image.texture = texture;
             image.color = Color.black;
             image.gameObject.SetActive(true);
             image.transform.SetAsLastSibling();
-            waitingSince = Time.unscaledTime;
+            waited = 0f;
             player.Prepare();
             return true;
+        }
+
+        /// <summary>Starts the prepared intro. <paramref name="started"/> runs when its first frame is on screen.</summary>
+        public void Begin(Action started)
+        {
+            if (!IsReady || player == null)
+            {
+                return;
+            }
+
+            IsReady = false;
+            onStarted = started;
+            waited = 0f;
+            player.Play();
+        }
+
+        /// <summary>Holds the playing video (window out of focus) and carries on from the same frame afterwards.</summary>
+        public void SetPaused(bool paused)
+        {
+            if (!IsPlaying || player == null || paused == IsPaused)
+            {
+                return;
+            }
+
+            IsPaused = paused;
+            if (paused)
+            {
+                player.Pause();
+            }
+            else
+            {
+                nextSeekAt = Time.unscaledTime + SeekCooldownSeconds;
+                player.Play();
+            }
         }
 
         /// <summary>
@@ -196,7 +249,9 @@ namespace Multitask.UI
                 texture = null;
             }
 
+            IsReady = false;
             IsPlaying = false;
+            IsPaused = false;
         }
 
         private void Detach()
@@ -207,10 +262,11 @@ namespace Multitask.UI
                 player.started -= HandleStarted;
                 player.loopPointReached -= HandleEnded;
                 player.errorReceived -= HandleError;
+                player.seekCompleted -= HandleSeekCompleted;
             }
 
-            waitingSince = -1f;
-            preparedAt = -1f;
+            waited = -1f;
+            seekPendingSince = -1f;
             onStarted = null;
             onFinished = null;
             clock = null;
@@ -218,26 +274,35 @@ namespace Multitask.UI
 
         private void Update()
         {
-            if (preparedAt >= 0f && player != null)
+            // Web browsers can block or stall media; never leave the player stuck on a black screen.
+            if (waited >= 0f && !IsReady)
             {
-                Settle();
-            }
-
-            if (IsPlaying && player != null && player.isPlaying)
-            {
-                // Without the music (missing audio import) the video keeps its own pace.
-                double music = clock?.Invoke() ?? -1d;
-                if (music >= 0d && music < player.length && System.Math.Abs(player.time - music) > MaxDriftSeconds)
+                waited += Mathf.Min(Time.unscaledDeltaTime, MaxCountedFrameSeconds);
+                if (waited > WaitTimeoutSeconds)
                 {
-                    player.time = music;
+                    Debug.LogWarning("[IntroVideoPlayer] Intro video did not prepare or start in time; showing the main menu instead.");
+                    Finish(keepLastFrame: false);
+                    return;
                 }
             }
 
-            // Web browsers can block or stall media; never leave the player stuck on a black screen.
-            if (waitingSince >= 0f && !IsPlaying && !IsFinished && Time.unscaledTime - waitingSince > StartTimeoutSeconds)
+            if (seekPendingSince >= 0f && Time.unscaledTime - seekPendingSince > SeekTimeoutSeconds)
             {
-                Debug.LogWarning("[IntroVideoPlayer] Intro video did not start in time; showing the title screen instead.");
-                Finish(keepLastFrame: false);
+                seekPendingSince = -1f;
+            }
+
+            if (!IsPlaying || IsPaused || player == null || !player.isPlaying)
+            {
+                return;
+            }
+
+            // Without the music (missing audio import) the video keeps its own pace.
+            double music = clock?.Invoke() ?? -1d;
+            if (ShouldSeek(player.time, music, player.length, seekPendingSince >= 0f, Time.unscaledTime, nextSeekAt))
+            {
+                seekPendingSince = Time.unscaledTime;
+                SeekCount++;
+                player.time = music;
             }
         }
 
@@ -255,27 +320,21 @@ namespace Multitask.UI
 
         private void HandlePrepared(VideoPlayer source)
         {
-            preparedAt = Time.realtimeSinceStartup;
-            smoothFrames = 0;
-        }
-
-        /// <summary>Starts playback once the video is ready and the frame rate has settled (see SettleFrames).</summary>
-        private void Settle()
-        {
-            smoothFrames = Time.unscaledDeltaTime <= SettleFrameSeconds ? smoothFrames + 1 : 0;
-            if (smoothFrames < SettleFrames && Time.realtimeSinceStartup - preparedAt < SettleTimeoutSeconds)
-            {
-                return;
-            }
-
-            preparedAt = -1f;
-            player.Play();
+            waited = -1f;
+            IsReady = true;
         }
 
         private void HandleStarted(VideoPlayer source)
         {
+            // Also fires again when playback resumes after a seek or a pause.
+            if (IsPlaying)
+            {
+                return;
+            }
+
             IsPlaying = true;
-            waitingSince = -1f;
+            waited = -1f;
+            nextSeekAt = Time.unscaledTime + SeekCooldownSeconds;
             if (target != null)
             {
                 target.color = Color.white;
@@ -285,6 +344,12 @@ namespace Multitask.UI
             Action started = onStarted;
             onStarted = null;
             started?.Invoke();
+        }
+
+        private void HandleSeekCompleted(VideoPlayer source)
+        {
+            seekPendingSince = -1f;
+            nextSeekAt = Time.unscaledTime + SeekCooldownSeconds;
         }
 
         private void HandleEnded(VideoPlayer source)
@@ -302,15 +367,17 @@ namespace Multitask.UI
 
         private void Finish(bool keepLastFrame)
         {
+            IsReady = false;
             IsPlaying = false;
+            IsPaused = false;
             IsFinished = true;
-            waitingSince = -1f;
+            waited = -1f;
             if (!keepLastFrame && target != null)
             {
                 target.gameObject.SetActive(false);
             }
 
-            // A video that never started still owes its caller the music cue.
+            // A video that started late or failed after Begin still owes its caller the music cue.
             Action started = onStarted;
             onStarted = null;
             started?.Invoke();

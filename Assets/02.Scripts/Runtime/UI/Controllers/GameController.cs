@@ -57,10 +57,8 @@ namespace Multitask.UI
         [SerializeField] private MinigameThemePalette themePalette;
         [Tooltip("Minigame view prefabs per family (Assets/07.Datas/Visuals/MinigameViews.asset). Families without one are built from code.")]
         [SerializeField] private MinigameViewSet minigameViews;
-        [Tooltip("Cross-fade from the intro video's frame to the main menu (seconds).")]
-        [SerializeField, Min(0f)] private float introHandoffSeconds = 0.3f;
-        [Tooltip("Black loading time after boot before the intro video starts, so scene loading hitches do not cut its first frames (seconds).")]
-        [SerializeField, Min(0f)] private float introLoadingSeconds = 1f;
+        [Tooltip("Cross-fade from the intro video's frame to the main menu (seconds). 0 = cut straight to the menu (the video's last frame is the menu without labels).")]
+        [SerializeField, Min(0f)] private float introHandoffSeconds;
 
         private readonly List<IMinigameModule> modules = new(RunSession.RequiredSlotCount);
         private readonly CombinationGenerator combinationGenerator = new();
@@ -85,8 +83,8 @@ namespace Multitask.UI
         private string loadedContentScene;
         private string loadingContentScene;
         private Action afterContentLoaded;
-        private GameObject loadingCover;
-        private float bootStartedAt;
+        private LoadingCover loadingCover;
+        private bool introStartRequested;
 
         public UiView View { get; private set; }
         public MultitaskBootstrap Bootstrap => bootstrap;
@@ -112,7 +110,6 @@ namespace Multitask.UI
 
         private void Awake()
         {
-            bootStartedAt = Time.unscaledTime;
             loadingCover = LoadingCover.Create(transform);
             MinigameThemeColors.Bind(themePalette);
             bootstrap = GetComponent<MultitaskBootstrap>();
@@ -197,7 +194,11 @@ namespace Multitask.UI
 
         public IntroVideoPlayer Intro => introPlayer;
 
-        /// <summary>Boot intro: video plus symbol music. It hands over to the main menu when it ends; Esc skips.</summary>
+        /// <summary>
+        /// Boot intro (SPEC §6.1): the black cover reads LOADING... while the title scene, the video and the symbol music
+        /// load or the window has no focus, then PRESS ANY KEY TO START. The video and music start together on that key
+        /// or click (so the browser lets the music play), and hand over to the main menu when they end; Esc skips.
+        /// </summary>
         private void BeginIntro()
         {
             if (bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
@@ -205,42 +206,46 @@ namespace Multitask.UI
                 return;
             }
 
-            StartCoroutine(PlayIntroAfterLoading());
-        }
-
-        /// <summary>Keeps the black cover up for <see cref="introLoadingSeconds"/> after boot, then starts the video; the cover lifts on its first frame.</summary>
-        private IEnumerator PlayIntroAfterLoading()
-        {
-            while (!Application.isBatchMode && Time.unscaledTime - bootStartedAt < introLoadingSeconds &&
-                   bootstrap.AppFlow.CurrentState == AppFlowState.Intro)
-            {
-                yield return null;
-            }
-
-            if (bootstrap.AppFlow.CurrentState != AppFlowState.Intro)
-            {
-                yield break;
-            }
-
-            if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(true);
+            if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(false);
+            introStartRequested = false;
             audioService.PreloadIntroMusic();
-            introPlayer.Play(View.IntroVideoImage, () =>
-            {
-                HideLoadingCover();
-                audioService.PlayIntroMusic();
-            }, () =>
+            introPlayer.Prepare(View.IntroVideoImage, audioService.IntroMusicTime, () =>
             {
                 HideLoadingCover();
                 if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(false);
                 CompleteIntro();
-            }, audioService.IntroMusicTime);
+            });
+        }
+
+        /// <summary>The intro is loaded and the window has focus, so a key or click can start it.</summary>
+        public bool IntroCanStart => bootstrap.AppFlow.CurrentState == AppFlowState.Intro && !IsSceneLoading &&
+                                     introPlayer.IsReady && audioService.IsIntroMusicReady && Application.isFocused;
+
+        public string LoadingCoverMessage => loadingCover != null ? loadingCover.Message : string.Empty;
+
+        /// <summary>Starts the prepared intro; the cover lifts and the music starts on its first frame.</summary>
+        public void StartIntro()
+        {
+            if (!IntroCanStart)
+            {
+                return;
+            }
+
+            introStartRequested = true;
+            loadingCover?.Show(string.Empty, blink: false);
+            introPlayer.Begin(() =>
+            {
+                HideLoadingCover();
+                if (View.IntroSkipHint != null) View.IntroSkipHint.gameObject.SetActive(true);
+                audioService.PlayIntroMusic();
+            });
         }
 
         private void HideLoadingCover()
         {
             if (loadingCover != null)
             {
-                Destroy(loadingCover);
+                Destroy(loadingCover.gameObject);
                 loadingCover = null;
             }
         }
@@ -252,12 +257,48 @@ namespace Multitask.UI
                 return false;
             }
 
-            if (!IsSceneLoading && bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
+            if (IsSceneLoading)
+            {
+                return true;
+            }
+
+            if (bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
             {
                 CompleteIntro();
+                return true;
+            }
+
+            bool canStart = IntroCanStart;
+            if (!introStartRequested)
+            {
+                loadingCover?.Show(canStart ? LoadingCover.PressAnyKeyText : LoadingCover.LoadingText, blink: canStart);
+            }
+
+            if (canStart && WasIntroStartInputPressed())
+            {
+                StartIntro();
             }
 
             return true;
+        }
+
+        /// <summary>Any key but Esc (which skips) or a bare modifier (Alt+Tab back into the window), or any mouse click.</summary>
+        private bool WasIntroStartInputPressed()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame ||
+                                  mouse.middleButton.wasPressedThisFrame))
+            {
+                return true;
+            }
+
+            return bootstrap.Input.TryGetPressedKeyThisFrame(out Key key) && IsIntroStartKey(key);
+        }
+
+        public static bool IsIntroStartKey(Key key)
+        {
+            return key is not (Key.None or Key.Escape or Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or
+                Key.LeftMeta or Key.RightMeta);
         }
 
         /// <summary>Editor tooling: a factory that builds the code-default minigame views from this controller's sprites.</summary>
@@ -477,6 +518,13 @@ namespace Multitask.UI
             if (Application.isBatchMode)
             {
                 return;
+            }
+
+            // The intro's music would run on while the picture stops; hold both and carry on together.
+            if (introPlayer != null && introPlayer.IsPlaying && bootstrap.AppFlow.CurrentState == AppFlowState.Intro)
+            {
+                introPlayer.SetPaused(!hasFocus);
+                audioService.SetIntroMusicPaused(!hasFocus);
             }
 
             if (!hasFocus && sessionFlow != null && bootstrap.AppFlow.CurrentState == AppFlowState.StageRunning)
