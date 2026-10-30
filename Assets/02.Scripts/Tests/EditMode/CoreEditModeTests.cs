@@ -32,7 +32,7 @@ namespace Multitask.Tests.EditMode
         private const string VariantFolder = "Assets/07.Datas/Variants";
         private const string SpriteFolder = "Assets/04.Sprites";
         private const string AudioFolder = "Assets/06.Sounds";
-        private const string SpriteLibraryPath = "Assets/07.Datas/SpriteLibrary.asset";
+        private const string SpriteLibraryPath = "Assets/07.Datas/Visuals/SpriteLibrary.asset";
         private const string RuntimeFontPath = "Assets/Resources/Fonts/BMJUA_ttf SDF 2.asset";
 
         private readonly List<UnityEngine.Object> cleanup = new();
@@ -806,8 +806,8 @@ namespace Multitask.Tests.EditMode
             bar.SetNormalized(0.5f);
             Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
             Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites/PreservedStates", "*.svg"), Has.Length.EqualTo(34));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites/PreservedStates", "*.png"), Is.Empty);
+            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(63));
+            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.png", SearchOption.AllDirectories), Is.Empty);
         }
 
         [Test]
@@ -827,7 +827,7 @@ namespace Multitask.Tests.EditMode
         public void MinigameThemeColors_SpreadHuesAwayFromDamageRed()
         {
             MinigameThemePalette themePalette = AssetDatabase.LoadAssetAtPath<MinigameThemePalette>(
-                "Assets/07.Datas/MinigameThemePalette.asset");
+                "Assets/07.Datas/Visuals/MinigameThemePalette.asset");
             Assert.That(themePalette, Is.Not.Null);
             MinigameThemeColors.Bind(themePalette);
             try
@@ -1278,7 +1278,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(spriteLibrary.LaneBackground, Is.Not.Null);
             Assert.That(spriteLibrary.LanePlayer, Is.Not.Null);
             Assert.That(spriteLibrary.LanePlayerHit, Is.Not.Null);
-            CatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<CatalogDefinition>("Assets/07.Datas/Catalog.asset");
+            CatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<CatalogDefinition>("Assets/07.Datas/Catalog/Catalog.asset");
             Assert.That(catalog, Is.Not.Null);
             Assert.That(catalog.PageCount, Is.EqualTo(CatalogDefinition.RequiredPageCount));
             Assert.That(catalog.GetDescription(1), Does.Contain("{ACTION_KEYS}"));
@@ -1292,7 +1292,7 @@ namespace Multitask.Tests.EditMode
                 Assert.That(controller.Catalog, Is.EqualTo(catalog));
                 Assert.That(controller.ThemePalette, Is.Not.Null);
                 Assert.That(controller.ThemePalette, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<MinigameThemePalette>("Assets/07.Datas/MinigameThemePalette.asset")));
+                    AssetDatabase.LoadAssetAtPath<MinigameThemePalette>("Assets/07.Datas/Visuals/MinigameThemePalette.asset")));
                 Assert.That(controller.RandomizedSession, Is.True);
                 Assert.That(controller.UseFixedSeedForTesting, Is.False);
                 Assert.That(controller.GetComponent<GameSettingsService>(), Is.Not.Null);
@@ -1300,15 +1300,15 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.AssignedMusicCount, Is.EqualTo(7));
                 Assert.That(audio.AssignedEffectCount, Is.EqualTo(17));
                 Assert.That(audio.TimerWarningClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/timer-warning.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Session/timer-warning.wav")));
                 Assert.That(audio.BindFailClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/bind-fail.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/UI/bind-fail.wav")));
                 Assert.That(audio.StageClearClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/session-clear.mp3")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Session/session-clear.mp3")));
                 Assert.That(audio.CatchRewardClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/reward.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Session/reward.wav")));
                 Assert.That(audio.ShootLaserClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/shoot.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Minigame/shoot.wav")));
                 // Last, so a checkout without the LFS audio still runs every other check above.
                 Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(27));
             }

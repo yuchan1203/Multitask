@@ -12,7 +12,6 @@ namespace Multitask.EditorTools
     public static class VisualAssetSetup
     {
         private const string SourceDirectory = @"C:\Users\USER\Desktop\임시 multitask 자료\svg 파일 (원본)";
-        private const string DestinationDirectory = "Assets/04.Sprites/PreservedStates";
         private const string SpriteRootDirectory = "Assets/04.Sprites";
         private const string SpriteLibraryPath = "Assets/07.Datas/SpriteLibrary.asset";
         private const int TexturedSpriteSvgType = 1;
@@ -48,7 +47,7 @@ namespace Multitask.EditorTools
             }
 
             public string SourcePath => Path.Combine(SourceDirectory, $"{Hash}.svg");
-            public string AssetPath => $"{DestinationDirectory}/{Name}.svg";
+            public string AssetPath => StateSpritePath(Name);
         }
 
         private static readonly AssetSpec[] Assets =
@@ -93,7 +92,7 @@ namespace Multitask.EditorTools
                 throw new DirectoryNotFoundException($"Scratch SVG source folder was not found: {SourceDirectory}");
             }
 
-            Directory.CreateDirectory(DestinationDirectory);
+            foreach (AssetSpec spec in Assets) Directory.CreateDirectory(Path.GetDirectoryName(spec.AssetPath));
             foreach (AssetSpec spec in Assets)
             {
                 CopyIfChanged(spec);
@@ -112,19 +111,19 @@ namespace Multitask.EditorTools
             }
 
             library.ConfigureStateSprites(
-                Sprites("Assets/04.Sprites/catch-item.svg", "catch-food-2", "catch-food-3", "catch-food-4", "catch-food-5", "catch-food-6", "catch-food-7"),
+                Sprites("Assets/04.Sprites/Catch/catch-item.svg", "catch-food-2", "catch-food-3", "catch-food-4", "catch-food-5", "catch-food-6", "catch-food-7"),
                 Sprite("catch-miss"),
-                Sprites("Assets/04.Sprites/archery-bow.svg", "archery-bow-2", "archery-bow-3", "archery-bow-4"),
-                Sprites("Assets/04.Sprites/enter-player.svg", "Assets/04.Sprites/enter-player-fail.svg", "Assets/04.Sprites/enter-player-success.svg"),
-                Sprites("Assets/04.Sprites/enter-target.svg", "enter-target-4", "enter-target-3", "enter-target-2", "enter-target-1"),
+                Sprites("Assets/04.Sprites/Archery/archery-bow.svg", "archery-bow-2", "archery-bow-3", "archery-bow-4"),
+                Sprites("Assets/04.Sprites/EnterTarget/enter-player.svg", "Assets/04.Sprites/EnterTarget/enter-player-fail.svg", "Assets/04.Sprites/EnterTarget/enter-player-success.svg"),
+                Sprites("Assets/04.Sprites/EnterTarget/enter-target.svg", "enter-target-4", "enter-target-3", "enter-target-2", "enter-target-1"),
                 Sprite("shoot-player-hit"),
                 Sprite("shoot-warning"),
                 Sprite("flight-player-hit"),
                 Sprite("flight-warning"),
                 Sprite("jump-player-hit"),
-                Sprite("Assets/04.Sprites/lane-background.svg"),
-                Sprite("Assets/04.Sprites/lane-player.svg"),
-                Sprite("Assets/04.Sprites/lane-player-hit.svg"),
+                Sprite("Assets/04.Sprites/LaneDodge/lane-background.svg"),
+                Sprite("Assets/04.Sprites/LaneDodge/lane-player.svg"),
+                Sprite("Assets/04.Sprites/LaneDodge/lane-player-hit.svg"),
                 System.Array.Empty<Sprite>(),
                 System.Array.Empty<Sprite>(),
                 Sprite("grid-background"),
@@ -286,11 +285,29 @@ namespace Multitask.EditorTools
             if (property != null) property.vector2Value = value;
         }
 
+        private static string StateSpritePath(string name)
+        {
+            string folder = name.Split('-')[0] switch
+            {
+                "archery" => "Archery",
+                "catch" => "Catch",
+                "dodge" => "Dodge",
+                "enter" => "EnterTarget",
+                "flight" => "Flight",
+                "grid" => "GridDodge",
+                "jump" => "Jump",
+                "lane" => "LaneDodge",
+                "shoot" => "Shoot",
+                _ => throw new ArgumentException($"No sprite folder for state sprite: {name}")
+            };
+            return $"{SpriteRootDirectory}/{folder}/States/{name}.svg";
+        }
+
         private static Sprite Sprite(string name)
         {
             string path = name.StartsWith("Assets/", StringComparison.Ordinal)
                 ? name
-                : $"{DestinationDirectory}/{name}.svg";
+                : StateSpritePath(name);
             Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path) ??
                 AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();
             if (sprite == null) throw new InvalidOperationException($"Imported sprite could not be loaded: {path}");

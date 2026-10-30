@@ -12,7 +12,7 @@ namespace Multitask.Tests.EditMode
     public sealed class PracticeEditModeTests
     {
         private const string VariantFolder = "Assets/07.Datas/Variants";
-        private const string CatalogPath = "Assets/07.Datas/Catalog.asset";
+        private const string CatalogPath = "Assets/07.Datas/Catalog/Catalog.asset";
 
         [TearDown]
         public void TearDown()

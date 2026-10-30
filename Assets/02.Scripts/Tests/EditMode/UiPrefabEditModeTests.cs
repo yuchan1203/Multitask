@@ -18,7 +18,7 @@ namespace Multitask.Tests.EditMode
     {
         private const string UiPrefabFolder = "Assets/03.Prefabs/UI";
         private const string MinigamePrefabFolder = "Assets/03.Prefabs/Minigames";
-        private const string MinigameViewSetPath = "Assets/07.Datas/MinigameViews.asset";
+        private const string MinigameViewSetPath = "Assets/07.Datas/Visuals/MinigameViews.asset";
 
         private static readonly UiHalf[] Halves = { UiHalf.Title, UiHalf.Guide, UiHalf.Setting, UiHalf.Game };
 

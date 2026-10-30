@@ -23,7 +23,7 @@ namespace Multitask.EditorTools
     {
         public const string UiPrefabFolder = "Assets/03.Prefabs/UI";
         public const string MinigamePrefabFolder = "Assets/03.Prefabs/Minigames";
-        public const string MinigameViewSetPath = "Assets/07.Datas/MinigameViews.asset";
+        public const string MinigameViewSetPath = "Assets/07.Datas/Visuals/MinigameViews.asset";
 
         private static readonly UiHalf[] Halves = { UiHalf.Title, UiHalf.Guide, UiHalf.Setting, UiHalf.Game };
 

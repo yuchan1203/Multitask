@@ -12,24 +12,24 @@ Assets/
 │  └─ GameScene.unity    판 진행·일시정지·결과·연습 화면 (GameUI 프리팹)
 ├─ 02.Scripts/
 │  ├─ Editor/            에디터 메뉴·검증 빌드
-│  ├─ Runtime/           실제 실행 코드 (이하 `Runtime/`)
+│  ├─ Runtime/           실제 실행 코드 (이하 `Runtime/`). 기능별 폴더이며 Gameplay(Modules·Models·Views·Registry)와 UI(Menu·Controllers·Session·Factory·Common)는 한 단계 더 나눈다
 │  └─ Tests/
 │     ├─ EditMode/
 │     └─ PlayMode/
 ├─ 03.Prefabs/
 │  ├─ UI/                화면 씬별 UI 프리팹 4개 (아래 '씬과 프리팹')
 │  └─ Minigames/         미니게임 11가족 오브젝트 프리팹
-├─ 04.Sprites/            게임에서 사용하는 원본 SVG
+├─ 04.Sprites/            게임에서 사용하는 원본 SVG. 미니게임별 폴더(Archery, Balance, Catch, ClickGauge, Dodge, EnterTarget, Flight, GridDodge, Jump, LaneDodge, Shoot)
+│  └─ <미니게임>/States/  피격·경고·단계 같은 상태별 그림 (`SpriteLibrary`가 연결)
 ├─ 06.Sounds/
 │  ├─ BGM/               배경음
-│  └─ SFX/               효과음 (받기 reward, 쏘기 shoot, timer-warning, bind-fail, session-clear 등)
+│  └─ SFX/               효과음. UI/(버튼·도감·화면 전환·bind-fail), Session/(스테이지·세션 결과·reward·timer-warning), Minigame/(플레이 중 효과음)
 ├─ 07.Datas/              (이하 `Data/`)
-│  ├─ Catalog.asset      도감 11페이지 설명 (에디터에서 수정)
-│  ├─ MinigameThemePalette.asset  미니게임 슬롯 배경색 (Inspector HEX)
+│  ├─ Catalog/Catalog.asset  도감 11페이지 설명 (에디터에서 수정)
+│  ├─ Visuals/           MinigameThemePalette(슬롯 배경색, Inspector HEX), SpriteLibrary, MinigameViews
 │  ├─ Difficulties/      난이도 6개
 │  ├─ Minigames/         미니게임 가족 11개
-│  ├─ Variants/          legacy ID 기반 조합 후보 30개 (Space 41~44 + Right Shift 33~36 분리)
-│  └─ SpriteLibrary.asset
+│  └─ Variants/          legacy ID 기반 조합 후보 30개 (Space 41~44 + Right Shift 33~36 분리)
 ├─ StreamingAssets/Intro/ 부팅 인트로 영상(그대로 빌드에 복사)
 ├─ Resources/             런타임 로드 자산 (폰트, `UI/menu-zigzag-stripes.svg`, 로컬 전용 SupabaseSecrets)
 ├─ ThirdParty/            제3자 에셋 (아래 절)
@@ -40,33 +40,33 @@ Assets/
 
 - 난이도 수치: `Data/Difficulties`
 - 게임 이름과 입력 정의: `Data/Minigames`, `Data/Variants`
-- 도감 설명: `Data/Catalog.asset` (Inspector에서 페이지별 텍스트 수정. `{ACTION_KEYS}`는 현재 동작 A/B 키 이름)
-- 미니게임 슬롯 배경색: `Data/MinigameThemePalette.asset` (Inspector 색 칸에서 HEX 입력)
+- 도감 설명: `Data/Catalog/Catalog.asset` (Inspector에서 페이지별 텍스트 수정. `{ACTION_KEYS}`는 현재 동작 A/B 키 이름)
+- 미니게임 슬롯 배경색: `Data/Visuals/MinigameThemePalette.asset` (Inspector 색 칸에서 HEX 입력)
 - 메뉴 지그재그 배경: `Assets/Resources/UI/menu-zigzag-stripes.svg` (인게임 세션에는 쓰지 않음)
 - 화면과 버튼 배치: `Assets/03.Prefabs/UI/TitleUI·GuideUI·SettingUI·GameUI.prefab` (프리팹 편집기에서 직접 수정. 아래 '씬과 프리팹')
-- 미니게임 오브젝트 배치·크기·그림: `Assets/03.Prefabs/Minigames/*View.prefab`, 가족별 연결 `Data/MinigameViews.asset`
-- 씬 전환: `Runtime/UI/GameController.cs`의 `ShowScreen`·`ScenePathFor`
-- 부팅 인트로 영상: `Assets/StreamingAssets/Intro/multitask-intro.mp4`(재생 `Runtime/UI/IntroVideoPlayer.cs`). 새로 만들 때는 `Tools/IntroVideo`(README 참고)로 렌더링해 같은 이름으로 덮어쓴다. TitleUI 프리팹의 `IntroVideo`·`IntroSkipHint`가 화면 요소다.
-- 4분할 메인 메뉴: 그림은 `Assets/Resources/UI/MainMenu`(인트로 생성기 `--export-menu`로 만든 제목·글자 PNG와 `layout.json`), 배치 코드 `Runtime/UI/UiFactory.MainMenu.cs`, 글자 표시·강조 `Runtime/UI/QuadrantMenu.cs`·`QuadrantMenuItem.cs`(인스펙터 `Label Reveal`: `OnEnter`/`OnHover`). 그림을 다시 내보낸 뒤 `Multitask > UI > Rebuild Main Menu In Title Prefab`. 첫 메인 메뉴의 상징 음악 이어 재생은 `GameAudioService`의 `Intro Tail` 항목.
+- 미니게임 오브젝트 배치·크기·그림: `Assets/03.Prefabs/Minigames/*View.prefab`, 가족별 연결 `Data/Visuals/MinigameViews.asset`
+- 씬 전환: `Runtime/UI/Controllers/GameController.cs`의 `ShowScreen`·`ScenePathFor`
+- 부팅 인트로 영상: `Assets/StreamingAssets/Intro/multitask-intro.mp4`(재생 `Runtime/UI/Menu/IntroVideoPlayer.cs`). 새로 만들 때는 `Tools/IntroVideo`(README 참고)로 렌더링해 같은 이름으로 덮어쓴다. TitleUI 프리팹의 `IntroVideo`·`IntroSkipHint`가 화면 요소다.
+- 4분할 메인 메뉴: 그림은 `Assets/Resources/UI/MainMenu`(인트로 생성기 `--export-menu`로 만든 제목·글자 PNG와 `layout.json`), 배치 코드 `Runtime/UI/Factory/UiFactory.MainMenu.cs`, 글자 표시·강조 `Runtime/UI/Menu/QuadrantMenu.cs`·`QuadrantMenuItem.cs`(인스펙터 `Label Reveal`: `OnEnter`/`OnHover`). 그림을 다시 내보낸 뒤 `Multitask > UI > Rebuild Main Menu In Title Prefab`. 첫 메인 메뉴의 상징 음악 이어 재생은 `GameAudioService`의 `Intro Tail` 항목.
 - 검증 전용 코드: `Runtime/Validation` (별도 어셈블리 `Multitask.Validation`). 에디터와 `MULTITASK_VALIDATION` 정의가 있는 빌드에만 들어간다. 스모크 빌드(`SmokeTestBuild`)는 항상, 릴리스 웹 빌드(`ReleaseWebBuild`)는 `--with-validation`을 줄 때만 넣는다. 제품 빌드에는 없다.
-- UI 기본 배치 코드: `Runtime/UI/UiFactory.cs` (프리팹을 처음 만들 때·프리팹이 없을 때 사용. 메뉴 버튼 색은 `MenuButtonFill`·`MenuButtonAccent` 두 상수)
-- UI 요소 참조 목록: `Runtime/UI/UiView.cs`, 프리팹 루트 컴포넌트 `Runtime/UI/UiLayout.cs`
-- 연습 모드: `Runtime/UI/PracticeController.cs`, 조작 선택 규칙 `Runtime/UI/PracticeOptions.cs`, 도감 페이지별 가족 ID `Data/Catalog.asset`의 `familyId`
+- UI 기본 배치 코드: `Runtime/UI/Factory/UiFactory.cs` (프리팹을 처음 만들 때·프리팹이 없을 때 사용. 메뉴 버튼 색은 `MenuButtonFill`·`MenuButtonAccent` 두 상수)
+- UI 요소 참조 목록: `Runtime/UI/Factory/UiView.cs`, 프리팹 루트 컴포넌트 `Runtime/UI/Factory/UiLayout.cs`
+- 연습 모드: `Runtime/UI/Controllers/PracticeController.cs`, 조작 선택 규칙 `Runtime/UI/Controllers/PracticeOptions.cs`, 도감 페이지별 가족 ID `Data/Catalog/Catalog.asset`의 `familyId`
 - 난이도 속도 배율: `Data/Difficulties`의 `속도 곡선`(objectSpeedMultiplier, spawnIntervalMultiplier)
-- 설정 화면 상태 라벨 문구: `Runtime/UI/SettingsLabelPresentation.cs`
-- 화면 조립 facade: `Runtime/UI/GameController.cs`
-- 모듈 생성: `Runtime/Gameplay/MinigameModuleFactory.cs`
-- 화면·HUD·도감 Presenter: `Runtime/UI/GameUiPresenter.cs`, `SessionHudPresenter.cs`, `CatalogPresenter.cs`
+- 설정 화면 상태 라벨 문구: `Runtime/UI/Common/SettingsLabelPresentation.cs`
+- 화면 조립 facade: `Runtime/UI/Controllers/GameController.cs`
+- 모듈 생성: `Runtime/Gameplay/Registry/MinigameModuleFactory.cs`
+- 화면·HUD·도감 Presenter: `Runtime/UI/Session/GameUiPresenter.cs`, `Session/SessionHudPresenter.cs`, `Menu/CatalogPresenter.cs`
 - 세션·스테이지 진행: `Runtime/Session/SessionFlowController.cs`
 - 난이도 플레이/클리어 저장: `Runtime/Progress/PlayerAccountStore.cs`
 - 클라우드 세이브(bluepixel): `Runtime/Cloud/` (`CloudSyncService`, `SupabaseRestBackend`, newer-wins `CloudConflictResolver`)
 - 계정 코드 인코딩: `Runtime/Progress/AccountCodeCodec.cs`
 - 동작 키 리맵: `Runtime/Progress/ActionKeyMap.cs`
-- 개별 게임 규칙: `Runtime/Gameplay`
+- 개별 게임 규칙: `Runtime/Gameplay/Modules`
 - 세션 시간·체력·진행: `Runtime/Session`
 - 입력 매핑: `Runtime/Input`
 - 효과음·BGM 교체: `Assets/06.Sounds/BGM`, `Assets/06.Sounds/SFX`
-- 게임 Sprite 교체: `Assets/04.Sprites`, `Data/SpriteLibrary.asset`
+- 게임 Sprite 교체: `Assets/04.Sprites/<미니게임>`, `Data/Visuals/SpriteLibrary.asset`
 
 이식판의 기본 게임 입력은 WASD, 방향키, 넘버패드 0, Space다. Space와 동작 A(논리 `RightShiftAction`)는 별도 변형이다. 상세 규칙은 `Docs/GAME_DESIGN_SPEC.md`를 따른다.
 
@@ -104,9 +104,9 @@ Assets/
 `Assets/03.Prefabs/Minigames/{가족}View.prefab` 11개. 루트의 `MinigameViewLayout`이 역할(플레이어, 생성 원본, 배경 등)을 참조한다. 각 칸의 툴팁에 어떤 가족이 쓰는지 적혀 있다.
 
 - 위치·크기·그림·색은 프리팹에서 바꾼다. 플레이어 기본 그림과 장애물 원본 그림도 프리팹의 Image가 기준이다.
-- 피격 그림, 받기 음식 7종, 양궁 활 단계 같은 상태별 그림은 `Data/SpriteLibrary.asset`에서 바꾼다.
+- 피격 그림, 받기 음식 7종, 양궁 활 단계 같은 상태별 그림은 `Data/Visuals/SpriteLibrary.asset`에서 바꾼다.
 - 조작 키, 이동 규칙, 가로/세로 변형의 회전은 코드가 정한다. 칸피하기 세로 변형의 보드·플레이어 크기는 프리팹의 `Vertical Background Size`·`Vertical Player Size`로 정한다.
-- `Data/MinigameViews.asset`에서 가족의 프리팹을 비우면 그 가족은 코드 기본 모양으로 만들어진다.
+- `Data/Visuals/MinigameViews.asset`에서 가족의 프리팹을 비우면 그 가족은 코드 기본 모양으로 만들어진다.
 
 ### 다시 만들기 (덮어쓰기 주의)
 
