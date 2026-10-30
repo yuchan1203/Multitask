@@ -11,9 +11,11 @@
 
 ## 만드는 순서
 
-1. Unity 메뉴 `Multitask > Catalog > Record Catch Loop Frames`
-   - 배치: `-executeMethod Multitask.EditorTools.CatalogVideoRecorder.RecordCatch`
-   - `ValidationArtifacts/CatalogVideo/catch/frame_0000.png …`(Git 제외)와 포스터를 쓴다.
+1. Unity 메뉴
+   - `Multitask > Catalog > Record Catch Loop Frames`: 받기
+   - `Multitask > Catalog > Record Other Loop Frames`: 나머지 10개(한 가족당 약 25초)
+   - 배치: `-executeMethod Multitask.EditorTools.CatalogVideoRecorder.RecordFamily -catalogFamily dodge`
+   - `ValidationArtifacts/CatalogVideo/<familyId>/frame_0000.png …`(Git 제외)와 포스터를 쓴다. 에디터 로그에 고른 시드·구간·이음매 차이가 남는다.
 2. 인코딩
 
 ```bash
@@ -22,19 +24,33 @@ python Tools/CatalogVideo/encode_catalog_video.py catch
 
 ## 루프를 고르는 방법
 
-`Assets/02.Scripts/Editor/CatalogVideoRecorder.cs`
+공통: 놀이 영역(838×376, 슬롯 테마 색 §15)에 그 가족의 뷰 프리팹과 모듈을 판과 똑같이 만든다(BootScene GameController의 스프라이트 포함). 자동 입력이 30fps 고정 간격으로 모듈을 진행시키고(`TickGame`), 시드를 고정해 몇 번을 돌려도 같은 영상이 나온다.
 
-- 놀이 영역(838×376, 슬롯 테마 색 §15)에 그 가족의 뷰 프리팹과 모듈을 판과 똑같이 만든다. 시드를 고정해 몇 번을 돌려도 같은 영상이 나온다.
-- 자동 입력이 30fps 고정 간격으로 모듈을 진행시킨다(`TickGame`). 피해를 받지 않게 플레이한다.
-- **자르는 지점**은 화면 밖에서 새 물체가 생기는 프레임이다(아직 보이지 않음). 연속한 자르는 지점 N개 구간 중, 처음과 끝에서 플레이어 위치 차이 1px 이하·속도 0인 구간을 찾는다. 그러면 마지막 프레임 다음이 곧 첫 프레임이라 이음매가 보이지 않는다.
-- 같은 위치끼리 맞았더라도 플레이어가 거의 움직이지 않는 구간(벽에 붙은 채 반복 등)은 버린다(`ShowsEnough`).
+**받기**(`CatalogVideoRecorder.cs`, 정확한 이음매): 화면 밖에서 음식이 생기는 프레임을 자르는 지점으로 삼아, 음식 3개 구간 중 처음과 끝의 그릇 위치 차 ≤ 1px·정지 상태이고 그릇이 300px 이상 오가는 구간을 고른다.
 
-| 가족 | 변형 | 구간 | 자동 입력 |
-|---|---|---|---|
-| 받기 `catch` | `catch-arrow`(위에서 떨어짐) | 음식 3개(약 9초) | 첫 음식 아래로 그릇을 옮긴 뒤 받은 자리에서 멈춤 |
+**나머지 10개**(`CatalogVideoRecorder.Search.cs`, 범용):
+
+1. 시드 1~6 × 봇 변형(반응 거리 등)을 45초씩 돌려 피해가 가장 적은 조합을 고른다(처음 나온 무피해 조합).
+2. 그 조합을 84×38 썸네일로 렌더링하고, 7~11초 길이 구간 중 끝 다음 화면과 처음 화면 차이가 작고(평균 2/255 이하) 피해가 없는 후보를 모은다.
+3. 후보 중 차이가 최소의 1.5배(또는 0.6) 이하인 것들에서 화면 변화량이 가장 많은 구간을 고른다(아무 일 없는 구간이 이기지 않게).
+4. 마지막 10프레임을 처음 직전 10프레임으로 점점 겹쳐 남은 차이를 지운다.
+
+| 가족 | 변형 | 자동 입력(`CatalogVideoBots.cs`) |
+|---|---|---|
+| 받기 | `catch-arrow` | 첫 음식 아래로 그릇을 옮긴 뒤 받은 자리에서 멈춤 |
+| 피하기 | `dodge-arrow` | 다가오는 탄에서 가장 먼 위치로 |
+| 클릭 | `click-right-shift` | 게이지가 기준 아래면 4프레임 간격으로 누름 |
+| 쏘기 | `shoot-arrow` | 가장 낮은 운석 아래로(발사는 자동) |
+| 칸피하기 | `lane-arrow` | 지금 칸에 화살이 오면 가장 가까운 안전한 칸으로 |
+| 균형 | `balance-arrow` | 공을 4초 주기로 좌우로 굴리며 막대 위에 유지 |
+| 점프 | `jump-right-shift` | 장애물이 일정 거리 안에 오면 점프 |
+| 양궁 | `archery-right-shift` | 화살이 닿을 때 과녁이 활 높이를 지나도록 시간을 맞춰 당겼다 놓음 |
+| 날기 | `fly-right-shift` | 다음 막대의 위나 아래 중 가까운 쪽으로 날갯짓 |
+| 들어가기 | `enter-arrow` | 0.6초 뒤 걷는 속도로 목표에 들어가고, 없을 때는 가운데로 |
+| 칸피하기XY | `grid-arrow` | 화살이 지나갈 행·열을 피해 가장 가까운 안전한 칸으로 |
 
 ## 새 가족 추가
 
-1. `CatalogVideoRecorder`에 `ILoopScript` 구현(자동 입력, 자르는 지점, 이음매 상태, `ShowsEnough`)과 메뉴 항목을 더한다.
+1. `CatalogVideoBots.cs`에 `CatalogBot`을 더하고 `CatalogVideoRecorder.AllBots()`에 넣는다(화면에 보이는 것만 읽고 `TickGame`을 한 번 부르는 자동 입력).
 2. 위 순서로 녹화·인코딩한다. 포스터와 mp4가 함께 생기면 도감이 자동으로 영상을 튼다.
 3. 영상에는 키 이름·설명 글자를 넣지 않는다(동작 키가 설정에서 바뀐다).

@@ -34,7 +34,8 @@ namespace Multitask.Tests.PlayMode
             Assert.That(view.CatalogRowTags[0].color, Is.EqualTo(MenuTheme.Blue), "dodge moves on one axis");
             Assert.That(view.CatalogRowTags[1].color, Is.EqualTo(MenuTheme.Red), "click uses an action key");
             Assert.That(view.CatalogRowTags[9].color, Is.EqualTo(MenuTheme.Yellow), "enter moves on two axes");
-            Assert.That(view.CatalogVideoFallback.gameObject.activeSelf, Is.True, "dodge has no video yet");
+            Assert.That(view.CatalogVideoFallback.gameObject.activeSelf, Is.False, "every family has a video");
+            Assert.That(controller.CatalogVideo.HasPoster, Is.True);
 
             yield return Tap(keyboard.downArrowKey);
             Assert.That(controller.CatalogPageIndex, Is.EqualTo(1));

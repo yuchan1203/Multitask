@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Multitask.Compatibility;
 using Multitask.Data;
 using Multitask.Events;
@@ -25,7 +26,7 @@ namespace Multitask.EditorTools
     /// StreamingAssets/Catalog/{familyId}.mp4.
     /// Batch: -executeMethod Multitask.EditorTools.CatalogVideoRecorder.RecordCatch
     /// </summary>
-    public static class CatalogVideoRecorder
+    public static partial class CatalogVideoRecorder
     {
         public const string FrameRoot = "ValidationArtifacts/CatalogVideo";
         public const string PosterFolder = "Assets/Resources/UI/CatalogPosters";
@@ -114,6 +115,7 @@ namespace Multitask.EditorTools
         {
             public Camera Camera;
             public RenderTexture Texture;
+            public RectTransform Area;
             public IMinigameModule Module;
             public int Damage;
             private readonly List<Object> owned = new();
@@ -138,6 +140,56 @@ namespace Multitask.EditorTools
 
         [MenuItem("Multitask/Catalog/Record Catch Loop Frames")]
         public static void RecordCatch() => Record(new CatchLoop());
+
+        /// <summary>Every family except catch (which has its own exact seam, above), one after another.</summary>
+        [MenuItem("Multitask/Catalog/Record Other Loop Frames")]
+        public static void RecordOthers()
+        {
+            foreach (CatalogBot bot in AllBots()) RecordWithBot(bot);
+        }
+
+        internal static IEnumerable<CatalogBot> AllBots()
+        {
+            yield return new DodgeBot();
+            yield return new ClickBot();
+            yield return new ShootBot();
+            yield return new LaneBot();
+            yield return new BalanceBot();
+            yield return new JumpBot();
+            yield return new ArcheryBot();
+            yield return new FlightBot();
+            yield return new EnterBot();
+            yield return new GridBot();
+        }
+
+        /// <summary>Batch: -executeMethod ...RecordFamily -catalogFamily dodge</summary>
+        public static void RecordFamily()
+        {
+            string[] arguments = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(arguments, "-catalogFamily");
+            string familyId = index >= 0 && index + 1 < arguments.Length ? arguments[index + 1] : string.Empty;
+            RecordFamily(familyId);
+        }
+
+        public static void RecordFamily(string familyId)
+        {
+            if (familyId == "catch")
+            {
+                RecordCatch();
+                return;
+            }
+
+            foreach (CatalogBot bot in AllBots())
+            {
+                if (bot.FamilyId == familyId)
+                {
+                    RecordWithBot(bot);
+                    return;
+                }
+            }
+
+            throw new ArgumentException($"[CatalogVideoRecorder] No catalog bot for '{familyId}'.");
+        }
 
         private static void Record(ILoopScript script)
         {
@@ -172,7 +224,7 @@ namespace Multitask.EditorTools
             for (seed = 1; seed <= SeedsToTry; seed++)
             {
                 ILoopScript script = Activator.CreateInstance(prototype.GetType()) as ILoopScript;
-                using Rig rig = BuildRig(script, seed, render: false);
+                using Rig rig = BuildRig(script.VariantPath, seed, render: false);
                 var cuts = new List<(Vector2 state, int damage)>();
                 int maxFrames = Mathf.CeilToInt(script.SearchSeconds * FramesPerSecond);
                 for (int frame = 0; frame < maxFrames; frame++)
@@ -207,7 +259,7 @@ namespace Multitask.EditorTools
             if (Directory.Exists(frameFolder)) Directory.Delete(frameFolder, true);
             Directory.CreateDirectory(frameFolder);
             float frameTime = 1f / FramesPerSecond;
-            using Rig rig = BuildRig(script, seed, render: true);
+            using Rig rig = BuildRig(script.VariantPath, seed, render: true);
             var readback = new Texture2D(CatalogVideoPlayer.Width, CatalogVideoPlayer.Height, TextureFormat.RGB24, false);
             try
             {
@@ -277,10 +329,10 @@ namespace Multitask.EditorTools
         /// A play area the size of a session slot's (838x376) drawn at twice that resolution, with the family's slot
         /// colour, view prefab and module, exactly as a run builds them.
         /// </summary>
-        private static Rig BuildRig(ILoopScript script, int seed, bool render)
+        private static Rig BuildRig(string variantPath, int seed, bool render)
         {
             var rig = new Rig();
-            var definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(script.VariantPath);
+            var definition = AssetDatabase.LoadAssetAtPath<MinigameDefinition>(variantPath);
             var sprites = AssetDatabase.LoadAssetAtPath<GameSpriteLibrary>(SpriteLibraryPath);
             var views = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(ViewSetPath);
             var palette = AssetDatabase.LoadAssetAtPath<MinigameThemePalette>(PalettePath);
@@ -318,10 +370,15 @@ namespace Multitask.EditorTools
             area.offsetMax = Vector2.zero;
             areaObject.GetComponent<Image>().color = theme;
             areaObject.GetComponent<Image>().raycastTarget = false;
+            rig.Area = area;
 
             var poolObject = new GameObject("CatalogRecorderPool", typeof(PoolService));
             rig.Own(poolObject);
-            var factory = new MinigameModuleFactory(sprites, null, null, null, null, null, null, null, null, null, null, null, null, null, views);
+            var factory = new MinigameModuleFactory(sprites, null,
+                ControllerSprite("dodgePlayerSprite"), ControllerSprite("dodgeProjectileSprite"), ControllerSprite("dodgeHeavySprite"),
+                ControllerSprite("clickButtonSprite"), ControllerSprite("laneBoardSprite"), ControllerSprite("laneHazardSprite"),
+                ControllerSprite("gridPlayerSprite"), ControllerSprite("gridHazardSprite"), ControllerSprite("flightPlayerSprite"),
+                ControllerSprite("flightObstacleSprite"), ControllerSprite("jumpPlayerSprite"), ControllerSprite("jumpObstacleSprite"), views);
             Canvas.ForceUpdateCanvases();
             Random.InitState(seed);
             rig.Module = factory.Create(0, area, definition);
@@ -332,6 +389,19 @@ namespace Multitask.EditorTools
             if (!render) rig.Camera.targetTexture = null;
             return rig;
         }
+
+        /// <summary>
+        /// A sprite the BootScene GameController hands the module factory (read from the scene file, so the recorder
+        /// builds modules exactly like a run without opening BootScene).
+        /// </summary>
+        private static Sprite ControllerSprite(string field)
+        {
+            controllerSceneText ??= File.ReadAllText(GameController.BootScenePath);
+            Match match = Regex.Match(controllerSceneText, $@"^\s+{field}: {{fileID: -?\d+, guid: ([0-9a-f]{{32}})", RegexOptions.Multiline);
+            return match.Success ? AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(match.Groups[1].Value)) : null;
+        }
+
+        private static string controllerSceneText;
 
         private static void SetLayer(Transform root, int layer)
         {

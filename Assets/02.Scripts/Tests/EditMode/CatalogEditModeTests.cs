@@ -78,7 +78,7 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void Videos_ComeWithAPosterAndCatchHasOne()
+        public void Videos_EveryFamilyHasOneWithItsPoster()
         {
             CatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<CatalogDefinition>(CatalogPath);
             for (int page = 0; page < catalog.PageCount; page++)
@@ -86,13 +86,12 @@ namespace Multitask.Tests.EditMode
                 string familyId = catalog.GetFamilyId(page);
                 bool hasVideo = File.Exists(Path.Combine(Application.streamingAssetsPath, CatalogVideoPlayer.RelativePath(familyId)));
                 Texture2D poster = CatalogVideoPlayer.LoadPoster(familyId);
-                Assert.That(poster != null, Is.EqualTo(hasVideo), $"{familyId}: a catalog video needs its poster and the other way round");
-                if (poster == null) continue;
+                Assert.That(hasVideo, Is.True, $"{familyId}: missing StreamingAssets/{CatalogVideoPlayer.RelativePath(familyId)}");
+                Assert.That(poster, Is.Not.Null, $"{familyId}: missing its poster");
                 Assert.That(poster.width, Is.EqualTo(CatalogVideoPlayer.Width / 2), familyId);
                 Assert.That(poster.height, Is.EqualTo(CatalogVideoPlayer.Height / 2), familyId);
             }
 
-            Assert.That(CatalogVideoPlayer.LoadPoster("catch"), Is.Not.Null);
         }
 
         [Test]
