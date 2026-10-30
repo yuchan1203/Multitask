@@ -1,0 +1,26 @@
+{
+  "name": "A. 원본 재현",
+  "size": [1280, 720],
+  "fps": 30,
+  "supersample": 2,
+  "music": { "file": "Assets/06.Sounds/BGM/hidden.wav", "bpm": 105.04, "firstBeatSeconds": 0.10, "audioStartSeconds": 0, "includeAudio": true },
+  "timeline": {
+    "wordStartBeat": 0, "wordClearBeat": 6,
+    "horizontalStartBeat": 6, "horizontalEndBeat": 8,
+    "verticalStartBeat": 8, "verticalEndBeat": 10,
+    "quadrantBeats": [12, 13, 14, 15],
+    "titleBeat": 16, "promptBeat": 17, "endBeat": 22
+  },
+  "background": "#FFFFFF",
+  "fonts": {
+    "word": { "file": "C:/Windows/Fonts/NotoSansKR-VF.ttf", "variation": "Regular" },
+    "title": { "file": "C:/Windows/Fonts/NotoSansKR-VF.ttf", "variation": "Regular" },
+    "prompt": { "file": "C:/Windows/Fonts/NotoSansKR-VF.ttf", "variation": "Medium" }
+  },
+  "word": { "size": 150, "color": "#000000", "letterSpacing": 0.06, "letterStepBeats": 0.5, "letterAnim": "pop", "clearBeats": 0.05 },
+  "lines": { "width": 2, "color": "#000000", "ease": "linear", "overshoot": 0.15 },
+  "arrow": { "scale": 1.0, "shaftColor": "#FF8C00", "headColor": "#0040FF", "fletchColor": "#99AEFF", "trail": false },
+  "quadrants": { "colors": ["#FF6666", "#FFEE66", "#88FF66", "#66FFCC"], "anim": "instant" },
+  "title": { "size": 170, "color": "#000000", "anim": "instant" },
+  "prompt": { "text": "PRESS ANY KEY TO START", "size": 34, "color": "#3FBF94", "alpha": 0.9, "blinkBeats": 0 }
+}
