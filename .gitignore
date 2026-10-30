@@ -121,3 +121,6 @@ InitTestScene*.unity*
 /Assets/Resources/SupabaseSecrets.asset.meta
 /Assets/07.Datas/Local/SupabaseSecrets.asset
 /Assets/07.Datas/Local/SupabaseSecrets.asset.meta
+
+# Local settings of the Unity editor MCP pipeline package (per machine)
+ProjectSettings/Packages/com.unity.pipeline/
