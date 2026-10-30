@@ -11,7 +11,8 @@ namespace Multitask.Tests.PlayMode
     /// <summary>Loads BootScene next to the test runner and waits for the content scene swaps it starts.</summary>
     public static class PlayModeBoot
     {
-        private const int MaxFrames = 600;
+        // Real time, not frames: headless CI runs uncapped, so a frame budget expires before an async scene load ends.
+        private const float TimeoutSeconds = 60f;
 
         private static readonly string[] GameScenes =
         {
@@ -47,8 +48,8 @@ namespace Multitask.Tests.PlayMode
         /// <summary>Waits until the controller has finished loading the content scene for the last screen change.</summary>
         public static IEnumerator Wait(GameController controller)
         {
-            int frames = 0;
-            while (controller.IsSceneLoading && frames++ < MaxFrames)
+            float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
+            while (controller.IsSceneLoading && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
@@ -66,8 +67,8 @@ namespace Multitask.Tests.PlayMode
             yield return Wait(controller);
             string content = controller.LoadedContentScene;
             yield return SceneManager.UnloadSceneAsync(controller.gameObject.scene);
-            int frames = 0;
-            while (!string.IsNullOrEmpty(content) && SceneManager.GetSceneByPath(content).isLoaded && frames++ < MaxFrames)
+            float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
+            while (!string.IsNullOrEmpty(content) && SceneManager.GetSceneByPath(content).isLoaded && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
