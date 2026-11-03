@@ -9,9 +9,9 @@
 3. `Docs/PROJECT_STRUCTURE.md`
 4. `Docs/SourceAudit/ORIGINAL_GAME_UNDERSTANDING_2026-08-09.md`
 5. `Docs/SourceAudit/Generated/`의 자동 생성 원본 감사 자료
-6. 역사 스냅샷: `Docs/IMPLEMENTATION_STATUS.md`, `Docs/Phase3/`, `Docs/Phase4/`, `Docs/Phase6/`, `Docs/Phase7/`, `Docs/Phase8/`, `Docs/PHASE2_COMPLETION_IMPLEMENTATION_PLAN.md`, `Docs/Archive/Legacy/`
+6. 역사 스냅샷: `Docs/Phase3/`, `Docs/Phase4/`, `Docs/Phase6/`, `Docs/Phase7/`, `Docs/Phase8/`
 
-상위 기준과 충돌하는 하위 문서는 구현 근거로 사용하지 않는다. 6번의 역사 스냅샷과 `Docs/Archive/Legacy`는 읽기 전용 참고 자료다. 입력·변형·조합은 `GAME_DESIGN_SPEC.md`만 따른다.
+상위 기준과 충돌하는 하위 문서는 구현 근거로 사용하지 않는다. 6번의 역사 스냅샷은 읽기 전용 참고 자료다. 입력·변형·조합은 `GAME_DESIGN_SPEC.md`만 따른다.
 
 Phase 8은 2026-08-26에 종료했다. 종료 보고는 `Docs/Phase8/PHASE8_COMPLETION_REPORT.md`다. Phase 7 인계는 `Docs/Phase7/PHASE7_COMPLETION_REPORT.md`의 `Phase 8 인계` 절에 남아 있다.
 
@@ -22,20 +22,6 @@ Phase 8은 2026-08-26에 종료했다. 종료 보고는 `Docs/Phase8/PHASE8_COMP
 - 단계 시작은 배정 스킴의 **모든 키** 중 하나로 한다(예: WASD 2축은 W/A/S/D 아무거나).
 - 동작 A/B 물리 키는 설정에서 바꿀 수 있다. WASD·방향키·Escape는 동작 키로 쓰지 않는다. 숫자 `0`은 금지되지 않는다.
 - 입력·변형·랜덤 조합을 바꾸기 전에 `Docs/GAME_DESIGN_SPEC.md`를 확인한다.
-
-## 작업 종료 로그
-
-에이전트는 작업을 완료하고 사용자에게 최종 보고하기 전에 반드시 `Docs/Worklogs`에 Markdown 작업 내역서를 하나 추가한다.
-
-- 파일명: `YYYY-MM-DD_HH-mm-ss_KST_<short-slug>.md`
-- 시간대: Asia/Seoul(KST)
-- 같은 초에 충돌하면 파일명 끝에 `-02`, `-03`처럼 번호를 붙인다.
-- 기존 로그는 수정하거나 덮어쓰지 않는다.
-- 로그에는 요청, 결정, 변경 파일, 검증 결과, 남은 위험, Git 상태 또는 커밋을 기록한다.
-- 비밀값, 토큰, 개인 인증 정보는 기록하지 않는다.
-- 조사만 수행한 작업도 결과와 근거를 로그로 남긴다.
-
-형식과 필수 항목은 `Docs/Worklogs/README.md`를 따른다.
 
 ## 검증
 
