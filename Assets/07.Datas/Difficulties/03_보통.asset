@@ -16,7 +16,5 @@ MonoBehaviour:
   displayName: "\uBCF4\uD1B5"
   startingHealth: 60
   fullRunSeconds: 60
-  hidden: 0
-  legacyUnlockCode: 
   objectSpeedMultiplier: 1
   spawnIntervalMultiplier: 1

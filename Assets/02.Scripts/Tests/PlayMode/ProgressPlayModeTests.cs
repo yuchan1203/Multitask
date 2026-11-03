@@ -45,7 +45,6 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.View.CloudAccountStatus.text, Does.Contain("로그인하지"));
             Assert.That(ButtonLabel(controller.View.ActionRightShiftButton), Does.Contain("NUMPAD 0"));
             Assert.That(ButtonLabel(controller.View.ActionSpaceButton), Does.Contain("SPACE"));
-            Assert.That(controller.View.AccountCodeInput.text, Does.Not.Contain("1203"));
 
             string before = controller.AccountStore.ToJson();
             controller.View.AccountCodeInput.text = "not-a-valid-code";
@@ -75,10 +74,6 @@ namespace Multitask.Tests.PlayMode
             Assert.That(easy, Does.Contain("플레이 3"));
             Assert.That(easy, Does.Contain("클리어 1"));
             Assert.That(controller.View.DifficultyButtons[2].GetComponentInChildren<TMP_Text>().text, Does.Contain("잠김"));
-            foreach (Button button in controller.View.DifficultyButtons)
-            {
-                Assert.That(button.GetComponentInChildren<TMP_Text>().text, Does.Not.Contain("1203"));
-            }
 
             controller.SelectDifficulty(2);
             yield return PlayModeBoot.Wait(controller);

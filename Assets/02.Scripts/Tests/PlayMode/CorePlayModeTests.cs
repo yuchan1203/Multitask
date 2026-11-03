@@ -143,7 +143,6 @@ namespace Multitask.Tests.PlayMode
                 .Where(text => !string.IsNullOrEmpty(text))
                 .ToArray();
             Assert.That(sessionHudText.Any(text => text.IndexOf("SEED", System.StringComparison.OrdinalIgnoreCase) >= 0), Is.False);
-            Assert.That(sessionHudText.Any(text => text.Contains("1203")), Is.False);
             Assert.That(controller.View.InstructionKeyText.text, Is.Not.Empty);
             Assert.That(controller.View.InstructionKeyText.text.ToUpperInvariant(), Does.Not.Contain("SPACE"));
             Assert.That(controller.View.InstructionKeyText.text, Is.Not.EqualTo("0"));

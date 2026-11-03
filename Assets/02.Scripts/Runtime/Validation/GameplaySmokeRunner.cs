@@ -124,10 +124,6 @@ namespace Multitask.Validation
             {
                 errors.Add("Session HUD exposes SEED text.");
             }
-            if (sessionTexts.Any(text => text.text.Contains("1203")))
-            {
-                errors.Add("Session HUD exposes the FINAL code before success.");
-            }
 
             Image[] spriteImages = controller.View.SessionScreen.GetComponentsInChildren<Image>(true)
                 .Where(image => image.sprite != null)

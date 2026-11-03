@@ -16,7 +16,5 @@ MonoBehaviour:
   displayName: "\uCD5C\uC885"
   startingHealth: 1
   fullRunSeconds: 150
-  hidden: 1
-  legacyUnlockCode: 1203
   objectSpeedMultiplier: 1
   spawnIntervalMultiplier: 1
