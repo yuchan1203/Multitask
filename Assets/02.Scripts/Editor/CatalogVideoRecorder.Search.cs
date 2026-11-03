@@ -24,6 +24,8 @@ namespace Multitask.EditorTools
         private const int MinLoopFrames = 7 * FramesPerSecond;
         private const int MaxLoopFrames = 11 * FramesPerSecond;
         private const int FadeFrames = 10;
+        /// <summary>A wrap this close to invisible needs no cross-fade; blending would only smear real events (an arrow hit) into the lead-in.</summary>
+        private const float ExactSeamLimit = 0.05f;
         private const int ThumbWidth = 84;
         private const int ThumbHeight = 38;
 
@@ -39,7 +41,7 @@ namespace Multitask.EditorTools
                 List<float[]> thumbs = RenderThumbnails(prototype, seed, variant, out List<int> damageAt);
                 (int start, int length, float difference) = FindStretch(thumbs, damageAt);
                 string frameFolder = Path.Combine(FrameRoot, prototype.FamilyId);
-                WriteStretch(prototype, seed, variant, start, length, frameFolder);
+                WriteStretch(prototype, seed, variant, start, length, difference <= ExactSeamLimit ? 0 : FadeFrames, frameFolder);
                 Debug.Log($"[CatalogVideoRecorder] {prototype.FamilyId}: seed {seed}, variant {variant} ({damage} damage in {BotSearchSeconds}s), " +
                           $"frames {start}..{start + length} ({length / (float)FramesPerSecond:0.0}s), seam difference {difference:0.00}/255, " +
                           $"damage in loop {damageAt[start + length] - damageAt[start]}");
@@ -182,8 +184,8 @@ namespace Multitask.EditorTools
             return (chosen.start, chosen.length, chosen.difference);
         }
 
-        /// <summary>Writes frames start..start+length-1, the last FadeFrames blended into the frames before start.</summary>
-        private static void WriteStretch(CatalogBot prototype, int seed, int variant, int start, int length, string frameFolder)
+        /// <summary>Writes frames start..start+length-1, the last fadeFrames blended into the frames before start.</summary>
+        private static void WriteStretch(CatalogBot prototype, int seed, int variant, int start, int length, int fadeFrames, string frameFolder)
         {
             if (Directory.Exists(frameFolder)) Directory.Delete(frameFolder, true);
             Directory.CreateDirectory(frameFolder);
@@ -191,27 +193,27 @@ namespace Multitask.EditorTools
             CatalogBot bot = Fresh(prototype);
             using Rig rig = StartBot(bot, seed, variant, render: true);
             var readback = new Texture2D(CatalogVideoPlayer.Width, CatalogVideoPlayer.Height, TextureFormat.RGB24, false);
-            var lead = new Color32[FadeFrames][];
+            var lead = new Color32[Mathf.Max(1, fadeFrames)][];
             try
             {
                 for (int frame = 0; frame < start + length; frame++)
                 {
                     bot.Step(frameTime);
-                    if (frame < start - FadeFrames) continue;
+                    if (frame < start - fadeFrames) continue;
                     Capture(rig, readback);
                     if (frame < start)
                     {
-                        lead[frame - (start - FadeFrames)] = readback.GetPixels32();
+                        lead[frame - (start - fadeFrames)] = readback.GetPixels32();
                         continue;
                     }
 
                     int output = frame - start;
-                    int fade = output - (length - FadeFrames);
-                    if (fade >= 0)
+                    int fade = output - (length - fadeFrames);
+                    if (fadeFrames > 0 && fade >= 0)
                     {
                         Color32[] pixels = readback.GetPixels32();
                         Color32[] target = lead[fade];
-                        float weight = (fade + 1f) / (FadeFrames + 1f);
+                        float weight = (fade + 1f) / (fadeFrames + 1f);
                         for (int index = 0; index < pixels.Length; index++) pixels[index] = Color32.Lerp(pixels[index], target[index], weight);
                         readback.SetPixels32(pixels);
                         readback.Apply();

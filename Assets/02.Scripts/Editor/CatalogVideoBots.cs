@@ -412,27 +412,25 @@ namespace Multitask.EditorTools
     {
         private const int ReactionFrames = 18;
         private const float WalkingPace = 0.55f;
-        private Vector2 previous;
         private int activeFrames;
 
         public override string FamilyId => "enter";
         public override string VariantPath => "Assets/07.Datas/Variants/enter-arrow.asset";
 
-        protected override void OnBegin() => previous = Player.anchoredPosition;
-
         public override void Step(float deltaTime)
         {
             var module = (EnterTargetMinigameModule)Module;
             Vector2 position = Player.anchoredPosition;
-            Vector2 velocity = position - previous;
-            previous = position;
             RectTransform target = Field<RectTransform>("target");
             bool active = module.IsTargetActive && target != null;
             // React like a person (the target stays on screen long enough to be seen) and move at a walking pace;
             // between targets walk back to the middle, so every cycle starts from the same picture.
             activeFrames = active ? activeFrames + 1 : 0;
             Vector2 goal = active ? (activeFrames > ReactionFrames ? target.anchoredPosition : position) : Vector2.zero;
-            var input = new Vector2(Steer(position.x, goal.x, velocity.x, 20f), Steer(position.y, goal.y, velocity.y, 20f));
+            // The player moves 240px/s * input with no inertia (8px a frame at full input), so asking for exactly the
+            // remaining distance lands on the goal and then stands still. A velocity-damped controller (Steer)
+            // overshoots at this step size and the player visibly shakes around the goal.
+            Vector2 input = (goal - position) / (240f * deltaTime);
             module.TickGame(deltaTime, Vector2.ClampMagnitude(input, WalkingPace));
         }
     }

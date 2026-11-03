@@ -274,7 +274,7 @@ class IntroRenderer:
         gd = ImageDraw.Draw(glyph)
         if style.get("shadow"):
             gd.text((glyph.size[0] / 2 + 6 * self.ss, glyph.size[1] / 2 + 6 * self.ss), text, font=font,
-                    fill=hex_rgb(style["shadow"]) + (int(150 * alpha),), anchor="mm")
+                    fill=hex_rgb(style["shadow"]) + (int(style.get("shadowAlpha", 150) * alpha),), anchor="mm")
         gd.text((glyph.size[0] / 2, glyph.size[1] / 2), text, font=font, fill=hex_rgb(style["color"]) + (int(255 * alpha),),
                 anchor="mm", stroke_width=int(style.get("stroke", 0) * self.ss),
                 stroke_fill=hex_rgb(style.get("strokeColor", "#000000")))
@@ -286,6 +286,20 @@ class IntroRenderer:
         gy = int((y0 + y1) / 2 + dy - glyph.size[1] / 2)
         img.paste(glyph, (gx, gy), glyph)
 
+    @staticmethod
+    def menu_matched_style(style):
+        """--export-menu pastes the glyph onto a transparent layer through its own alpha, which multiplies the shadow's
+        colour and alpha once more (white at 150 becomes grey 150 at alpha 88). The in-game title is that PNG, so the
+        video draws the shadow with the same resulting values to end on the identical picture."""
+        if not style.get("shadow"):
+            return style
+        a = style.get("shadowAlpha", 150)
+        r, g, b = hex_rgb(style["shadow"])
+        matched = dict(style)
+        matched["shadow"] = "#%02X%02X%02X" % tuple(round(c * a / 255) for c in (r, g, b))
+        matched["shadowAlpha"] = round(a * a / 255)
+        return matched
+
     def draw_title(self, img, b):
         cfg, tl = self.cfg["title"], self.tl
         start = tl["titleBeat"]
@@ -296,8 +310,9 @@ class IntroRenderer:
         scale = ease_out_back(t, 2.5) if anim == "slam" else 1.0
         alpha = ease_out_cubic(t) if anim == "fade" else 1.0
         dy = -(1 - ease_out_back(t, 1.6)) * self.H * 0.5 if anim == "drop" else 0.0
+        style = self.menu_matched_style(cfg)
         for word, quadrant in self.title_words():
-            glyph = self.text_glyph(word, self.title_font, cfg, alpha)
+            glyph = self.text_glyph(word, self.title_font, style, alpha)
             if scale != 1.0:
                 glyph = glyph.resize((max(1, int(glyph.size[0] * scale)), max(1, int(glyph.size[1] * scale))), Image.LANCZOS)
             self.place_in_quadrant(img, glyph, quadrant, dy)
