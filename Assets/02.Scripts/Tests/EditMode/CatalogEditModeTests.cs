@@ -114,6 +114,12 @@ namespace Multitask.Tests.EditMode
                 UnityEngine.UI.Image practiceFill = (UnityEngine.UI.Image)view.CatalogPracticeButton.targetGraphic;
                 Assert.That(practiceFill.color, Is.EqualTo(MenuTheme.PrimaryAction));
                 Assert.That(((UnityEngine.UI.Image)view.CatalogBackButton.targetGraphic).color, Is.EqualTo(MenuTheme.Block));
+
+                // No colour code: header and tags are the screen colour / white, the control group is a shape.
+                Assert.That(view.CatalogHeader.color, Is.EqualTo(MenuTheme.Green));
+                Assert.That(view.CatalogRowShapes, Has.Length.EqualTo(CatalogDefinition.RequiredPageCount * 3));
+                Assert.That(view.CatalogHeaderShapes, Has.Length.EqualTo(3));
+                Assert.That(view.CatalogRowTags.Select(tag => tag.color), Has.All.EqualTo(MenuTheme.Block));
             }
             finally
             {

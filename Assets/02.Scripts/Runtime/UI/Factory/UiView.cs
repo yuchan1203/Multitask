@@ -59,6 +59,9 @@ namespace Multitask.UI
         public Image[] CatalogRowTags;
         public TMP_Text[] CatalogRowNames;
         public Image CatalogHeader;
+        // Control-group shapes: three per row (row * 3 + group) and three in the header; one is shown at a time.
+        public GameObject[] CatalogRowShapes;
+        public GameObject[] CatalogHeaderShapes;
         public TMP_Text CatalogHeaderTitle;
         public TMP_Text CatalogHeaderInfo;
         public RawImage CatalogVideoImage;

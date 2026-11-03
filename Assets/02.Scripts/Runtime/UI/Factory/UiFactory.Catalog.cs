@@ -38,6 +38,9 @@ namespace Multitask.UI
             BuildPracticeSetupPanel(view);
         }
 
+        /// <summary>Anchor point for a reference-pixel position measured from the top-left corner.</summary>
+        private static Vector2 ReferenceAnchor(float x, float y) => new(x / MenuTheme.ReferenceWidth, 1f - y / MenuTheme.ReferenceHeight);
+
         private static void BuildCatalogLegend(Transform screen)
         {
             string[] labels = { "1축 이동", "2축 이동", "동작 키" };
@@ -45,8 +48,7 @@ namespace Multitask.UI
             {
                 CatalogControlGroup group = (CatalogControlGroup)index;
                 float left = 1278f + index * 200f;
-                MenuTheme.TopLeftRect(left, 58f, left + 34f, 92f, out Vector2 swatchMin, out Vector2 swatchMax);
-                CreateThemeBlock($"Legend{group}", screen, swatchMin, swatchMax, CatalogGroupColor(group), MenuTheme.TagRadius, pressable: false);
+                CreateGroupShape($"Legend{group}", screen, group, ReferenceAnchor(left + 17f, 75f), 34f);
                 MenuTheme.TopLeftRect(left + 44f, 50f, left + 196f, 100f, out Vector2 labelMin, out Vector2 labelMax);
                 CreateText($"Legend{group}Label", screen, labels[index], 24, FontStyle.Bold, TextAnchor.MiddleLeft,
                     labelMin, labelMax, MenuTheme.Ink);
@@ -56,12 +58,22 @@ namespace Multitask.UI
         private static void BuildCatalogList(UiView view, Transform screen)
         {
             ThemeList list = BuildThemeList(screen, "CatalogList", "CatalogRow", CatalogDefinition.RequiredPageCount,
-                CatalogListLeft, CatalogContentTop, CatalogListRight, CatalogListBottom, MenuTheme.Blue);
+                CatalogListLeft, CatalogContentTop, CatalogListRight, CatalogListBottom, MenuTheme.Block);
             view.CatalogRows = list.Rows;
             view.CatalogRowBorders = list.Borders;
             view.CatalogRowFills = list.Fills;
             view.CatalogRowTags = list.Tags;
             view.CatalogRowNames = list.Names;
+            view.CatalogRowShapes = new GameObject[list.Rows.Length * 3];
+            for (int row = 0; row < list.Rows.Length; row++)
+            {
+                list.Names[row].rectTransform.offsetMax = new Vector2(-58f, 0f);
+                for (int group = 0; group < 3; group++)
+                {
+                    view.CatalogRowShapes[row * 3 + group] = CreateGroupShape("Shape" + (CatalogControlGroup)group,
+                        list.Rows[row].transform, (CatalogControlGroup)group, new Vector2(1f, 0.5f), 30f, new Vector2(-32f, 0f));
+                }
+            }
         }
 
         private static void BuildCatalogDetail(UiView view, Transform screen)
@@ -80,11 +92,19 @@ namespace Multitask.UI
             headerRect.offsetMax = new Vector2(-MenuTheme.Border, -MenuTheme.Border);
             view.CatalogHeader = headerRect.gameObject.AddComponent<Image>();
             view.CatalogHeader.sprite = GetUiWhiteSprite();
-            view.CatalogHeader.color = MenuTheme.Blue;
+            view.CatalogHeader.color = MenuTheme.Green;
             view.CatalogHeader.raycastTarget = false;
             AddRoundedCorners(view.CatalogHeader, MenuTheme.BlockRadius - MenuTheme.Border);
             view.CatalogHeaderTitle = CreateText("Title", headerRect, "-", 34, FontStyle.Bold, TextAnchor.MiddleLeft,
                 new Vector2(0.02f, 0f), new Vector2(0.6f, 1f), MenuTheme.Ink);
+            view.CatalogHeaderTitle.rectTransform.offsetMin = new Vector2(52f, 0f);
+            view.CatalogHeaderShapes = new GameObject[3];
+            for (int group = 0; group < 3; group++)
+            {
+                view.CatalogHeaderShapes[group] = CreateGroupShape("Shape" + (CatalogControlGroup)group, headerRect,
+                    (CatalogControlGroup)group, new Vector2(0f, 0.5f), 32f, new Vector2(36f, 0f));
+            }
+
             view.CatalogHeaderInfo = CreateText("Info", headerRect, "01 / 11", 24, FontStyle.Bold, TextAnchor.MiddleRight,
                 new Vector2(0.4f, 0f), new Vector2(0.98f, 1f), MenuTheme.Ink);
 
@@ -116,15 +136,43 @@ namespace Multitask.UI
                 hintMin, hintMax, MenuTheme.MutedInk);
         }
 
-        /// <summary>Colour of a catalog control group (§6.3): blue one-axis move, yellow two-axis move, red action key.</summary>
-        internal static Color CatalogGroupColor(CatalogControlGroup group)
+        /// <summary>
+        /// Control-group mark (§6.3): a circle for one-axis move, a diamond for two-axis move, a square for the action key.
+        /// Drawn as images, not glyphs, so it does not depend on the font. Ink on the paper, never a colour.
+        /// </summary>
+        private static GameObject CreateGroupShape(string name, Transform parent, CatalogControlGroup group, Vector2 anchor, float size)
         {
-            return group switch
+            return CreateGroupShape(name, parent, group, anchor, size, Vector2.zero);
+        }
+
+        private static GameObject CreateGroupShape(
+            string name, Transform parent, CatalogControlGroup group, Vector2 anchor, float size, Vector2 offset)
+        {
+            RectTransform rect = CreateRect(name, parent, anchor, anchor);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = offset;
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = GetUiWhiteSprite();
+            image.color = MenuTheme.Ink;
+            image.raycastTarget = false;
+            switch (group)
             {
-                CatalogControlGroup.TwoAxis => MenuTheme.Yellow,
-                CatalogControlGroup.Action => MenuTheme.Red,
-                _ => MenuTheme.Blue
-            };
+                case CatalogControlGroup.TwoAxis:
+                    rect.sizeDelta = new Vector2(size * 0.76f, size * 0.76f);
+                    rect.localEulerAngles = new Vector3(0f, 0f, 45f);
+                    AddRoundedCorners(image, 3f);
+                    break;
+                case CatalogControlGroup.Action:
+                    rect.sizeDelta = new Vector2(size * 0.84f, size * 0.84f);
+                    AddRoundedCorners(image, 4f);
+                    break;
+                default:
+                    rect.sizeDelta = new Vector2(size, size);
+                    AddRoundedCorners(image, size * 0.5f);
+                    break;
+            }
+
+            return rect.gameObject;
         }
 
         private static void BuildPracticeSetupPanel(UiView view)

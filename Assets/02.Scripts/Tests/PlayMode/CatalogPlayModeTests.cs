@@ -12,6 +12,21 @@ namespace Multitask.Tests.PlayMode
     /// <summary>Catalog list, keys, colours and video (GAME_DESIGN_SPEC §6.3).</summary>
     public sealed class CatalogPlayModeTests : InputTestFixture
     {
+        /// <summary>The control-group mark shown on a catalog row (exactly one of its three shapes is active).</summary>
+        private static CatalogControlGroup ShownShape(UiView view, int row)
+        {
+            int found = -1;
+            for (int group = 0; group < 3; group++)
+            {
+                if (!view.CatalogRowShapes[row * 3 + group].activeSelf) continue;
+                Assert.That(found, Is.EqualTo(-1), $"row {row} shows two shapes");
+                found = group;
+            }
+
+            Assert.That(found, Is.GreaterThanOrEqualTo(0), $"row {row} shows no shape");
+            return (CatalogControlGroup)found;
+        }
+
         private Keyboard keyboard;
 
         [UnityTest]
@@ -31,9 +46,10 @@ namespace Multitask.Tests.PlayMode
             Assert.That(view.CatalogRowNames[3].text, Is.EqualTo("받기"));
             Assert.That(view.CatalogRowFills[0].color, Is.EqualTo(MenuTheme.Green), "the chosen row is the screen colour");
             Assert.That(view.CatalogRowFills[1].color, Is.EqualTo(MenuTheme.Block));
-            Assert.That(view.CatalogRowTags[0].color, Is.EqualTo(MenuTheme.Blue), "dodge moves on one axis");
-            Assert.That(view.CatalogRowTags[1].color, Is.EqualTo(MenuTheme.Red), "click uses an action key");
-            Assert.That(view.CatalogRowTags[9].color, Is.EqualTo(MenuTheme.Yellow), "enter moves on two axes");
+            Assert.That(ShownShape(view, 0), Is.EqualTo(CatalogControlGroup.Axis), "dodge moves on one axis");
+            Assert.That(ShownShape(view, 1), Is.EqualTo(CatalogControlGroup.Action), "click uses an action key");
+            Assert.That(ShownShape(view, 9), Is.EqualTo(CatalogControlGroup.TwoAxis), "enter moves on two axes");
+            Assert.That(view.CatalogRowTags[1].color, Is.EqualTo(MenuTheme.Block), "tags carry no colour code");
             Assert.That(view.CatalogVideoFallback.gameObject.activeSelf, Is.False, "every family has a video");
             Assert.That(controller.CatalogVideo.HasPoster, Is.True);
 

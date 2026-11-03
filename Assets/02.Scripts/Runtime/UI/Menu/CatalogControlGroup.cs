@@ -3,7 +3,7 @@ using Multitask.Data;
 
 namespace Multitask.UI
 {
-    /// <summary>How a family is controlled, for the catalog's colour coding (GAME_DESIGN_SPEC §6.3).</summary>
+    /// <summary>How a family is controlled, for the catalog's shape coding (GAME_DESIGN_SPEC §6.3).</summary>
     public enum CatalogControlGroup
     {
         Axis = 0,

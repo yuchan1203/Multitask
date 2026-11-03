@@ -112,7 +112,7 @@ namespace Multitask.UI
 
             string familyId = catalog != null ? catalog.GetFamilyId(index) : string.Empty;
             CatalogControlGroup group = CatalogControlGroups.Of(familyId, definitions);
-            Paint(view.CatalogHeader, UiFactory.CatalogGroupColor(group));
+            ShowShape(view.CatalogHeaderShapes, 0, group);
             SetText(view.CatalogHeaderTitle, catalog != null ? catalog.GetFamilyName(index) : string.Empty);
             string position = $"{index + 1:00} / {count:00}";
             SetText(view.CatalogHeaderInfo, CatalogControlGroups.HasVerticalVariant(familyId, definitions) ? $"세로 변형 있음   |   {position}" : position);
@@ -141,7 +141,7 @@ namespace Multitask.UI
                 string familyId = catalog.GetFamilyId(row);
                 Paint(At(view.CatalogRowBorders, row), chosen ? MenuTheme.Ink : Color.clear);
                 Paint(At(view.CatalogRowFills, row), chosen ? MenuTheme.Green : MenuTheme.Block);
-                Paint(At(view.CatalogRowTags, row), UiFactory.CatalogGroupColor(CatalogControlGroups.Of(familyId, definitions)));
+                ShowShape(view.CatalogRowShapes, row * 3, CatalogControlGroups.Of(familyId, definitions));
                 SetText(At(view.CatalogRowNames, row), catalog.GetFamilyName(row));
             }
         }
@@ -171,6 +171,17 @@ namespace Multitask.UI
             }
 
             return builder.ToString();
+        }
+
+        /// <summary>Shows the mark of <paramref name="group"/> among the three shapes that start at <paramref name="first"/>.</summary>
+        private static void ShowShape(GameObject[] shapes, int first, CatalogControlGroup group)
+        {
+            if (shapes == null) return;
+            for (int shape = 0; shape < 3; shape++)
+            {
+                int index = first + shape;
+                if (index < shapes.Length && shapes[index] != null) shapes[index].SetActive(shape == (int)group);
+            }
         }
 
         private void Paint(Graphic graphic, Color color)

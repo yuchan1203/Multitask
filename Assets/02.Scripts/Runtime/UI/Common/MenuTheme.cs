@@ -18,8 +18,8 @@ namespace Multitask.UI
         public static readonly Color Green = Hex(0x9BE58AFF);
         public static readonly Color Blue = Hex(0x7FC8FFFF);
 
-        /// <summary>Main action, one per screen.</summary>
-        public static Color PrimaryAction => Red;
+        /// <summary>Main action, one per screen: yellow, the emphasis colour (red and the other screen colours belong to screens).</summary>
+        public static Color PrimaryAction => Yellow;
 
         public const float Border = 5f;
         public const float PressBorder = 10f;
