@@ -23,6 +23,7 @@ namespace Multitask.Progress
         public const int DifficultyCount = 6;
 
         public const float DefaultEffectsVolume = 0.65f;
+        public const float DefaultMusicVolume = 0.65f;
         public const string DefaultRightShiftKey = "Numpad0";
         public const string DefaultSpaceKey = "Space";
 
@@ -33,7 +34,8 @@ namespace Multitask.Progress
         public string actionSpace = DefaultSpaceKey;
         public float effectsVolume = DefaultEffectsVolume;
         public bool effectsEnabled = true;
-        public bool highContrast;
+        // Added after the first release; older saves and MT6- codes lack it and read as the default.
+        public float musicVolume = DefaultMusicVolume;
         public bool fullscreen;
         public int resolutionIndex = 1;
 
@@ -108,7 +110,8 @@ namespace Multitask.Progress
                 return false;
             }
 
-            if (Mathf.Abs(effectsVolume - DefaultEffectsVolume) > 0.001f || !effectsEnabled || highContrast)
+            if (Mathf.Abs(effectsVolume - DefaultEffectsVolume) > 0.001f || !effectsEnabled ||
+                Mathf.Abs(musicVolume - DefaultMusicVolume) > 0.001f)
             {
                 return false;
             }

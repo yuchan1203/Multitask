@@ -158,7 +158,7 @@ Multitask 1 (`game_id = multitask_1`)이 넣는 형태는 참고용이다. 필�
   "actionSpace": "Space",
   "effectsVolume": 0.65,
   "effectsEnabled": true,
-  "highContrast": false,
+  "musicVolume": 0.65,
   "fullscreen": false,
   "resolutionIndex": 1
 }

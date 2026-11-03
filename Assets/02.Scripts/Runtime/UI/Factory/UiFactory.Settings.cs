@@ -1,5 +1,6 @@
 using Multitask.Cloud;
 using Multitask.Core;
+using Multitask.Progress;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,215 +9,265 @@ namespace Multitask.UI
 {
     internal static partial class UiFactory
     {
+        /// <summary>Name of the row that holds the window/resolution controls; hidden as a whole on the web.</summary>
+        internal const string SettingsDisplayRowName = "DisplayRow";
+
+        // Settings layout in 1920x1080 reference pixels from the top-left corner (GAME_DESIGN_SPEC §14, §17.3).
+        // Same list + detail frame as the catalog. The list grows with the page count (fixed row pitch), and a page
+        // holds up to six rows of RowPitch, so adding an option or a page means adding a row or a name, not re-laying out.
+        private const float SettingsListRowPitch = 110f;
+        private const float SettingsRowPitch = 100f;
+        private const float SettingsFrameBottom = 860f;
+        private const float SettingsContentLeft = 586f;
+        private const float SettingsContentRight = 1838f;
+        private const float SettingsControlLeft = 930f;
+        private const float SettingsRowTop = 266f;
+
+        /// <summary>SettingScene: a list of five pages on the left, the chosen page's controls on the right (toy theme).</summary>
         private static void BuildSettingsScreen(UiView view, Transform canvas)
         {
-            view.SettingsScreen = CreateScreen("SettingsScreen", canvas, menuBackdrop: true);
+            view.SettingsScreen = CreatePanel("SettingsScreen", canvas, Vector2.zero, Vector2.one, MenuTheme.Paper);
             Transform screen = view.SettingsScreen.transform;
+            BuildThemeTopBar(screen, "SETTING", MenuTheme.Blue, out view.SettingsBackButton);
+            BuildSettingsList(view, screen);
+            BuildSettingsFrame(view, screen);
 
-            CreateText("SettingsTitle", screen, "설정", 44, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.3f, 0.91f), new Vector2(0.7f, 0.98f), MenuInk);
-            view.SettingsBackButton = CreateButton("SettingsBack", screen, "메인 메뉴", 20,
-                new Vector2(0.03f, 0.90f), new Vector2(0.17f, 0.97f), MenuButtonFill);
+            view.SettingsPages = new[]
+            {
+                BuildGeneralPage(view, screen),
+                BuildControlPage(view, screen),
+                BuildAccountCodePage(view, screen),
+                BuildCloudPage(view, screen)
+            };
 
-            RowStack rows = new(SettingsCardTop - SettingsCardPadding);
+            MenuTheme.TopLeftRect(CatalogListLeft, CatalogListBottom - 48f, 1500f, CatalogListBottom, out Vector2 hintMin, out Vector2 hintMax);
+            CreateText("SettingsKeyHint", screen, "고르기  W S 또는 위 아래 방향키      나가기  Esc", 22, FontStyle.Bold, TextAnchor.MiddleLeft,
+                hintMin, hintMax, MenuTheme.MutedInk);
 
-            CreateSectionLabel("SectionSound", screen, "소리", rows.Take(SettingsSectionHeight, SettingsLabelGap));
+            // Buttons inside the settings screen must not take W/S/arrow navigation: those keys pick the page.
+            foreach (Button button in view.SettingsScreen.GetComponentsInChildren<Button>(true))
+            {
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+            }
 
-            UiRow volumeRow = rows.Take(SettingsRowHeight, SettingsRowGap);
-            view.VolumeDownButton = CreateButton("VolumeDown", screen, "효과음 -", 22,
-                volumeRow.Min(0.19f), volumeRow.Max(0.35f), MenuButtonFill);
-            view.SettingsSummary = CreateText("SettingsSummary", screen, SettingsLabelPresentation.Volume(1f), 22, FontStyle.Bold, TextAnchor.MiddleCenter,
-                volumeRow.Min(0.37f), volumeRow.Max(0.63f), MenuTitle);
-            view.VolumeUpButton = CreateButton("VolumeUp", screen, "효과음 +", 22,
-                volumeRow.Min(0.65f), volumeRow.Max(0.81f), MenuButtonFill);
-
-            UiRow effectsRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
-            view.EffectsToggleButton = CreateButton("EffectsToggle", screen, SettingsLabelPresentation.Effects(true), 22,
-                effectsRow.Min(0.19f), effectsRow.Max(0.81f), MenuButtonFill);
-
-            CreateSectionLabel("SectionScreen", screen, "화면", rows.Take(SettingsSectionHeight, SettingsLabelGap));
-
-            // Always lay out the desktop rows (the UI prefab is built this way); ApplyPlatformLayout
-            // removes the window/resolution row on the web afterwards.
-            UiRow contrastRow = rows.Take(SettingsRowHeight, SettingsRowGap);
-            view.ContrastToggleButton = CreateButton("ContrastToggle", screen, SettingsLabelPresentation.Contrast(false), 22,
-                contrastRow.Min(0.19f), contrastRow.Max(0.81f), MenuButtonFill);
-
-            UiRow displayRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
-            view.FullscreenToggleButton = CreateButton("FullscreenToggle", screen, SettingsLabelPresentation.Fullscreen(false), 20,
-                displayRow.Min(0.19f), displayRow.Max(0.48f), MenuButtonFill);
-            view.ResolutionButton = CreateButton("Resolution", screen,
-                SettingsLabelPresentation.Resolution(SettingsLabelPresentation.DefaultResolutionLabel), 20,
-                displayRow.Min(0.52f), displayRow.Max(0.81f), MenuButtonFill);
-
-            CreateSectionLabel("SectionControl", screen, "조작", rows.Take(SettingsSectionHeight, SettingsLabelGap));
-
-            UiRow actionRow = rows.Take(SettingsRowHeight, SettingsSectionGap);
-            view.ActionRightShiftButton = CreateButton("ActionRightShift", screen, "동작 A | NUMPAD 0", 18,
-                actionRow.Min(0.19f), actionRow.Max(0.48f), MenuButtonFill);
-            view.ActionSpaceButton = CreateButton("ActionSpace", screen, "동작 B | SPACE", 18,
-                actionRow.Min(0.52f), actionRow.Max(0.81f), MenuButtonFill);
-
-            CreateSectionLabel("SectionAccount", screen, "계정 코드", rows.Take(SettingsSectionHeight, SettingsLabelGap));
-
-            UiRow codeRow = rows.Take(SettingsCodeHeight, SettingsRowGap);
-            view.AccountCodeInput = CreateAccountCodeField("AccountCodeInput", screen,
-                codeRow.Min(0.19f), codeRow.Max(0.81f));
-
-            UiRow codeButtonRow = rows.Take(SettingsRowHeight, SettingsLabelGap);
-            view.AccountCodeCopyButton = CreateButton("AccountCodeCopy", screen, "복사", 18,
-                codeButtonRow.Min(0.19f), codeButtonRow.Max(0.37f), MenuButtonFill);
-            view.AccountCodePasteButton = CreateButton("AccountCodePaste", screen, "붙여넣기", 18,
-                codeButtonRow.Min(0.41f), codeButtonRow.Max(0.59f), MenuButtonFill);
-            view.AccountCodeApplyButton = CreateButton("AccountCodeApply", screen, "적용", 18,
-                codeButtonRow.Min(0.63f), codeButtonRow.Max(0.81f), MenuButtonAccent);
-
-            UiRow feedbackRow = rows.Take(SettingsFeedbackHeight, SettingsSectionGap);
-            view.AccountCodeFeedback = CreateText("AccountCodeFeedback", screen, string.Empty, 16, FontStyle.Normal, TextAnchor.MiddleCenter,
-                feedbackRow.Min(0.17f), feedbackRow.Max(0.83f), MenuInk);
-
-            CreateSectionLabel("SectionCloud", screen, "bluepixel 계정", rows.Take(SettingsSectionHeight, SettingsLabelGap));
-
-            UiRow cloudStatusRow = rows.Take(SettingsFeedbackHeight, SettingsRowGap);
-            view.CloudAccountStatus = CreateText("CloudAccountStatus", screen, CloudUserMessages.Guest, 16, FontStyle.Normal, TextAnchor.MiddleCenter,
-                cloudStatusRow.Min(0.17f), cloudStatusRow.Max(0.83f), MenuInk);
-
-            UiRow emailRow = rows.Take(SettingsRowHeight, SettingsRowGap);
-            view.CloudEmailInput = CreateSingleLineField("CloudEmailInput", screen, "이메일",
-                emailRow.Min(0.19f), emailRow.Max(0.81f), TMP_InputField.ContentType.EmailAddress);
-
-            UiRow passwordRow = rows.Take(SettingsRowHeight, SettingsRowGap);
-            view.CloudPasswordInput = CreateSingleLineField("CloudPasswordInput", screen, "비밀번호",
-                passwordRow.Min(0.19f), passwordRow.Max(0.81f), TMP_InputField.ContentType.Password);
-
-            UiRow cloudButtonRow = rows.Take(SettingsRowHeight, SettingsLabelGap);
-            view.CloudLoginButton = CreateButton("CloudLogin", screen, "로그인", 18,
-                cloudButtonRow.Min(0.19f), cloudButtonRow.Max(0.39f), MenuButtonFill);
-            view.CloudLogoutButton = CreateButton("CloudLogout", screen, "로그아웃", 18,
-                cloudButtonRow.Min(0.42f), cloudButtonRow.Max(0.61f), MenuButtonFill);
-            view.CloudRememberSessionButton = CreateButton("CloudRememberSession", screen,
-                CloudUserMessages.RememberSession(false), 18,
-                cloudButtonRow.Min(0.64f), cloudButtonRow.Max(0.81f), MenuButtonFill);
-
-            UiRow cloudFeedbackRow = rows.Take(SettingsFeedbackHeight, 0f);
-            view.CloudAccountFeedback = CreateText("CloudAccountFeedback", screen, string.Empty, 16, FontStyle.Normal, TextAnchor.MiddleCenter,
-                cloudFeedbackRow.Min(0.17f), cloudFeedbackRow.Max(0.83f), MenuInk);
-
-            CreateText("SettingsHelp", screen, "설정은 자동 저장됩니다 | ESC로 돌아가기", 16, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.18f, 0.005f), new Vector2(0.82f, 0.045f), MenuInk);
-
-            RectTransform card = CreateCard("SettingsCard", screen,
-                new Vector2(SettingsCardLeft, rows.Bottom - SettingsCardPadding),
-                new Vector2(SettingsCardRight, SettingsCardTop));
-            card.SetSiblingIndex(1);
-            view.SettingsCard = card;
+            for (int index = 1; index < view.SettingsPages.Length; index++)
+            {
+                view.SettingsPages[index].SetActive(false);
+            }
 
             view.SettingsScreen.SetActive(false);
             ApplyPlatformLayout(view, GameSettingsService.ScreenControlsSupported);
         }
 
+        private static void BuildSettingsList(UiView view, Transform screen)
+        {
+            int count = SettingsPresenter.PageCount;
+            float listBottom = CatalogContentTop + 2f * MenuTheme.Border + 24f + count * SettingsListRowPitch;
+            ThemeList list = BuildThemeList(screen, "SettingsList", "SettingsRow", count,
+                CatalogListLeft, CatalogContentTop, CatalogListRight, listBottom, MenuTheme.Block);
+            view.SettingsRows = list.Rows;
+            view.SettingsRowBorders = list.Borders;
+            view.SettingsRowFills = list.Fills;
+            view.SettingsRowTags = list.Tags;
+            view.SettingsRowNames = list.Names;
+        }
+
+        /// <summary>Ink frame with the blue page header on top of a white body (same frame as the catalog detail).</summary>
+        private static void BuildSettingsFrame(UiView view, Transform screen)
+        {
+            MenuTheme.TopLeftRect(CatalogDetailLeft, CatalogContentTop, CatalogDetailRight, SettingsFrameBottom, out Vector2 frameMin, out Vector2 frameMax);
+            GameObject frame = CreatePanel("SettingsFrame", screen, frameMin, frameMax, MenuTheme.Ink, MenuTheme.BlockRadius);
+            frame.GetComponent<Image>().raycastTarget = false;
+            float frameHeight = SettingsFrameBottom - CatalogContentTop;
+            float headerBottom = (MenuTheme.Border + CatalogHeaderHeight) / frameHeight;
+
+            RectTransform bodyRect = CreateRect("Body", frame.transform, Vector2.zero, new Vector2(1f, 1f - headerBottom));
+            bodyRect.offsetMin = new Vector2(MenuTheme.Border, MenuTheme.Border);
+            bodyRect.offsetMax = new Vector2(-MenuTheme.Border, -MenuTheme.Border);
+            Image body = bodyRect.gameObject.AddComponent<Image>();
+            body.sprite = GetUiWhiteSprite();
+            body.color = MenuTheme.Block;
+            body.raycastTarget = false;
+            AddRoundedCorners(body, MenuTheme.BlockRadius - MenuTheme.Border);
+
+            RectTransform headerRect = CreateRect("Header", frame.transform, new Vector2(0f, 1f - headerBottom), Vector2.one);
+            headerRect.offsetMin = new Vector2(MenuTheme.Border, 0f);
+            headerRect.offsetMax = new Vector2(-MenuTheme.Border, -MenuTheme.Border);
+            view.SettingsHeader = headerRect.gameObject.AddComponent<Image>();
+            view.SettingsHeader.sprite = GetUiWhiteSprite();
+            view.SettingsHeader.color = MenuTheme.Blue;
+            view.SettingsHeader.raycastTarget = false;
+            AddRoundedCorners(view.SettingsHeader, MenuTheme.BlockRadius - MenuTheme.Border);
+            view.SettingsHeaderTitle = CreateText("Title", headerRect, "-", 34, FontStyle.Bold, TextAnchor.MiddleLeft,
+                new Vector2(0.02f, 0f), new Vector2(0.6f, 1f), MenuTheme.Ink);
+            view.SettingsHeaderInfo = CreateText("Info", headerRect, "01 / 05", 24, FontStyle.Bold, TextAnchor.MiddleRight,
+                new Vector2(0.4f, 0f), new Vector2(0.98f, 1f), MenuTheme.Ink);
+        }
+
+        /// <summary>A page: a transparent full-screen layer, so its children are placed in screen reference pixels.</summary>
+        private static GameObject CreateSettingsPage(string name, Transform screen)
+        {
+            return CreateRect(name, screen, Vector2.zero, Vector2.one).gameObject;
+        }
+
+        private static float SettingsRowAt(int row) => SettingsRowTop + row * SettingsRowPitch;
+
+        /// <summary>One row of a volume control: label, minus, the current percent, plus.</summary>
+        private static TMP_Text BuildVolumeRow(
+            GameObject page, string key, string label, string summary, float top, out Button down, out Button up)
+        {
+            PageLabel(page, key + "Label", label, top);
+            down = PageButton(key + "Down", page, "-", 40, SettingsControlLeft, top, SettingsControlLeft + 120f, top + 80f, MenuTheme.Block);
+            TMP_Text text = PageText(key + "Summary", page, summary, 30, TextAnchor.MiddleCenter,
+                SettingsControlLeft + 140f, top, SettingsControlLeft + 540f, top + 80f, MenuTheme.Ink);
+            up = PageButton(key + "Up", page, "+", 40, SettingsControlLeft + 560f, top, SettingsControlLeft + 680f, top + 80f, MenuTheme.Block);
+            return text;
+        }
+
+        private static GameObject BuildGeneralPage(UiView view, Transform screen)
+        {
+            GameObject page = CreateSettingsPage("GeneralPage", screen);
+            view.SettingsSummary = BuildVolumeRow(page, "Volume", "효과음 볼륨", SettingsLabelPresentation.Volume(PlayerAccountState.DefaultEffectsVolume),
+                SettingsRowAt(0), out view.VolumeDownButton, out view.VolumeUpButton);
+
+            float top = SettingsRowAt(1);
+            PageLabel(page, "EffectsLabel", "효과음", top);
+            view.EffectsToggleButton = PageButton("EffectsToggle", page, SettingsLabelPresentation.Effects(true), 28,
+                SettingsControlLeft, top, SettingsControlLeft + 400f, top + 80f, MenuTheme.Block);
+
+            view.MusicSummary = BuildVolumeRow(page, "MusicVolume", "배경음악 볼륨", SettingsLabelPresentation.MusicVolume(PlayerAccountState.DefaultMusicVolume),
+                SettingsRowAt(2), out view.MusicVolumeDownButton, out view.MusicVolumeUpButton);
+
+            // Always laid out (the UI prefab is built this way) and last on the page; ApplyPlatformLayout hides
+            // the whole row on the web, so nothing below it has to move.
+            top = SettingsRowAt(3);
+            GameObject displayRow = CreateSettingsPage(SettingsDisplayRowName, page.transform);
+            PageLabel(displayRow, "DisplayLabel", "창 / 해상도", top);
+            view.FullscreenToggleButton = PageButton("FullscreenToggle", displayRow, SettingsLabelPresentation.Fullscreen(false), 26,
+                SettingsControlLeft, top, SettingsControlLeft + 380f, top + 80f, MenuTheme.Block);
+            view.ResolutionButton = PageButton("Resolution", displayRow,
+                SettingsLabelPresentation.Resolution(SettingsLabelPresentation.DefaultResolutionLabel), 26,
+                SettingsControlLeft + 400f, top, SettingsControlLeft + 780f, top + 80f, MenuTheme.Block);
+            return page;
+        }
+
+        private static GameObject BuildControlPage(UiView view, Transform screen)
+        {
+            GameObject page = CreateSettingsPage("ControlPage", screen);
+            float top = SettingsRowTop;
+            view.ActionRightShiftButton = PageButton("ActionRightShift", page, "동작 A | NUMPAD 0", 28,
+                SettingsContentLeft, top, SettingsContentLeft + 610f, top + 90f, MenuTheme.Block);
+            view.ActionSpaceButton = PageButton("ActionSpace", page, "동작 B | SPACE", 28,
+                SettingsContentLeft + 640f, top, SettingsContentRight, top + 90f, MenuTheme.Block);
+            PageText("ActionKeyHint", page, "버튼을 누르고 새 키를 누르세요\nWASD·방향키·Esc는 동작 키로 쓸 수 없습니다", 24, TextAnchor.MiddleLeft,
+                SettingsContentLeft, top + 120f, SettingsContentRight, top + 220f, MenuTheme.MutedInk).textWrappingMode = TextWrappingModes.Normal;
+            view.ActionKeyFeedback = PageText("ActionKeyFeedback", page, string.Empty, 26, TextAnchor.MiddleCenter,
+                SettingsContentLeft, top + 250f, SettingsContentRight, top + 320f, MenuTheme.Ink);
+            return page;
+        }
+
+        private static GameObject BuildAccountCodePage(UiView view, Transform screen)
+        {
+            GameObject page = CreateSettingsPage("AccountCodePage", screen);
+            float top = SettingsRowTop;
+            MenuTheme.TopLeftRect(SettingsContentLeft, top, SettingsContentRight, top + 200f, out Vector2 codeMin, out Vector2 codeMax);
+            view.AccountCodeInput = CreateThemeInputField("AccountCodeInput", page.transform, "MT6- 계정 코드", 24,
+                codeMin, codeMax, TMP_InputField.ContentType.Standard, multiLine: true);
+            view.AccountCodeInput.characterLimit = Multitask.Progress.AccountCodeCodec.MaxCodeLength;
+
+            top += 224f;
+            view.AccountCodeCopyButton = PageButton("AccountCodeCopy", page, "복사", 28,
+                SettingsContentLeft, top, SettingsContentLeft + 300f, top + 80f, MenuTheme.Block);
+            view.AccountCodePasteButton = PageButton("AccountCodePaste", page, "붙여넣기", 28,
+                SettingsContentLeft + 320f, top, SettingsContentLeft + 620f, top + 80f, MenuTheme.Block);
+            view.AccountCodeFeedback = PageText("AccountCodeFeedback", page, string.Empty, 26, TextAnchor.MiddleCenter,
+                SettingsContentLeft, top + 110f, SettingsContentRight, top + 180f, MenuTheme.Ink);
+
+            PageText("AccountCodeHint", page, "설정은 바꾸는 즉시 이 기기에 저장됩니다", 24, TextAnchor.MiddleLeft,
+                SettingsContentLeft, top + 200f, SettingsContentRight, top + 260f, MenuTheme.MutedInk);
+
+            // The one primary action of the screen sits at the bottom right of the body, like the catalog's practice button.
+            view.AccountCodeApplyButton = PageButton("AccountCodeApply", page, "적용", 30,
+                1518f, SettingsFrameBottom + 20f, CatalogDetailRight, SettingsFrameBottom + 110f, MenuTheme.PrimaryAction);
+            return page;
+        }
+
+        private static GameObject BuildCloudPage(UiView view, Transform screen)
+        {
+            GameObject page = CreateSettingsPage("CloudPage", screen);
+            float top = SettingsRowTop - 8f;
+            view.CloudAccountStatus = PageText("CloudAccountStatus", page, CloudUserMessages.Guest, 26, TextAnchor.MiddleLeft,
+                SettingsContentLeft, top, SettingsContentRight, top + 60f, MenuTheme.Ink);
+
+            top += 86f;
+            PageLabel(page, "EmailLabel", "이메일", top);
+            MenuTheme.TopLeftRect(SettingsControlLeft - 150f, top, SettingsContentRight, top + 80f, out Vector2 emailMin, out Vector2 emailMax);
+            view.CloudEmailInput = CreateThemeInputField("CloudEmailInput", page.transform, "이메일", 26,
+                emailMin, emailMax, TMP_InputField.ContentType.EmailAddress, multiLine: false);
+
+            top += 100f;
+            PageLabel(page, "PasswordLabel", "비밀번호", top);
+            MenuTheme.TopLeftRect(SettingsControlLeft - 150f, top, SettingsContentRight, top + 80f, out Vector2 passwordMin, out Vector2 passwordMax);
+            view.CloudPasswordInput = CreateThemeInputField("CloudPasswordInput", page.transform, "비밀번호", 26,
+                passwordMin, passwordMax, TMP_InputField.ContentType.Password, multiLine: false);
+
+            top += 110f;
+            view.CloudLoginButton = PageButton("CloudLogin", page, "로그인", 28,
+                SettingsContentLeft, top, SettingsContentLeft + 280f, top + 80f, MenuTheme.Block);
+            view.CloudLogoutButton = PageButton("CloudLogout", page, "로그아웃", 28,
+                SettingsContentLeft + 300f, top, SettingsContentLeft + 580f, top + 80f, MenuTheme.Block);
+            view.CloudRememberSessionButton = PageButton("CloudRememberSession", page, CloudUserMessages.RememberSession(false), 26,
+                SettingsContentLeft + 600f, top, SettingsContentRight, top + 80f, MenuTheme.Block);
+
+            view.CloudAccountFeedback = PageText("CloudAccountFeedback", page, string.Empty, 26, TextAnchor.MiddleCenter,
+                SettingsContentLeft, top + 100f, SettingsContentRight, top + 170f, MenuTheme.Ink);
+            PageText("CloudHint", page, "로그인 중이면 바꾸는 즉시 클라우드에도 올라갑니다", 24, TextAnchor.MiddleLeft,
+                SettingsContentLeft, top + 200f, SettingsContentRight, top + 260f, MenuTheme.MutedInk);
+            return page;
+        }
+
+        private static void PageLabel(GameObject page, string name, string label, float top)
+        {
+            PageText(name, page, label, 30, TextAnchor.MiddleLeft, SettingsContentLeft, top, SettingsControlLeft - 20f, top + 80f, MenuTheme.Ink)
+                .fontStyle = FontStyles.Bold;
+        }
+
+        private static TMP_Text PageText(
+            string name, GameObject page, string text, int fontSize, TextAnchor anchor,
+            float left, float top, float right, float bottom, Color color)
+        {
+            MenuTheme.TopLeftRect(left, top, right, bottom, out Vector2 minimum, out Vector2 maximum);
+            return CreateText(name, page.transform, text, fontSize, FontStyle.Bold, anchor, minimum, maximum, color);
+        }
+
+        private static Button PageButton(
+            string name, GameObject page, string label, int fontSize,
+            float left, float top, float right, float bottom, Color fill)
+        {
+            MenuTheme.TopLeftRect(left, top, right, bottom, out Vector2 minimum, out Vector2 maximum);
+            return CreateThemeButton(name, page.transform, label, fontSize, minimum, maximum, fill);
+        }
+
         /// <summary>
-        /// SPEC §14: where the window/resolution row is unsupported (web), hide it and pull everything below it
-        /// inside the settings card up so the hidden row takes no space. Works on factory-built UI and on the
-        /// prefab, and runs once (it does nothing when the row is already hidden).
+        /// SPEC §14: where the window/resolution row is unsupported (web), hide it. It is the last row of its page,
+        /// so nothing has to move up. Works on factory-built UI and on the prefab; safe to call repeatedly.
         /// </summary>
         public static void ApplyPlatformLayout(UiView view, bool screenControlsSupported)
         {
-            if (screenControlsSupported || view?.FullscreenToggleButton == null || view.ContrastToggleButton == null ||
-                !view.FullscreenToggleButton.gameObject.activeSelf)
+            if (screenControlsSupported || view?.FullscreenToggleButton == null)
             {
                 return;
             }
 
-            RectTransform contrast = (RectTransform)view.ContrastToggleButton.transform;
-            RectTransform display = (RectTransform)view.FullscreenToggleButton.transform;
-            float delta = contrast.anchorMin.y - display.anchorMin.y;
-            float cardBottom = view.SettingsCard != null ? view.SettingsCard.anchorMin.y : 0f;
-            const float epsilon = 0.0001f;
-            foreach (Transform child in view.SettingsScreen.transform)
+            Transform row = view.FullscreenToggleButton.transform.parent;
+            if (row != null && row.name == SettingsDisplayRowName)
             {
-                if (child is not RectTransform rect || rect == view.SettingsCard)
-                {
-                    continue;
-                }
-
-                bool belowDisplayRow = rect.anchorMax.y <= display.anchorMin.y + epsilon;
-                bool insideCard = rect.anchorMin.y >= cardBottom - epsilon;
-                if (belowDisplayRow && insideCard)
-                {
-                    rect.anchorMin += new Vector2(0f, delta);
-                    rect.anchorMax += new Vector2(0f, delta);
-                }
-            }
-
-            if (view.SettingsCard != null)
-            {
-                view.SettingsCard.anchorMin += new Vector2(0f, delta);
+                row.gameObject.SetActive(false);
+                return;
             }
 
             view.FullscreenToggleButton.gameObject.SetActive(false);
             if (view.ResolutionButton != null) view.ResolutionButton.gameObject.SetActive(false);
-        }
-
-        private static void CreateSectionLabel(string name, Transform parent, string label, UiRow row)
-        {
-            CreateText(name, parent, label, 20, FontStyle.Bold, TextAnchor.MiddleLeft,
-                row.Min(0.17f), row.Max(0.83f), MenuTitle);
-        }
-
-        private static RectTransform CreateCard(string name, Transform parent, Vector2 minimum, Vector2 maximum)
-        {
-            GameObject root = CreatePanel(name, parent, minimum, maximum, ButtonBorder, CardCornerRadius);
-            RectTransform fillRect = CreateRect("Fill", root.transform, Vector2.zero, Vector2.one);
-            fillRect.offsetMin = new Vector2(ButtonBorderPixels, ButtonBorderPixels);
-            fillRect.offsetMax = new Vector2(-ButtonBorderPixels, -ButtonBorderPixels);
-            Image fill = fillRect.gameObject.AddComponent<Image>();
-            fill.sprite = GetUiWhiteSprite();
-            fill.color = CardFill;
-            fill.raycastTarget = false;
-            AddRoundedCorners(fill, Mathf.Max(8f, CardCornerRadius - ButtonBorderPixels * 1.4f));
-            return root.GetComponent<RectTransform>();
-        }
-
-        private readonly struct UiRow
-        {
-            private readonly float bottom;
-            private readonly float top;
-
-            public UiRow(float bottom, float top)
-            {
-                this.bottom = bottom;
-                this.top = top;
-            }
-
-            public Vector2 Min(float x) => new(x, bottom);
-
-            public Vector2 Max(float x) => new(x, top);
-        }
-
-        /// <summary>
-        /// 설정 화면의 행을 위에서 아래로 쌓는다. 건너뛴 행은 세로 자리를 소비하지 않으므로
-        /// 플랫폼에 따라 감춘 행이 빈칸으로 남지 않는다.
-        /// </summary>
-        private sealed class RowStack
-        {
-            private float cursor;
-
-            public RowStack(float top)
-            {
-                cursor = top;
-                Bottom = top;
-            }
-
-            public float Bottom { get; private set; }
-
-            public UiRow Take(float height, float gapAfter)
-            {
-                float rowTop = cursor;
-                Bottom = rowTop - height;
-                cursor = Bottom - gapAfter;
-                return new UiRow(Bottom, rowTop);
-            }
         }
     }
 }

@@ -45,18 +45,6 @@ namespace Multitask.UI
         private static readonly Color ButtonBorder = Hex(0x1A4E78FF);
         private static readonly Color CardFill = Hex(0xF2FAFFF2);
 
-        private const float SettingsCardLeft = 0.13f;
-        private const float SettingsCardRight = 0.87f;
-        private const float SettingsCardTop = 0.90f;
-        private const float SettingsCardPadding = 0.018f;
-        private const float SettingsSectionHeight = 0.026f;
-        private const float SettingsRowHeight = 0.044f;
-        private const float SettingsCodeHeight = 0.072f;
-        private const float SettingsFeedbackHeight = 0.028f;
-        private const float SettingsLabelGap = 0.005f;
-        private const float SettingsRowGap = 0.006f;
-        private const float SettingsSectionGap = 0.012f;
-
         private static Texture menuZigzagTexture;
         private static Sprite uiWhiteSprite;
 
@@ -497,51 +485,6 @@ namespace Multitask.UI
             CreateText("Label", root.transform, label, fontSize, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), color.grayscale > 0.55f ? Background : Color.white);
             return button;
-        }
-
-        private static TMP_InputField CreateAccountCodeField(string name, Transform parent, Vector2 minimum, Vector2 maximum)
-        {
-            GameObject root = CreatePanel(name, parent, minimum, maximum, PanelLight, CompactCornerRadius);
-            TMP_InputField input = root.AddComponent<TMP_InputField>();
-            TMP_Text text = CreateText("Text", root.transform, string.Empty, 16, FontStyle.Bold, TextAnchor.UpperLeft,
-                new Vector2(0.03f, 0.06f), new Vector2(0.97f, 0.94f), Color.white);
-            text.textWrappingMode = TextWrappingModes.Normal;
-            text.overflowMode = TextOverflowModes.Overflow;
-            text.alignment = TextAlignmentOptions.TopLeft;
-            TMP_Text placeholder = CreateText("Placeholder", root.transform, "MT6- 계정 코드", 18, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.03f, 0.06f), new Vector2(0.97f, 0.94f), Muted);
-            input.textViewport = text.rectTransform;
-            input.textComponent = text;
-            input.placeholder = placeholder;
-            input.lineType = TMP_InputField.LineType.MultiLineNewline;
-            input.characterLimit = AccountCodeCodec.MaxCodeLength;
-            input.contentType = TMP_InputField.ContentType.Standard;
-            return input;
-        }
-
-        private static TMP_InputField CreateSingleLineField(
-            string name,
-            Transform parent,
-            string placeholder,
-            Vector2 minimum,
-            Vector2 maximum,
-            TMP_InputField.ContentType contentType)
-        {
-            GameObject root = CreatePanel(name, parent, minimum, maximum, PanelLight, CompactCornerRadius);
-            TMP_InputField input = root.AddComponent<TMP_InputField>();
-            TMP_Text text = CreateText("Text", root.transform, string.Empty, 18, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), Color.white);
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.overflowMode = TextOverflowModes.Overflow;
-            TMP_Text placeholderText = CreateText("Placeholder", root.transform, placeholder, 18, FontStyle.Normal, TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), Muted);
-            input.textViewport = text.rectTransform;
-            input.textComponent = text;
-            input.placeholder = placeholderText;
-            input.lineType = TMP_InputField.LineType.SingleLine;
-            input.characterLimit = 128;
-            input.contentType = contentType;
-            return input;
         }
 
         private static TMP_InputField CreateInputField(string name, Transform parent, Vector2 minimum, Vector2 maximum)

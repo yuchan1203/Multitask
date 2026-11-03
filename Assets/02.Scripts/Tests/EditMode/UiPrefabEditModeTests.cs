@@ -142,31 +142,26 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void ApplyPlatformLayout_WebRemovesScreenRowWithoutLeavingAGap()
+        public void ApplyPlatformLayout_WebHidesDisplayRowAndKeepsTheRestOfThePage()
         {
             var owner = new GameObject("UiPlatformLayoutOwner");
             try
             {
                 UiView view = UiLayout.BuildForPrefab(owner.transform, UiHalf.Setting).View;
                 UiLayout.ApplyPlatformLayout(view, screenControlsSupported: true);
-                Assert.That(view.FullscreenToggleButton.gameObject.activeSelf, Is.True);
+                Assert.That(view.FullscreenToggleButton.transform.parent.gameObject.activeSelf, Is.True);
 
-                var contrast = (RectTransform)view.ContrastToggleButton.transform;
-                var display = (RectTransform)view.FullscreenToggleButton.transform;
-                var actionA = (RectTransform)view.ActionRightShiftButton.transform;
-                float delta = contrast.anchorMin.y - display.anchorMin.y;
-                float actionBefore = actionA.anchorMin.y;
-                float cardBefore = view.SettingsCard.anchorMin.y;
-                float helpBefore = ((RectTransform)view.SettingsScreen.transform.Find("SettingsHelp")).anchorMin.y;
+                var music = (RectTransform)view.MusicVolumeUpButton.transform;
+                Vector2 musicBefore = music.anchorMin;
 
                 UiLayout.ApplyPlatformLayout(view, screenControlsSupported: false);
                 UiLayout.ApplyPlatformLayout(view, screenControlsSupported: false);
 
-                Assert.That(view.FullscreenToggleButton.gameObject.activeSelf, Is.False);
-                Assert.That(view.ResolutionButton.gameObject.activeSelf, Is.False);
-                Assert.That(actionA.anchorMin.y, Is.EqualTo(actionBefore + delta).Within(0.0001f), "Applied once, even when called twice.");
-                Assert.That(view.SettingsCard.anchorMin.y, Is.EqualTo(cardBefore + delta).Within(0.0001f));
-                Assert.That(((RectTransform)view.SettingsScreen.transform.Find("SettingsHelp")).anchorMin.y, Is.EqualTo(helpBefore));
+                Assert.That(view.FullscreenToggleButton.transform.parent.gameObject.activeSelf, Is.False, "Window and resolution share one hidden row.");
+                Assert.That(view.FullscreenToggleButton.transform.parent.name, Is.EqualTo("DisplayRow"));
+                Assert.That(view.ResolutionButton.transform.parent, Is.SameAs(view.FullscreenToggleButton.transform.parent));
+                Assert.That(music.anchorMin, Is.EqualTo(musicBefore), "The row above the hidden one does not move.");
+                Assert.That(view.MusicVolumeUpButton.transform.parent, Is.Not.SameAs(view.FullscreenToggleButton.transform.parent), "Music volume is not in the hidden row.");
             }
             finally
             {

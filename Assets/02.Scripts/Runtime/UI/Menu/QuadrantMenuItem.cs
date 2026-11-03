@@ -6,7 +6,7 @@ namespace Multitask.UI
     /// <summary>
     /// One coloured cell of the main menu. The whole cell is the button; this adds the hover / keyboard-selection
     /// highlight and tells <see cref="QuadrantMenu"/> when the pointer is over it (for the hover label reveal).
-    /// Alpha goes through CanvasGroups so the high-contrast colour pass never fights the animation.
+    /// Alpha goes through CanvasGroups so the animation never fights the cell colours.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class QuadrantMenuItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler

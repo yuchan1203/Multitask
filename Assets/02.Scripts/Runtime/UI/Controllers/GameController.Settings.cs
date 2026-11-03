@@ -1,3 +1,4 @@
+using System;
 using Multitask.Cloud;
 using Multitask.Core;
 using Multitask.Progress;
@@ -12,11 +13,33 @@ namespace Multitask.UI
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.Settings);
             ShowScreen(UiScreen.Settings, () =>
             {
+                settingsPresenter.Reset();
                 uiPresenter.RefreshSettingsUi();
                 uiPresenter.RefreshActionKeyLabels();
                 uiPresenter.SetAccountCodeFeedback(string.Empty);
+                uiPresenter.SetActionKeyFeedback(string.Empty);
                 RefreshCloudAccountUi();
             });
+        }
+
+        public int SettingsPageIndex => settingsPresenter.CurrentIndex;
+
+        public void PreviousSettingsPage() => ChangeSettingsPage(page => page.PreviousPage());
+
+        public void NextSettingsPage() => ChangeSettingsPage(page => page.NextPage());
+
+        public void SelectSettingsPage(int index) => ChangeSettingsPage(page => page.SelectPage(index));
+
+        private void ChangeSettingsPage(Action<SettingsPresenter> change)
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Settings) return;
+            int before = settingsPresenter.CurrentIndex;
+            change(settingsPresenter);
+            if (settingsPresenter.CurrentIndex == before) return;
+            // A half-finished key capture must not wait on a page that is no longer shown.
+            CancelActionKeyCapture();
+            uiPresenter.SetActionKeyFeedback(string.Empty);
+            audioService.PlayCatalogPage();
         }
 
         public void CloseSettings()
@@ -48,12 +71,18 @@ namespace Multitask.UI
             uiPresenter.SaveSettingsChange();
         }
 
-        public void ToggleHighContrast()
+        public void DecreaseMusicVolume()
         {
-            settingsService.ToggleHighContrast();
-            uiPresenter.CaptureAndApplyVisualSettings();
+            bool changed = settingsService.SetMusicVolume(settingsService.MusicVolume - 0.1f);
             uiPresenter.RefreshSettingsUi();
-            uiPresenter.SaveSettingsChange();
+            if (changed) uiPresenter.SaveSettingsChange();
+        }
+
+        public void IncreaseMusicVolume()
+        {
+            bool changed = settingsService.SetMusicVolume(settingsService.MusicVolume + 0.1f);
+            uiPresenter.RefreshSettingsUi();
+            if (changed) uiPresenter.SaveSettingsChange();
         }
 
         public void ToggleFullscreen()
@@ -123,7 +152,6 @@ namespace Multitask.UI
 
             accountStore.ReplaceState(imported);
             settingsService.ApplyFrom(imported);
-            uiPresenter.CaptureAndApplyVisualSettings();
             uiPresenter.SetDifficultyLabels(difficultyDefinitions);
             RebuildModules();
             uiPresenter.RefreshSettingsUi();
@@ -171,7 +199,6 @@ namespace Multitask.UI
             }
 
             settingsService.ApplyFrom(state);
-            uiPresenter?.CaptureAndApplyVisualSettings();
             uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
             if (IsRunInProgress || !IsGameLoaded)
             {

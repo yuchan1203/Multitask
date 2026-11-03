@@ -1,6 +1,7 @@
 using System;
 using Multitask.Progress;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Multitask.Tests.EditMode
 {
@@ -37,12 +38,31 @@ namespace Multitask.Tests.EditMode
             original.actionSpace = "Tab";
             original.effectsVolume = 0.4f;
             original.effectsEnabled = false;
-            original.highContrast = true;
+            original.musicVolume = 0.2f;
             original.fullscreen = true;
             original.resolutionIndex = 2;
 
             Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(original), out PlayerAccountState restored, out _), Is.True);
             AssertEqualPayload(original, restored);
+        }
+
+        [Test]
+        public void AccountState_OldPayloadWithHighContrastAndNoMusicVolumeReadsTheDefault()
+        {
+            PlayerAccountState old = JsonUtility.FromJson<PlayerAccountState>(
+                "{\"v\":1,\"effectsVolume\":0.4,\"effectsEnabled\":true,\"highContrast\":true,\"fullscreen\":false,\"resolutionIndex\":1}");
+            Assert.That(old, Is.Not.Null);
+            Assert.That(old.effectsVolume, Is.EqualTo(0.4f).Within(0.001f));
+            Assert.That(old.musicVolume, Is.EqualTo(PlayerAccountState.DefaultMusicVolume).Within(0.001f));
+        }
+
+        [Test]
+        public void AccountCode_OutOfRangeMusicVolumeIsRejected()
+        {
+            PlayerAccountState state = PlayerAccountState.CreateDefault();
+            state.musicVolume = 1.5f;
+            Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(state), out _, out AccountCodeError error), Is.False);
+            Assert.That(error, Is.EqualTo(AccountCodeError.Schema));
         }
 
         [Test]
@@ -208,7 +228,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(actual.actionSpace, Is.EqualTo(expected.actionSpace));
             Assert.That(actual.effectsVolume, Is.EqualTo(expected.effectsVolume).Within(0.001f));
             Assert.That(actual.effectsEnabled, Is.EqualTo(expected.effectsEnabled));
-            Assert.That(actual.highContrast, Is.EqualTo(expected.highContrast));
+            Assert.That(actual.musicVolume, Is.EqualTo(expected.musicVolume).Within(0.001f));
             Assert.That(actual.fullscreen, Is.EqualTo(expected.fullscreen));
             Assert.That(actual.resolutionIndex, Is.EqualTo(expected.resolutionIndex));
             Assert.That(actual.clientUpdatedAt, Is.EqualTo(expected.clientUpdatedAt));

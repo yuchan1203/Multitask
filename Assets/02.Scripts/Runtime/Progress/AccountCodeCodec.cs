@@ -146,6 +146,11 @@ namespace Multitask.Progress
                 return AccountCodeError.Schema;
             }
 
+            if (state.musicVolume < 0f || state.musicVolume > 1f)
+            {
+                return AccountCodeError.Schema;
+            }
+
             if (state.resolutionIndex < 0 || state.resolutionIndex > 2)
             {
                 return AccountCodeError.Schema;

@@ -22,7 +22,7 @@ namespace Multitask.UI
             if (View.AccountCodeInput != null) View.AccountCodeInput.DeactivateInputField();
             actionBindSlot = rightShiftSlot ? 1 : 2;
             uiPresenter.RefreshActionKeyLabels(waitingRightShift: rightShiftSlot, waitingSpace: !rightShiftSlot);
-            uiPresenter.SetAccountCodeFeedback(ActionKeyMap.WaitingFeedback);
+            uiPresenter.SetActionKeyFeedback(ActionKeyMap.WaitingFeedback);
         }
 
         private void CancelActionKeyCapture()
@@ -46,7 +46,7 @@ namespace Multitask.UI
             if (bootstrap.Input.WasKeyPressedThisFrame(Key.Escape))
             {
                 CancelActionKeyCapture();
-                uiPresenter.SetAccountCodeFeedback(string.Empty);
+                uiPresenter.SetActionKeyFeedback(string.Empty);
                 return true;
             }
 
@@ -62,13 +62,13 @@ namespace Multitask.UI
                 RebuildModules();
                 uiPresenter.RefreshSettingsUi();
                 uiPresenter.RefreshActionKeyLabels();
-                uiPresenter.SetAccountCodeFeedback("동작 키를 저장했습니다");
+                uiPresenter.SetActionKeyFeedback("동작 키를 저장했습니다");
                 return true;
             }
 
             audioService.PlayBindFail();
             uiPresenter.RefreshActionKeyLabels(waitingRightShift: rightShiftSlot, waitingSpace: !rightShiftSlot);
-            uiPresenter.SetAccountCodeFeedback(error);
+            uiPresenter.SetActionKeyFeedback(error);
             return true;
         }
 

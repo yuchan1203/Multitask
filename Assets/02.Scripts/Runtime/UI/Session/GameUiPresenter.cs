@@ -16,9 +16,6 @@ namespace Multitask.UI
         private readonly UiView view;
         private readonly GameSettingsService settingsService;
         private readonly PlayerAccountStore accountStore;
-        private const float HighContrastDarkFillThreshold = 0.55f;
-
-        private readonly Dictionary<Graphic, Color> baseGraphicColors = new();
 
         public GameUiPresenter(UiView view, GameSettingsService settingsService, PlayerAccountStore accountStore = null)
         {
@@ -55,11 +52,21 @@ namespace Multitask.UI
                 }
             }
 
+            if (half.SettingsRows != null)
+            {
+                for (int index = 0; index < half.SettingsRows.Length; index++)
+                {
+                    int capturedIndex = index;
+                    Bind(half.SettingsRows[index], () => host.SelectSettingsPage(capturedIndex));
+                }
+            }
+
             Bind(half.SettingsBackButton, host.CloseSettings);
             Bind(half.VolumeDownButton, host.DecreaseVolume);
             Bind(half.VolumeUpButton, host.IncreaseVolume);
             Bind(half.EffectsToggleButton, host.ToggleEffects);
-            Bind(half.ContrastToggleButton, host.ToggleHighContrast);
+            Bind(half.MusicVolumeDownButton, host.DecreaseMusicVolume);
+            Bind(half.MusicVolumeUpButton, host.IncreaseMusicVolume);
             Bind(half.FullscreenToggleButton, host.ToggleFullscreen);
             Bind(half.ResolutionButton, host.CycleResolution);
             Bind(half.AccountCodeCopyButton, host.CopyAccountCode);
@@ -162,7 +169,12 @@ namespace Multitask.UI
             }
 
             SetButtonLabel(view.EffectsToggleButton, SettingsLabelPresentation.Effects(settingsService.EffectsEnabled));
-            SetButtonLabel(view.ContrastToggleButton, SettingsLabelPresentation.Contrast(settingsService.HighContrast));
+            if (view.MusicSummary != null)
+            {
+                view.MusicSummary.text = RuntimeFontProvider.FormatForDisplay(
+                    SettingsLabelPresentation.MusicVolume(settingsService.MusicVolume));
+            }
+
             SetButtonLabel(view.FullscreenToggleButton, SettingsLabelPresentation.Fullscreen(settingsService.Fullscreen));
             SetButtonLabel(view.ResolutionButton, SettingsLabelPresentation.Resolution(settingsService.ResolutionLabel));
 
@@ -217,6 +229,16 @@ namespace Multitask.UI
             view.AccountCodeFeedback.text = RuntimeFontProvider.FormatForDisplay(message ?? string.Empty);
         }
 
+        public void SetActionKeyFeedback(string message)
+        {
+            if (view.ActionKeyFeedback == null)
+            {
+                return;
+            }
+
+            view.ActionKeyFeedback.text = RuntimeFontProvider.FormatForDisplay(message ?? string.Empty);
+        }
+
         public void RefreshActionKeyLabels(bool waitingRightShift = false, bool waitingSpace = false)
         {
             SetButtonLabel(view.ActionRightShiftButton, waitingRightShift
@@ -248,136 +270,6 @@ namespace Multitask.UI
                 view.CombinationText.text = RuntimeFontProvider.FormatForDisplay(
                     randomizedSession ? "이번 판 조합은 플레이 중 공개됩니다" : string.Empty);
             }
-        }
-
-        public void CaptureAndApplyVisualSettings()
-        {
-            if (view == null || settingsService == null) return;
-            PruneDestroyedGraphics();
-            if (view.Root != null)
-            {
-                ApplyVisualSettings(view.Root.GetComponentsInChildren<Graphic>(true));
-            }
-        }
-
-        private void ApplyVisualSettings(Graphic[] graphics)
-        {
-            foreach (Graphic graphic in graphics)
-            {
-                if (ShouldSkipVisualSettings(graphic))
-                {
-                    continue;
-                }
-
-                if (!baseGraphicColors.ContainsKey(graphic)) baseGraphicColors[graphic] = graphic.color;
-                Color original = baseGraphicColors[graphic];
-                if (!settingsService.HighContrast)
-                {
-                    graphic.color = original;
-                    continue;
-                }
-
-                graphic.color = HighContrastColor(original, graphic is TMP_Text);
-            }
-        }
-
-        public static Color HighContrastColor(Color original, bool isText)
-        {
-            if (isText)
-            {
-                return Color.Lerp(original, Color.white, 0.25f);
-            }
-
-            if (original.grayscale < 0.25f)
-            {
-                return new Color(0f, 0f, 0f, original.a);
-            }
-
-            // Fills dark enough to carry white text (same threshold as the menu text-colour rule)
-            // get darker, so the navy accent stays distinct instead of brightening into the default fill.
-            if (original.grayscale <= HighContrastDarkFillThreshold)
-            {
-                return new Color(original.r * 0.6f, original.g * 0.6f, original.b * 0.6f, original.a);
-            }
-
-            float maximum = Mathf.Max(original.r, Mathf.Max(original.g, original.b));
-            float scale = maximum <= 0.001f ? 1f : 1f / maximum;
-            return new Color(original.r * scale, original.g * scale, original.b * scale, original.a);
-        }
-
-        /// <summary>
-        /// Changes a graphic's own colour (selection, theme) so the high-contrast pass keeps it instead of restoring
-        /// the colour it first captured.
-        /// </summary>
-        public void SetBaseColor(Graphic graphic, Color color)
-        {
-            if (graphic == null) return;
-            baseGraphicColors[graphic] = color;
-            bool highContrast = settingsService != null && settingsService.HighContrast && !ShouldSkipVisualSettings(graphic);
-            graphic.color = highContrast ? HighContrastColor(color, graphic is TMP_Text) : color;
-        }
-
-        public int TrackedGraphicCount => baseGraphicColors.Count;
-
-        private void PruneDestroyedGraphics()
-        {
-            List<Graphic> destroyed = null;
-            foreach (Graphic graphic in baseGraphicColors.Keys)
-            {
-                if (graphic != null) continue;
-                destroyed ??= new List<Graphic>();
-                destroyed.Add(graphic);
-            }
-
-            if (destroyed == null) return;
-            foreach (Graphic graphic in destroyed) baseGraphicColors.Remove(graphic);
-        }
-
-        private bool ShouldSkipVisualSettings(Graphic graphic)
-        {
-            if (graphic == null)
-            {
-                return true;
-            }
-
-            Transform current = graphic.transform;
-            while (current != null)
-            {
-                if (current.name == "HitFlash" || current.name == "MenuZigzag" || current.name == "IntroVideo" ||
-                    current.name == UiFactory.CatalogVideoName)
-                {
-                    return true;
-                }
-
-                current = current.parent;
-            }
-
-            if (view.SlotPanels != null)
-            {
-                for (int index = 0; index < view.SlotPanels.Length; index++)
-                {
-                    if (view.SlotPanels[index] != null && graphic == view.SlotPanels[index])
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            if (view.SlotAreas == null)
-            {
-                return false;
-            }
-
-            for (int index = 0; index < view.SlotAreas.Length; index++)
-            {
-                RectTransform area = view.SlotAreas[index];
-                if (area != null && (graphic.transform == area || graphic.transform.IsChildOf(area)))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

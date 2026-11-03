@@ -10,8 +10,6 @@ namespace Multitask.Tests.EditMode
         {
             Assert.That(SettingsLabelPresentation.Effects(true), Is.EqualTo("효과음 켜짐"));
             Assert.That(SettingsLabelPresentation.Effects(false), Is.EqualTo("효과음 꺼짐"));
-            Assert.That(SettingsLabelPresentation.Contrast(true), Is.EqualTo("고대비 켜짐"));
-            Assert.That(SettingsLabelPresentation.Contrast(false), Is.EqualTo("고대비 꺼짐"));
             Assert.That(SettingsLabelPresentation.Fullscreen(true), Is.EqualTo("전체 화면"));
             Assert.That(SettingsLabelPresentation.Fullscreen(false), Is.EqualTo("창 모드"));
         }
@@ -24,6 +22,8 @@ namespace Multitask.Tests.EditMode
             Assert.That(SettingsLabelPresentation.Volume(1f), Is.EqualTo("효과음 100%"));
             Assert.That(SettingsLabelPresentation.Volume(-0.5f), Is.EqualTo("효과음 0%"));
             Assert.That(SettingsLabelPresentation.Volume(1.5f), Is.EqualTo("효과음 100%"));
+            Assert.That(SettingsLabelPresentation.MusicVolume(0.65f), Is.EqualTo("배경음악 65%"));
+            Assert.That(SettingsLabelPresentation.MusicVolume(-1f), Is.EqualTo("배경음악 0%"));
         }
 
         [Test]

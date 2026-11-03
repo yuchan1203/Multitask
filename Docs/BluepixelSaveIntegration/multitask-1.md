@@ -91,7 +91,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 - `clientUpdatedAt == 0`
 - 난이도 6개 모두 `plays == 0` 이고 `clears == 0`
 - `actionRightShift == "Numpad0"`, `actionSpace == "Space"` (Input System 이름)
-- `effectsVolume == 0.65f`, `effectsEnabled == true`, `highContrast == false`
+- `effectsVolume == 0.65f`, `effectsEnabled == true`, `musicVolume == 0.65f`
 
 `fullscreen` / `resolutionIndex`는 첫 실행 때 `GameSettingsService`가 현재 화면을 읽어 기본 JSON과 다를 수 있다. **기본값 판정에 화면 두 필드를 넣지 않는다.** 넣으면 게스트가 설정만 열어도 “실데이터”가 되어 빈 클라우드를 덮을 수 있다.
 
@@ -186,7 +186,7 @@ public long clientUpdatedAt; // UTC 밀리초. 사용자 데이터 없으면 0
 
 - `multitask.effects-volume` (float, 기본 0.65)
 - `multitask.effects-enabled` (int 0/1)
-- `multitask.high-contrast`
+- `multitask.music-volume` (float, 기본 0.65)
 - `multitask.fullscreen`
 - `multitask.resolution-index`
 

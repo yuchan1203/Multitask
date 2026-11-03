@@ -70,6 +70,7 @@ namespace Multitask.UI
         private GameUiPresenter uiPresenter;
         private SessionHudPresenter hudPresenter;
         private CatalogPresenter catalogPresenter;
+        private SettingsPresenter settingsPresenter;
         private SessionFlowController sessionFlow;
         private PracticeController practice;
         private IntroVideoPlayer introPlayer;
@@ -161,7 +162,8 @@ namespace Multitask.UI
             }
 
             catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, randomizedSession, catalog, () => availableDefinitions,
-                catalogVideo, uiPresenter.SetBaseColor, (screen, after) => ShowScreen(screen, after));
+                catalogVideo, (screen, after) => ShowScreen(screen, after));
+            settingsPresenter = new SettingsPresenter(View);
             sessionFlow = new SessionFlowController(
                 bootstrap,
                 audioService,
@@ -427,6 +429,7 @@ namespace Multitask.UI
                     uiPresenter.RefreshActionKeyLabels();
                     break;
                 case UiHalf.Setting:
+                    settingsPresenter.Reset();
                     uiPresenter.RefreshSettingsUi();
                     uiPresenter.RefreshActionKeyLabels();
                     RefreshCloudAccountUi();
@@ -436,7 +439,6 @@ namespace Multitask.UI
                     break;
             }
 
-            uiPresenter.CaptureAndApplyVisualSettings();
         }
 
         private void ReleaseGameContent()
@@ -482,7 +484,7 @@ namespace Multitask.UI
                 return;
             }
 
-            if (!HandleIntroKeys() && !HandlePracticeKeys() && !HandleCatalogKeys())
+            if (!HandleIntroKeys() && !HandlePracticeKeys() && !HandleCatalogKeys() && !HandleSettingsKeys())
             {
                 sessionFlow.HandleKeyboardShortcuts(CompleteIntro, BackFromDifficulty, CloseCatalog, CloseSettings);
             }
@@ -648,6 +650,37 @@ namespace Multitask.UI
             }
 
             return false;
+        }
+
+        /// <summary>W/S and the up/down arrows pick the settings page, unless a text field is being typed in.</summary>
+        private bool HandleSettingsKeys()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.Settings || IsTextFieldFocused())
+            {
+                return false;
+            }
+
+            InputRouter input = bootstrap.Input;
+            if (input.WasKeyPressedThisFrame(Key.UpArrow) || input.WasKeyPressedThisFrame(Key.W))
+            {
+                PreviousSettingsPage();
+                return true;
+            }
+
+            if (input.WasKeyPressedThisFrame(Key.DownArrow) || input.WasKeyPressedThisFrame(Key.S))
+            {
+                NextSettingsPage();
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsTextFieldFocused()
+        {
+            UnityEngine.EventSystems.EventSystem current = UnityEngine.EventSystems.EventSystem.current;
+            GameObject selected = current != null ? current.currentSelectedGameObject : null;
+            return selected != null && selected.TryGetComponent(out TMPro.TMP_InputField field) && field.isFocused;
         }
 
         public PracticeController Practice => practice;
@@ -912,7 +945,6 @@ namespace Multitask.UI
             ApplySlotThemeColors();
             hudPresenter.UpdateSlotTitles();
             uiPresenter.RefreshCombinationUi(activeDefinitions, randomizedSession);
-            uiPresenter.CaptureAndApplyVisualSettings();
         }
 
         private bool IsDifficultyUnlocked(int sourceId)

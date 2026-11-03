@@ -9,7 +9,7 @@ namespace Multitask.Core
     {
         private const string VolumeKey = "multitask.effects-volume";
         private const string EffectsKey = "multitask.effects-enabled";
-        private const string ContrastKey = "multitask.high-contrast";
+        private const string MusicVolumeKey = "multitask.music-volume";
         private const string FullscreenKey = "multitask.fullscreen";
         private const string ResolutionIndexKey = "multitask.resolution-index";
         private static readonly Vector2Int[] SupportedResolutions =
@@ -27,7 +27,7 @@ namespace Multitask.Core
 
         public float EffectsVolume { get; private set; } = 0.65f;
         public bool EffectsEnabled { get; private set; } = true;
-        public bool HighContrast { get; private set; }
+        public float MusicVolume { get; private set; } = PlayerAccountState.DefaultMusicVolume;
         public bool Fullscreen { get; private set; }
         public int ResolutionIndex { get; private set; } = 1;
         public string ResolutionLabel => $"{SupportedResolutions[ResolutionIndex].x} x {SupportedResolutions[ResolutionIndex].y}";
@@ -38,7 +38,7 @@ namespace Multitask.Core
         {
             EffectsVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 0.65f));
             EffectsEnabled = PlayerPrefs.GetInt(EffectsKey, 1) != 0;
-            HighContrast = PlayerPrefs.GetInt(ContrastKey, 0) != 0;
+            MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumeKey, PlayerAccountState.DefaultMusicVolume));
             Fullscreen = PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) != 0;
             ResolutionIndex = Mathf.Clamp(PlayerPrefs.GetInt(ResolutionIndexKey, ClosestResolutionIndex(Screen.width, Screen.height)), 0, SupportedResolutions.Length - 1);
             Apply();
@@ -53,7 +53,7 @@ namespace Multitask.Core
 
             state.effectsVolume = EffectsVolume;
             state.effectsEnabled = EffectsEnabled;
-            state.highContrast = HighContrast;
+            state.musicVolume = MusicVolume;
             state.fullscreen = Fullscreen;
             state.resolutionIndex = ResolutionIndex;
         }
@@ -67,7 +67,7 @@ namespace Multitask.Core
 
             EffectsVolume = Mathf.Clamp01(state.effectsVolume);
             EffectsEnabled = state.effectsEnabled;
-            HighContrast = state.highContrast;
+            MusicVolume = Mathf.Clamp01(state.musicVolume);
             Fullscreen = state.fullscreen;
             ResolutionIndex = Mathf.Clamp(state.resolutionIndex, 0, SupportedResolutions.Length - 1);
             SaveAndApply();
@@ -93,9 +93,15 @@ namespace Multitask.Core
             return true;
         }
 
-        public bool ToggleHighContrast()
+        public bool SetMusicVolume(float value)
         {
-            HighContrast = !HighContrast;
+            float next = Mathf.Clamp01(value);
+            if (Mathf.Approximately(MusicVolume, next))
+            {
+                return false;
+            }
+
+            MusicVolume = next;
             SaveAndApply();
             return true;
         }
@@ -118,7 +124,7 @@ namespace Multitask.Core
         {
             PlayerPrefs.SetFloat(VolumeKey, EffectsVolume);
             PlayerPrefs.SetInt(EffectsKey, EffectsEnabled ? 1 : 0);
-            PlayerPrefs.SetInt(ContrastKey, HighContrast ? 1 : 0);
+            PlayerPrefs.SetFloat(MusicVolumeKey, MusicVolume);
             PlayerPrefs.SetInt(FullscreenKey, Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(ResolutionIndexKey, ResolutionIndex);
             PlayerPrefs.Save();
@@ -128,7 +134,8 @@ namespace Multitask.Core
 
         private void Apply()
         {
-            AudioListener.volume = EffectsEnabled ? EffectsVolume : 0f;
+            // Effects and music levels are applied by GameAudioService (it reads this service); the listener stays open.
+            AudioListener.volume = 1f;
             if (Application.isBatchMode || !ScreenControlsSupported)
             {
                 return;

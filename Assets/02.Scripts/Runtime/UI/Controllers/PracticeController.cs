@@ -190,7 +190,6 @@ namespace Multitask.UI
             module.Initialize(new MinigameContext(PracticeOptions.SlotIndex, practiceDifficulty, bootstrap.Input, bootstrap.Events,
                 bootstrap.Coordinates, bootstrap.Pool, ApplyDamage));
             module.StartGame();
-            uiPresenter.CaptureAndApplyVisualSettings();
             RefreshHud();
         }
 

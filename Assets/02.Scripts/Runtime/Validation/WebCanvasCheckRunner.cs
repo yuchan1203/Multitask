@@ -7,6 +7,7 @@ using Multitask.Progress;
 using Multitask.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Multitask.Validation
 {
@@ -32,6 +33,13 @@ namespace Multitask.Validation
             public string[] sceneSteps;
             public float slowestSceneSeconds;
             public string[] errors;
+        }
+
+        /// <summary>Active by itself and in its row; the page it sits on may be hidden because another page is selected.</summary>
+        private static bool IsShownOnItsPage(Button button)
+        {
+            Transform row = button.transform.parent;
+            return button.gameObject.activeSelf && (row == null || row.gameObject.activeSelf);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -92,9 +100,9 @@ namespace Multitask.Validation
 
             UiView view = controller.View;
             bool fullscreenActive = view.FullscreenToggleButton != null &&
-                                    view.FullscreenToggleButton.gameObject.activeSelf;
+                                    IsShownOnItsPage(view.FullscreenToggleButton);
             bool resolutionActive = view.ResolutionButton != null &&
-                                    view.ResolutionButton.gameObject.activeSelf;
+                                    IsShownOnItsPage(view.ResolutionButton);
             if (fullscreenActive)
             {
                 errors.Add("Fullscreen toggle is visible on WebGL.");

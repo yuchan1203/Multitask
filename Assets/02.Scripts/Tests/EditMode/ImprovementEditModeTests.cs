@@ -72,21 +72,6 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void HighContrast_KeepsNavyAccentDarkAndDefaultFillBright()
-        {
-            Color accent = Hex(0x3A, 0x4D, 0x78);
-            Color fill = Hex(0x58, 0xE1, 0xFF);
-
-            Color accentHigh = GameUiPresenter.HighContrastColor(accent, isText: false);
-            Color fillHigh = GameUiPresenter.HighContrastColor(fill, isText: false);
-
-            Assert.That(accentHigh.grayscale, Is.LessThan(accent.grayscale));
-            Assert.That(fillHigh.grayscale, Is.GreaterThanOrEqualTo(fill.grayscale));
-            Assert.That(fillHigh.grayscale - accentHigh.grayscale, Is.GreaterThan(0.5f),
-                "High contrast must keep the accent button clearly apart from the default fill.");
-        }
-
-        [Test]
         public void RunSession_SurvivedSecondsSumsStagesAndStopsAtStageEnd()
         {
             var bus = new GameEventBus();

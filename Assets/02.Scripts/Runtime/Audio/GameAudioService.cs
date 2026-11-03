@@ -61,6 +61,8 @@ namespace Multitask.Audio
         private AudioSource outcomeSource;
         private MultitaskBootstrap bootstrap;
         private Coroutine musicFadeRoutine;
+        private GameSettingsService settings;
+        private bool settingsHooked;
         private bool musicPaused;
         private bool timerWarningPlayed;
         private bool introTailActive;
@@ -96,7 +98,7 @@ namespace Multitask.Audio
         public bool IsOutcomePlaying => outcomeSource != null && outcomeSource.isPlaying;
         public float MusicPlaybackTime => musicSource != null ? musicSource.time : 0f;
         public float CurrentMusicVolume => musicSource != null ? musicSource.volume : 0f;
-        public float TargetMusicVolume => musicVolume;
+        public float TargetMusicVolume => MusicLevel;
         public float MusicFadeOutSeconds => musicFadeOutSeconds;
         public float MusicFadeInSeconds => musicFadeInSeconds;
         public float IntroTailStartSeconds => introTailStartSeconds;
@@ -117,13 +119,19 @@ namespace Multitask.Audio
             effectsSource = sources.Length > 0 ? sources[0] : gameObject.AddComponent<AudioSource>();
             musicSource = sources.Length > 1 ? sources[1] : gameObject.AddComponent<AudioSource>();
             outcomeSource = sources.Length > 2 ? sources[2] : gameObject.AddComponent<AudioSource>();
-            ConfigureSource(effectsSource, false, effectsVolume);
-            ConfigureSource(musicSource, true, musicVolume);
-            ConfigureSource(outcomeSource, false, effectsVolume);
+            ConfigureSource(effectsSource, false, EffectsLevel);
+            ConfigureSource(musicSource, true, MusicLevel);
+            ConfigureSource(outcomeSource, false, EffectsLevel);
+            if (Settings != null && !settingsHooked)
+            {
+                Settings.Changed += RefreshMusicLevel;
+                settingsHooked = true;
+            }
         }
 
         private void OnDestroy()
         {
+            if (settingsHooked && Settings != null) Settings.Changed -= RefreshMusicLevel;
             Unbind();
         }
 
@@ -271,7 +279,7 @@ namespace Multitask.Audio
             }
 
             musicSource.loop = false;
-            musicSource.volume = musicVolume;
+            musicSource.volume = MusicLevel;
             musicPaused = false;
             if (!musicSource.isPlaying) musicSource.Play();
             if (musicSource.time < introTailStartSeconds) musicSource.time = introTailStartSeconds;
@@ -429,7 +437,7 @@ namespace Multitask.Audio
                 musicSource.Play();
             }
 
-            musicSource.volume = musicVolume;
+            musicSource.volume = MusicLevel;
         }
 
         private void FadeOutAndPauseMusic(AudioClip clip)
@@ -447,7 +455,7 @@ namespace Multitask.Audio
                 musicSource.Stop();
                 musicSource.clip = clip;
                 musicSource.loop = true;
-                musicSource.volume = musicVolume;
+                musicSource.volume = MusicLevel;
                 musicSource.Play();
                 musicPaused = false;
             }
@@ -493,7 +501,7 @@ namespace Multitask.Audio
                 musicSource.Play();
             }
 
-            musicFadeRoutine = StartCoroutine(FadeMusic(musicSource.volume, musicVolume, musicFadeInSeconds, false));
+            musicFadeRoutine = StartCoroutine(FadeMusic(musicSource.volume, MusicLevel, musicFadeInSeconds, false));
         }
 
         private IEnumerator FadeMusic(float from, float to, float duration, bool pauseAtEnd)
@@ -528,7 +536,7 @@ namespace Multitask.Audio
             CancelMusicFade();
             musicSource.Stop();
             musicSource.clip = null;
-            musicSource.volume = musicVolume;
+            musicSource.volume = MusicLevel;
             musicPaused = false;
         }
 
@@ -552,7 +560,7 @@ namespace Multitask.Audio
 
             EnsureSources();
             effectsSource.pitch = Mathf.Clamp(pitch, 0.5f, 2f);
-            effectsSource.PlayOneShot(clip, effectsVolume * Mathf.Clamp01(volumeScale));
+            effectsSource.PlayOneShot(clip, EffectsLevel * Mathf.Clamp01(volumeScale));
             effectsSource.pitch = 1f;
         }
 
@@ -567,8 +575,32 @@ namespace Multitask.Audio
             outcomeSource.Stop();
             outcomeSource.clip = clip;
             outcomeSource.pitch = 1f;
-            outcomeSource.volume = effectsVolume * Mathf.Clamp01(volumeScale);
+            outcomeSource.volume = EffectsLevel * Mathf.Clamp01(volumeScale);
             outcomeSource.Play();
+        }
+
+        /// <summary>Music loudness: the mix level in the Inspector times the player's music volume.</summary>
+        private float MusicLevel => musicVolume * (Settings != null ? Settings.MusicVolume : 1f);
+
+        /// <summary>Effects loudness: the mix level in the Inspector times the player's effects volume (0 while effects are off).</summary>
+        private float EffectsLevel => effectsVolume * (Settings != null ? (Settings.EffectsEnabled ? Settings.EffectsVolume : 0f) : 1f);
+
+        private GameSettingsService Settings
+        {
+            get
+            {
+                if (settings == null) settings = GetComponent<GameSettingsService>();
+                return settings;
+            }
+        }
+
+        /// <summary>A settings change moves the music that is playing right away; a fade in progress ends at the new level on its own.</summary>
+        private void RefreshMusicLevel()
+        {
+            if (musicSource != null && musicSource.isPlaying && musicFadeRoutine == null)
+            {
+                musicSource.volume = MusicLevel;
+            }
         }
 
         private void EnsureSources()

@@ -26,7 +26,6 @@ namespace Multitask.UI
         private readonly CatalogDefinition catalog;
         private readonly Func<IReadOnlyList<MinigameDefinition>> variants;
         private readonly CatalogVideoPlayer video;
-        private readonly Action<Graphic, Color> paint;
         private readonly bool randomizedSession;
         private int catalogIndex;
 
@@ -38,7 +37,6 @@ namespace Multitask.UI
             CatalogDefinition catalog,
             Func<IReadOnlyList<MinigameDefinition>> variants,
             CatalogVideoPlayer video,
-            Action<Graphic, Color> paint,
             Action<UiScreen, Action> showScreen)
         {
             this.showScreen = showScreen;
@@ -49,7 +47,6 @@ namespace Multitask.UI
             this.catalog = catalog;
             this.variants = variants;
             this.video = video;
-            this.paint = paint;
         }
 
         public void Open()
@@ -179,8 +176,7 @@ namespace Multitask.UI
         private void Paint(Graphic graphic, Color color)
         {
             if (graphic == null) return;
-            if (paint != null) paint(graphic, color);
-            else graphic.color = color;
+            graphic.color = color;
         }
 
         private static void SetText(TMPro.TMP_Text text, string value)

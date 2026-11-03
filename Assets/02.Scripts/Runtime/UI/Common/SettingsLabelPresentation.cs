@@ -15,14 +15,14 @@ namespace Multitask.UI
             return $"효과음 {Mathf.RoundToInt(Mathf.Clamp01(volume) * 100f)}%";
         }
 
+        public static string MusicVolume(float volume)
+        {
+            return $"배경음악 {Mathf.RoundToInt(Mathf.Clamp01(volume) * 100f)}%";
+        }
+
         public static string Effects(bool enabled)
         {
             return enabled ? "효과음 켜짐" : "효과음 꺼짐";
-        }
-
-        public static string Contrast(bool enabled)
-        {
-            return enabled ? "고대비 켜짐" : "고대비 꺼짐";
         }
 
         public static string Fullscreen(bool fullscreen)

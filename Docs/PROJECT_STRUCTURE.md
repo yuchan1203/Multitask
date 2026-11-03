@@ -56,7 +56,7 @@ Assets/
 - 설정 화면 상태 라벨 문구: `Runtime/UI/Common/SettingsLabelPresentation.cs`
 - 화면 조립 facade: `Runtime/UI/Controllers/GameController.cs`
 - 모듈 생성: `Runtime/Gameplay/Registry/MinigameModuleFactory.cs`
-- 화면·HUD·도감 Presenter: `Runtime/UI/Session/GameUiPresenter.cs`, `Session/SessionHudPresenter.cs`, `Menu/CatalogPresenter.cs`
+- 화면·HUD·도감 Presenter: `Runtime/UI/Session/GameUiPresenter.cs`, `Session/SessionHudPresenter.cs`, `Menu/CatalogPresenter.cs`·`Menu/SettingsPresenter.cs`(설정 페이지 선택)
 - 세션·스테이지 진행: `Runtime/Session/SessionFlowController.cs`
 - 난이도 플레이/클리어 저장: `Runtime/Progress/PlayerAccountStore.cs`
 - 클라우드 세이브(bluepixel): `Runtime/Cloud/` (`CloudSyncService`, `SupabaseRestBackend`, newer-wins `CloudConflictResolver`)
@@ -96,8 +96,8 @@ Assets/
 - 위치·크기·색·문구·글꼴 크기는 프리팹 편집기에서 바꾸면 그대로 반영된다.
 - 각 프리팹 루트의 `UiLayout` 컴포넌트가 코드가 쓰는 요소(버튼, 텍스트, 슬롯 등)를 참조한다. 오브젝트 이름과 계층 위치는 바꿔도 되지만, 참조된 오브젝트를 지우면 그 기능이 동작하지 않는다. 새 요소를 추가하는 것은 자유다.
 - 흰 스프라이트·둥근 모서리 재질·메뉴 줄무늬 텍스처는 실행 중에 다시 만들어지므로 프리팹에서는 비어 있는 것이 정상이다. 씬을 열면 둥근 모서리 컴포넌트가 재질을 붙여 `m_Material` 오버라이드가 생기는데, 실행에는 영향이 없다.
-- 웹에서는 설정의 `창 모드`/`해상도` 줄을 숨기고 그 아래 항목을 끌어올린다(SPEC §14). 그 줄을 옮길 때는 같은 카드 안에 둔다.
-- 버튼 색 규칙(SPEC §14)과 고대비 처리는 코드가 실행 중에 적용한다.
+- 웹에서는 설정 `소리·화면` 페이지의 `DisplayRow`(창 모드·해상도)를 통째로 숨긴다(SPEC §14). 그 줄은 페이지 맨 아래에 두고 이름을 바꾸지 않는다(`UiFactory.SettingsDisplayRowName`).
+- 버튼 색 규칙(SPEC §14)은 코드가 실행 중에 적용한다.
 
 ### 미니게임 프리팹
 

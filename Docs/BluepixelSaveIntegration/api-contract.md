@@ -255,7 +255,7 @@ bluepixel은 이 JSON을 파싱하지 않는다. 마이페이지는 `game_id`와
   "actionSpace": "Space",
   "effectsVolume": 0.65,
   "effectsEnabled": true,
-  "highContrast": false,
+  "musicVolume": 0.65,
   "fullscreen": false,
   "resolutionIndex": 1
 }
@@ -272,7 +272,7 @@ bluepixel은 이 JSON을 파싱하지 않는다. 마이페이지는 `game_id`와
 | `actionSpace` | string | 기본 `"Space"`. 두 키는 서로 달라야 함. WASD·방향키·Escape·`None` 금지 |
 | `effectsVolume` | float | 0~1 |
 | `effectsEnabled` | bool | |
-| `highContrast` | bool | |
+| `musicVolume` | float | 0~1. 뒤늦게 생긴 필드라 없으면 `0.65`로 읽는다. 옛 행의 `highContrast`는 무시한다(고대비 삭제, 2026-11-03) |
 | `fullscreen` | bool | 웹에서는 적용하지 않고 값만 유지 |
 | `resolutionIndex` | int | 0=1280×720, 1=1920×1080, 2=2560×1440 |
 
