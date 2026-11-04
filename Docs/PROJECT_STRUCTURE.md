@@ -49,7 +49,7 @@ Assets/
 - 부팅 인트로 영상: `Assets/StreamingAssets/Intro/multitask-intro.mp4`(재생 `Runtime/UI/Menu/IntroVideoPlayer.cs`). 새로 만들 때는 `Tools/IntroVideo`(README 참고)로 렌더링해 같은 이름으로 덮어쓴다. TitleUI 프리팹의 `IntroVideo`·`IntroSkipHint`가 화면 요소다.
 - 4분할 메인 메뉴: 그림은 `Assets/Resources/UI/MainMenu`(인트로 생성기 `--export-menu`로 만든 제목·글자 PNG와 `layout.json`), 배치 코드 `Runtime/UI/Factory/UiFactory.MainMenu.cs`, 글자 표시·강조 `Runtime/UI/Menu/QuadrantMenu.cs`·`QuadrantMenuItem.cs`(인스펙터 `Label Reveal`: `OnEnter`/`OnHover`). 그림을 다시 내보낸 뒤 `Multitask > UI > Rebuild Main Menu In Title Prefab`. 첫 메인 메뉴의 상징 음악 이어 재생은 `GameAudioService`의 `Intro Tail` 항목.
 - 검증 전용 코드: `Runtime/Validation` (별도 어셈블리 `Multitask.Validation`). 에디터와 `MULTITASK_VALIDATION` 정의가 있는 빌드에만 들어간다. 스모크 빌드(`SmokeTestBuild`)는 항상, 릴리스 웹 빌드(`ReleaseWebBuild`)는 `--with-validation`을 줄 때만 넣는다. 제품 빌드에는 없다.
-- UI 기본 배치 코드: `Runtime/UI/Factory/UiFactory.cs` (프리팹을 처음 만들 때·프리팹이 없을 때 사용. 메뉴 버튼 색은 `MenuButtonFill`·`MenuButtonAccent` 두 상수)
+- UI 기본 배치 코드: `Runtime/UI/Factory/UiFactory.cs` (프리팹을 처음 만들 때·프리팹이 없을 때 사용. 일시정지·결과 카드는 `UiFactory.Result.cs`)
 - UI 요소 참조 목록: `Runtime/UI/Factory/UiView.cs`, 프리팹 루트 컴포넌트 `Runtime/UI/Factory/UiLayout.cs`
 - 연습 모드: `Runtime/UI/Controllers/PracticeController.cs`, 조작 선택 규칙 `Runtime/UI/Controllers/PracticeOptions.cs`, 도감 페이지별 가족 ID `Data/Catalog/Catalog.asset`의 `familyId`
 - 난이도 속도 배율: `Data/Difficulties`의 `속도 곡선`(objectSpeedMultiplier, spawnIntervalMultiplier)

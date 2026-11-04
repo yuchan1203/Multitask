@@ -311,9 +311,9 @@ namespace Multitask.UI
                 ? accountStore.BestSeconds(completedDifficulty.SourceId)
                 : survived;
             view.ResultTitle.text = success ? "성공!" : "다시 도전!";
-            view.ResultTitle.color = success ? UiFactory.ResultSuccessInk : UiFactory.Magenta;
+            view.ResultBand.color = success ? MenuTheme.PrimaryAction : MenuTheme.Red;
             view.ResultSummary.text = success
-                ? $"{completedDifficulty.DisplayName} 완료 | 남은 HP {Mathf.CeilToInt(session.Health)}"
+                ? $"{completedDifficulty.DisplayName} 완료\n남은 HP {Mathf.CeilToInt(session.Health)}"
                 : ResultPresentation.FailureSummary(survived, session.ActiveGameCount, best, newBest);
             uiPresenter.ShowOnly(view.ResultScreen);
         }

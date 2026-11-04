@@ -55,6 +55,7 @@ namespace Multitask.UI
         public SlotPanelFlash[] SlotFlashes;
         public Color[] SlotBaseColors;
         public TMP_Text[] SlotTitles;
+        public Image ResultBand;
         public TMP_Text ResultTitle;
         public TMP_Text ResultSummary;
         public Button RetryButton;

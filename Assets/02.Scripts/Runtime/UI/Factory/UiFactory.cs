@@ -16,19 +16,7 @@ namespace Multitask.UI
         internal static readonly Color Panel = Hex(0x151D34FF);
         internal static readonly Color PanelLight = Hex(0x202B49FF);
         internal static readonly Color ButtonSecondary = Hex(0x3A4D78FF);
-
-        /// <summary>
-        /// 메뉴 버튼 기본 채움. 지그재그 줄무늬(#A8E5F7)보다 밝고 진해서 배경에 묻히지 않고,
-        /// 어두운 테두리(#1A4E78)와 명도 차가 커서 테두리가 눈에 보인다.
-        /// </summary>
-        internal static readonly Color MenuButtonFill = Hex(0x58E1FFFF);
-
-        /// <summary>
-        /// 화면마다 주 동작 하나에만 쓰는 강조. 밝은 배경에서는 어두운 쪽이 오히려 튄다.
-        /// </summary>
-        internal static readonly Color MenuButtonAccent = Hex(0x3A4D78FF);
         internal static readonly Color SlotTitle = Color.black;
-        internal static readonly Color ResultSuccessInk = Color.black;
         internal static readonly Color MenuInk = Hex(0x16324CFF);
         internal static readonly Color MenuTitle = Hex(0x0A5C8CFF);
         internal static readonly Color Cyan = Hex(0x58E1FFFF);
@@ -208,29 +196,8 @@ namespace Multitask.UI
             view.InstructionKeyText = CreateText("Key", instructionKeycap.transform, "NUMPAD 0", 26, FontStyle.Bold, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f), Cyan);
 
-            // In-game overlay like the instruction card, so it sits outside the menu button colour rule.
-            view.PauseOverlay = CreatePanel("PauseOverlay", view.SessionScreen.transform, Vector2.zero, Vector2.one, Hex(0x000000B8), 0f);
-            GameObject pauseCard = CreatePanel("PauseCard", view.PauseOverlay.transform, new Vector2(0.3f, 0.3f), new Vector2(0.7f, 0.7f), Hex(0x080C17F0), CardCornerRadius);
-            CreateText("PauseTitle", pauseCard.transform, "일시정지", 52, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.92f), Color.white);
-            CreateText("PauseHint", pauseCard.transform, "ESC로 계속", 22, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.46f), new Vector2(0.94f, 0.62f), Cyan);
-            view.PauseResumeButton = CreateButton("PauseResume", pauseCard.transform, "계속", 28,
-                new Vector2(0.08f, 0.1f), new Vector2(0.48f, 0.36f), Cyan);
-            view.PauseMenuButton = CreateButton("PauseMenu", pauseCard.transform, "메인 메뉴", 28,
-                new Vector2(0.52f, 0.1f), new Vector2(0.92f, 0.36f), ButtonSecondary);
-            view.PauseOverlay.SetActive(false);
-
-            view.ResultScreen = CreateScreen("ResultScreen", canvas, menuBackdrop: true);
-            view.ResultTitle = CreateText("ResultTitle", view.ResultScreen.transform, "성공!", 82, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.58f), new Vector2(0.8f, 0.78f), ResultSuccessInk);
-            view.ResultSummary = CreateText("ResultSummary", view.ResultScreen.transform, "멀티태스킹 완료", 27, FontStyle.Normal, TextAnchor.MiddleCenter,
-                new Vector2(0.2f, 0.45f), new Vector2(0.8f, 0.58f), MenuInk);
-            view.RetryButton = CreateButton("Retry", view.ResultScreen.transform, "다시 도전", 30,
-                new Vector2(0.31f, 0.27f), new Vector2(0.49f, 0.38f), MenuButtonAccent);
-            view.NewCombinationButton = null;
-            view.ResultMenuButton = CreateButton("ResultMenu", view.ResultScreen.transform, "메인 메뉴", 30,
-                new Vector2(0.51f, 0.27f), new Vector2(0.69f, 0.38f), MenuButtonFill);
+            BuildPauseCard(view);
+            BuildResultScreen(view, canvas);
 
             BuildPracticeScreen(view, canvas);
         }
@@ -272,16 +239,7 @@ namespace Multitask.UI
             view.PracticeQuitButton = CreateButton("PracticeQuit", screen, "종료 (ESC)", 22,
                 new Vector2(0.84f, 0.03f), new Vector2(0.97f, 0.1f), ButtonSecondary);
 
-            // In-game overlay like the instruction card, so it sits outside the menu button colour rule.
-            view.PracticeResultPanel = CreatePanel("PracticeResult", screen, Vector2.zero, Vector2.one, Hex(0x000000B8), 0f);
-            GameObject resultCard = CreatePanel("PracticeResultCard", view.PracticeResultPanel.transform, new Vector2(0.3f, 0.3f), new Vector2(0.7f, 0.7f), Hex(0x080C17F0), CardCornerRadius);
-            view.PracticeResultText = CreateText("PracticeResultText", resultCard.transform, "연습 종료", 34, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.45f), new Vector2(0.94f, 0.92f), Color.white);
-            view.PracticeRetryButton = CreateButton("PracticeRetry", resultCard.transform, "다시 (R)", 26,
-                new Vector2(0.08f, 0.1f), new Vector2(0.48f, 0.36f), Cyan);
-            view.PracticeResultBackButton = CreateButton("PracticeResultBack", resultCard.transform, "도감", 26,
-                new Vector2(0.52f, 0.1f), new Vector2(0.92f, 0.36f), ButtonSecondary);
-            view.PracticeResultPanel.SetActive(false);
+            BuildPracticeResultCard(view, screen);
             view.PracticeScreen.SetActive(false);
         }
 
