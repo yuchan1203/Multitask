@@ -27,7 +27,16 @@ namespace Multitask.UI
         public Button SettingsButton;
         public QuadrantMenu MainMenu;
         public Button DifficultyBackButton;
-        public Button[] DifficultyButtons;
+        public Button DifficultyStartButton;
+        public Button[] DifficultyRows;
+        public Image[] DifficultyRowBorders;
+        public Image[] DifficultyRowFills;
+        public Image[] DifficultyRowTags;
+        public TMP_Text[] DifficultyRowNames;
+        public Image DifficultyHeader;
+        public TMP_Text DifficultyHeaderTitle;
+        public TMP_Text DifficultyHeaderInfo;
+        public TMP_Text DifficultyDetailText;
         public Image HealthFill;
         [System.NonSerialized] public MaskedFillBar HealthBar;
         public RectTransform HealthBarMask;

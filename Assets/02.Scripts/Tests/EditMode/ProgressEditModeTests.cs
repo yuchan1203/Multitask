@@ -104,10 +104,58 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void DifficultyProgressPresentation_UnlockedLabelIncludesCounts()
+        public void DifficultyProgressPresentation_DetailShowsRulesCountsAndRecords()
         {
-            string label = DifficultyProgressPresentation.FormatUnlocked("쉬움", 5f, 20f, 3, 1);
-            Assert.That(label, Is.EqualTo("쉬움\nHP 5 | 20초\n플레이 3 · 클리어 1"));
+            string detail = DifficultyProgressPresentation.FormatDetail(100f, 10f, 1f, 3, 1, 87.2f, 7.34f);
+            Assert.That(detail, Does.Contain("<b>기본 체력</b><pos=36%>100"));
+            Assert.That(detail, Does.Contain("<b>버텨야 하는 시간</b><pos=36%>10초"));
+            Assert.That(detail, Does.Contain("<b>물체 속도</b><pos=36%>1배"));
+            Assert.That(detail, Does.Contain("<b>플레이</b><pos=36%>3회"));
+            Assert.That(detail, Does.Contain("<b>클리어</b><pos=36%>1회"));
+            Assert.That(detail, Does.Contain("<b>클리어 시 최고 체력</b><pos=36%>88 / 100"));
+            Assert.That(detail, Does.Contain("<b>최고 생존 기록</b><pos=36%>7.3초"));
+        }
+
+        [Test]
+        public void DifficultyProgressPresentation_DetailSaysNoRecordWhenNeverClearedOrSurvived()
+        {
+            string detail = DifficultyProgressPresentation.FormatDetail(40f, 90f, 1.25f, 0, 0, 0f, 0f);
+            Assert.That(detail, Does.Contain("<b>클리어 시 최고 체력</b><pos=36%>기록 없음"));
+            Assert.That(detail, Does.Contain("<b>최고 생존 기록</b><pos=36%>기록 없음"));
+            Assert.That(detail, Does.Contain("1.25배"));
+        }
+
+        [Test]
+        public void DifficultyProgressPresentation_LockedMessageNamesThePreviousDifficulty()
+        {
+            Assert.That(DifficultyProgressPresentation.FormatLockedMessage("쉬움"), Is.EqualTo("쉬움을(를) 클리어하면 열립니다"));
+            Assert.That(DifficultyProgressPresentation.FormatLockedMessage(null), Is.EqualTo("이전 난이도를 클리어하세요"));
+        }
+
+        [Test]
+        public void PlayerAccountStore_RecordClearKeepsTheMostHealthLeft()
+        {
+            PlayerAccountStore store = PlayerAccountStore.CreateIsolated();
+            Assert.That(store.BestClearHealth(1), Is.Zero);
+            store.RecordClear(1, 60f);
+            store.RecordClear(1, 90f);
+            store.RecordClear(1, 75f);
+            Assert.That(store.Clears(1), Is.EqualTo(3));
+            Assert.That(store.BestClearHealth(1), Is.EqualTo(90f));
+            store.RecordClear(2);
+            Assert.That(store.BestClearHealth(2), Is.Zero, "a clear without a health value records none");
+        }
+
+        [Test]
+        public void PlayerAccountState_OldRecordsWithoutBestClearHealthReadAsNone()
+        {
+            PlayerAccountState old = JsonUtility.FromJson<PlayerAccountState>(
+                "{\"v\":1,\"difficulties\":[{\"sourceId\":1,\"plays\":4,\"clears\":2,\"bestSeconds\":3.5}]}");
+            old.EnsureDifficultySlots();
+            Assert.That(old.Get(1).clears, Is.EqualTo(2));
+            Assert.That(old.Get(1).bestClearHealth, Is.Zero);
+            Assert.That(AccountCodeCodec.TryDecode(AccountCodeCodec.Encode(old), out PlayerAccountState restored, out _), Is.True);
+            Assert.That(restored.Get(1).bestClearHealth, Is.Zero);
         }
 
         [Test]

@@ -31,14 +31,16 @@ namespace Multitask.UI
             Bind(half.CatalogButton, host.OpenCatalog);
             Bind(half.SettingsButton, host.OpenSettings);
             Bind(half.DifficultyBackButton, host.BackFromDifficulty);
-            if (half.DifficultyButtons != null)
+            if (half.DifficultyRows != null)
             {
-                for (int index = 0; index < half.DifficultyButtons.Length; index++)
+                for (int index = 0; index < half.DifficultyRows.Length; index++)
                 {
                     int capturedIndex = index;
-                    Bind(half.DifficultyButtons[index], () => host.SelectDifficulty(capturedIndex));
+                    Bind(half.DifficultyRows[index], () => host.PickDifficulty(capturedIndex));
                 }
             }
+
+            Bind(half.DifficultyStartButton, host.StartSelectedDifficulty);
             Bind(half.RetryButton, host.Retry);
             Bind(half.NewCombinationButton, host.NewCombination);
             Bind(half.ResultMenuButton, host.ReturnToMainMenu);
@@ -118,43 +120,6 @@ namespace Multitask.UI
             foreach (GameObject screen in screens)
             {
                 if (screen != null) screen.SetActive(screen == activeScreen);
-            }
-        }
-
-        public void SetDifficultyLabels(IReadOnlyList<DifficultyDefinition> difficulties)
-        {
-            if (view.DifficultyButtons == null || view.DifficultyButtons.Length == 0 || view.DifficultyButtons[0] == null)
-            {
-                return;
-            }
-
-            for (int index = 0; index < view.DifficultyButtons.Length; index++)
-            {
-                TMP_Text label = view.DifficultyButtons[index].GetComponentInChildren<TMP_Text>();
-                if (index >= difficulties.Count || difficulties[index] == null)
-                {
-                    label.text = "준비 중";
-                    view.DifficultyButtons[index].interactable = false;
-                    continue;
-                }
-
-                DifficultyDefinition difficulty = difficulties[index];
-                bool unlocked = accountStore != null
-                    ? accountStore.IsUnlocked(difficulty.SourceId)
-                    : difficulty.SourceId <= 1;
-                if (!unlocked)
-                {
-                    label.text = RuntimeFontProvider.FormatForDisplay(
-                        DifficultyProgressPresentation.FormatLocked(difficulty));
-                    view.DifficultyButtons[index].interactable = false;
-                    continue;
-                }
-
-                int plays = accountStore != null ? accountStore.Plays(difficulty.SourceId) : 0;
-                int clears = accountStore != null ? accountStore.Clears(difficulty.SourceId) : 0;
-                label.text = RuntimeFontProvider.FormatForDisplay(
-                    DifficultyProgressPresentation.FormatUnlocked(difficulty, plays, clears));
-                view.DifficultyButtons[index].interactable = true;
             }
         }
 

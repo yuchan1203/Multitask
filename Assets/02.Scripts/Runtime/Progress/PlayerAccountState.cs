@@ -11,6 +11,8 @@ namespace Multitask.Progress
         public int clears;
         // Longest time survived in one run (all stages summed). Older saves omit it and read as 0.
         public float bestSeconds;
+        // Most health left at the end of a cleared run (how little was lost). Older saves omit it and read as 0 = none.
+        public float bestClearHealth;
     }
 
     /// <summary>
@@ -73,6 +75,9 @@ namespace Multitask.Progress
                 row.bestSeconds = float.IsNaN(row.bestSeconds) || float.IsInfinity(row.bestSeconds)
                     ? 0f
                     : Mathf.Max(0f, row.bestSeconds);
+                row.bestClearHealth = float.IsNaN(row.bestClearHealth) || float.IsInfinity(row.bestClearHealth)
+                    ? 0f
+                    : Mathf.Max(0f, row.bestClearHealth);
                 difficulties[sourceId - 1] = row;
             }
         }
@@ -98,7 +103,7 @@ namespace Multitask.Progress
             for (int index = 0; index < difficulties.Length; index++)
             {
                 DifficultyCountRecord row = difficulties[index];
-                if (row != null && (row.plays != 0 || row.clears != 0 || row.bestSeconds > 0f))
+                if (row != null && (row.plays != 0 || row.clears != 0 || row.bestSeconds > 0f || row.bestClearHealth > 0f))
                 {
                     return false;
                 }

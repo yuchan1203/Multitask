@@ -301,7 +301,7 @@ namespace Multitask.UI
             DifficultyDefinition completedDifficulty = session.Difficulty;
             if (success)
             {
-                RecordClear(completedDifficulty);
+                RecordClear(completedDifficulty, session.Health);
             }
 
             float survived = session.SurvivedSeconds;
@@ -344,14 +344,14 @@ namespace Multitask.UI
             accountStore.RecordPlay(difficulty.SourceId);
         }
 
-        private void RecordClear(DifficultyDefinition difficulty)
+        private void RecordClear(DifficultyDefinition difficulty, float remainingHealth)
         {
             if (accountStore == null || difficulty == null)
             {
                 return;
             }
 
-            accountStore.RecordClear(difficulty.SourceId);
+            accountStore.RecordClear(difficulty.SourceId, remainingHealth);
         }
     }
 }

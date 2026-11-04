@@ -71,6 +71,7 @@ namespace Multitask.UI
         private SessionHudPresenter hudPresenter;
         private CatalogPresenter catalogPresenter;
         private SettingsPresenter settingsPresenter;
+        private DifficultyPresenter difficultyPresenter;
         private SessionFlowController sessionFlow;
         private PracticeController practice;
         private IntroVideoPlayer introPlayer;
@@ -164,6 +165,7 @@ namespace Multitask.UI
             catalogPresenter = new CatalogPresenter(View, bootstrap, audioService, randomizedSession, catalog, () => availableDefinitions,
                 catalogVideo, (screen, after) => ShowScreen(screen, after));
             settingsPresenter = new SettingsPresenter(View);
+            difficultyPresenter = new DifficultyPresenter(View, accountStore, () => difficultyDefinitions);
             sessionFlow = new SessionFlowController(
                 bootstrap,
                 audioService,
@@ -425,7 +427,7 @@ namespace Multitask.UI
             switch (layout.Half)
             {
                 case UiHalf.Title:
-                    uiPresenter.SetDifficultyLabels(difficultyDefinitions);
+                    difficultyPresenter.Refresh();
                     uiPresenter.RefreshActionKeyLabels();
                     break;
                 case UiHalf.Setting:
@@ -484,7 +486,7 @@ namespace Multitask.UI
                 return;
             }
 
-            if (!HandleIntroKeys() && !HandlePracticeKeys() && !HandleCatalogKeys() && !HandleSettingsKeys())
+            if (!HandleIntroKeys() && !HandlePracticeKeys() && !HandleCatalogKeys() && !HandleSettingsKeys() && !HandleDifficultyKeys())
             {
                 sessionFlow.HandleKeyboardShortcuts(CompleteIntro, BackFromDifficulty, CloseCatalog, CloseSettings);
             }
@@ -582,7 +584,7 @@ namespace Multitask.UI
             }
 
             bootstrap.AppFlow.TransitionOrThrow(AppFlowState.DifficultySelect);
-            ShowScreen(UiScreen.Difficulty, () => uiPresenter.SetDifficultyLabels(difficultyDefinitions));
+            ShowScreen(UiScreen.Difficulty, () => difficultyPresenter.OpenAtHighestUnlocked());
         }
 
         public void BackFromDifficulty()
@@ -623,6 +625,36 @@ namespace Multitask.UI
         public CatalogVideoPlayer CatalogVideo => catalogVideo;
 
         /// <summary>Catalog list keys (§6.3): W/↑ previous, S/↓ next, Enter opens the practice picker.</summary>
+        /// <summary>W/S and the up/down arrows pick the difficulty, Enter starts it.</summary>
+        private bool HandleDifficultyKeys()
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.DifficultySelect || IsSceneLoading)
+            {
+                return false;
+            }
+
+            InputRouter input = bootstrap.Input;
+            if (input.WasKeyPressedThisFrame(Key.UpArrow) || input.WasKeyPressedThisFrame(Key.W))
+            {
+                if (difficultyPresenter.Previous()) audioService.PlayCatalogPage();
+                return true;
+            }
+
+            if (input.WasKeyPressedThisFrame(Key.DownArrow) || input.WasKeyPressedThisFrame(Key.S))
+            {
+                if (difficultyPresenter.Next()) audioService.PlayCatalogPage();
+                return true;
+            }
+
+            if (input.WasKeyPressedThisFrame(Key.Enter) || input.WasKeyPressedThisFrame(Key.NumpadEnter))
+            {
+                StartSelectedDifficulty();
+                return true;
+            }
+
+            return false;
+        }
+
         private bool HandleCatalogKeys()
         {
             if (bootstrap.AppFlow.CurrentState != AppFlowState.Catalog || practice.IsSetupOpen || !randomizedSession)
@@ -718,6 +750,19 @@ namespace Multitask.UI
             return true;
         }
 
+        /// <summary>Picks a difficulty in the list without starting it (a click on a row).</summary>
+        public void PickDifficulty(int index)
+        {
+            if (bootstrap.AppFlow.CurrentState != AppFlowState.DifficultySelect) return;
+            if (difficultyPresenter.Select(index)) audioService.PlayCatalogPage();
+        }
+
+        /// <summary>Starts the difficulty picked in the list (the start button and Enter). Locked ones do not start.</summary>
+        public void StartSelectedDifficulty() => SelectDifficulty(difficultyPresenter.SelectedIndex);
+
+        public int DifficultyPageIndex => difficultyPresenter.SelectedIndex;
+
+        /// <summary>Picks and starts a difficulty in one step. Locked ones do not start.</summary>
         public void SelectDifficulty(int index)
         {
             if (bootstrap.AppFlow.CurrentState != AppFlowState.DifficultySelect ||
@@ -798,7 +843,7 @@ namespace Multitask.UI
         public void ConfigureSeedPolicyForTests(bool useFixedSeed, int seed)
         {
             accountStore?.IsolateInMemory();
-            uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
+            difficultyPresenter?.Refresh();
             uiPresenter?.RefreshActionKeyLabels();
             useFixedSeedForTesting = useFixedSeed;
             initialSeed = seed;

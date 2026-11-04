@@ -152,7 +152,7 @@ namespace Multitask.UI
 
             accountStore.ReplaceState(imported);
             settingsService.ApplyFrom(imported);
-            uiPresenter.SetDifficultyLabels(difficultyDefinitions);
+            difficultyPresenter.Refresh();
             RebuildModules();
             uiPresenter.RefreshSettingsUi();
             uiPresenter.RefreshActionKeyLabels();
@@ -199,7 +199,7 @@ namespace Multitask.UI
             }
 
             settingsService.ApplyFrom(state);
-            uiPresenter?.SetDifficultyLabels(difficultyDefinitions);
+            difficultyPresenter?.Refresh();
             if (IsRunInProgress || !IsGameLoaded)
             {
                 // A late cloud response must not tear down the slots of a run in progress.

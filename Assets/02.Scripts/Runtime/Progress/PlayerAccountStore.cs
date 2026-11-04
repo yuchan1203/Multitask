@@ -101,6 +101,9 @@ namespace Multitask.Progress
 
         public float BestSeconds(int sourceId) => IsKnown(sourceId) ? State.Get(sourceId).bestSeconds : 0f;
 
+        /// <summary>Most health left at the end of a cleared run on this difficulty; 0 when never cleared (or cleared before this was recorded).</summary>
+        public float BestClearHealth(int sourceId) => IsKnown(sourceId) ? State.Get(sourceId).bestClearHealth : 0f;
+
         /// <summary>Stores <paramref name="survivedSeconds"/> if it beats the difficulty's best. Returns true on a new best.</summary>
         public bool RecordSurvival(int sourceId, float survivedSeconds)
         {
@@ -135,14 +138,21 @@ namespace Multitask.Progress
             Save(AccountSaveKind.StampAndUpload);
         }
 
-        public void RecordClear(int sourceId)
+        /// <summary>Counts a clear and keeps the most health left at the end of a clear.</summary>
+        public void RecordClear(int sourceId, float remainingHealth = 0f)
         {
             if (!IsKnown(sourceId))
             {
                 return;
             }
 
-            State.Get(sourceId).clears++;
+            DifficultyCountRecord row = State.Get(sourceId);
+            row.clears++;
+            if (!float.IsNaN(remainingHealth) && remainingHealth > row.bestClearHealth)
+            {
+                row.bestClearHealth = remainingHealth;
+            }
+
             Save(AccountSaveKind.StampAndUpload);
         }
 

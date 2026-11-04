@@ -130,6 +130,36 @@ namespace Multitask.EditorTools
         }
 
         /// <summary>
+        /// Replaces the difficulty screen inside TitleUI.prefab with the current list + detail layout, leaving the intro,
+        /// the main menu and every other prefab edit alone.
+        /// Batch: -executeMethod Multitask.EditorTools.UiPrefabBuilder.RebuildTitleDifficulty
+        /// </summary>
+        [MenuItem("Multitask/UI/Rebuild Difficulty Screen In Title Prefab")]
+        public static void RebuildTitleDifficulty()
+        {
+            string path = UiPrefabPath(UiHalf.Title);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                UiLayout layout = root.GetComponent<UiLayout>();
+                if (layout == null || !UiLayout.RebuildDifficulty(layout.View))
+                {
+                    Debug.LogError($"[UiPrefabBuilder] {path} has no difficulty screen");
+                    return;
+                }
+
+                StripNonAssetReferences(root);
+                EditorUtility.SetDirty(layout);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log($"[UiPrefabBuilder] rebuilt the difficulty screen in {path}");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
         /// Rebuilds GuideUI.prefab (catalog and practice picker) from code and GuideScene with it, leaving the other
         /// UI prefabs alone. The catalog has no manual prefab edits; its layout lives in UiFactory.Catalog.
         /// Batch: -executeMethod Multitask.EditorTools.UiPrefabBuilder.RebuildGuideUi

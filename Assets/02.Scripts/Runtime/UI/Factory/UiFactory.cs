@@ -119,33 +119,7 @@ namespace Multitask.UI
             view.MainMenuScreen = CreatePanel("MainMenuScreen", canvas, Vector2.zero, Vector2.one, Color.clear);
             BuildQuadrantMainMenu(view, view.MainMenuScreen.transform, randomizedSession);
 
-            view.DifficultyScreen = CreateScreen("DifficultyScreen", canvas, menuBackdrop: true);
-            CreateText("DifficultyTitle", view.DifficultyScreen.transform, "난이도 선택", 54, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.25f, 0.83f), new Vector2(0.75f, 0.95f), MenuInk);
-            view.DifficultyBackButton = CreateButton("DifficultyBack", view.DifficultyScreen.transform, "뒤로", 24,
-                new Vector2(0.03f, 0.88f), new Vector2(0.15f, 0.95f), MenuButtonFill);
-            view.DifficultyButtons = new Button[6];
-            for (int index = 0; index < view.DifficultyButtons.Length; index++)
-            {
-                int column = index % 2;
-                int row = index / 2;
-                Vector2 minimum = new(0.18f + column * 0.34f, 0.58f - row * 0.20f);
-                Vector2 maximum = minimum + new Vector2(0.30f, 0.17f);
-                Color color = index switch
-                {
-                    0 => Lime,
-                    1 => Cyan,
-                    2 => Orange,
-                    3 => Magenta,
-                    4 => Hex(0xA675FFFF),
-                    _ => PanelLight
-                };
-                view.DifficultyButtons[index] = CreateButton($"Difficulty{index + 1}", view.DifficultyScreen.transform, "-", 22, minimum, maximum, color);
-            }
-            view.CombinationText = CreateText("CombinationPreview", view.DifficultyScreen.transform,
-                randomizedSession ? "조합 준비 중" : string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter,
-                new Vector2(0.19f, 0.08f), new Vector2(0.81f, 0.15f), MenuTitle);
-
+            BuildDifficultyScreen(view, canvas, randomizedSession);
         }
 
         /// <summary>

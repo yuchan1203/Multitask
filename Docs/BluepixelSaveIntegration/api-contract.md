@@ -154,7 +154,7 @@ bluepixel은 `save_data`를 해석하지 않는다. 비교에 쓰는 시각은 �
 아래를 **모두** 만족할 때만 기본값이다.
 
 - `clientUpdatedAt == 0`
-- 모든 난이도의 `plays == 0`, `clears == 0`, `bestSeconds == 0`
+- 모든 난이도의 `plays == 0`, `clears == 0`, `bestSeconds == 0`, `bestClearHealth == 0`
 - 동작 키·설정이 해당 게임의 기본값 (Multitask는 [`multitask-1.md`](multitask-1.md) §3)
 
 기본값이 아니면 “실데이터”다.
@@ -235,7 +235,7 @@ Windows 스탠드얼론은 CORS와 무관하다.
 
 스키마 버전 필드 `v`는 **1을 유지**한다. `v`를 2로 올리면 현재 `PlayerAccountStore.Parse`가 상위 버전을 거부한다.
 
-`bestSeconds`(2026-10-27 추가, 한 판 최장 생존 초)는 선택 필드다. 없으면 0으로 읽으므로 `v`는 1을 유지한다.
+`bestSeconds`(2026-10-27 추가, 한 판 최장 생존 초)와 `bestClearHealth`(2026-11-04 추가, 클리어한 판의 남은 체력 최댓값)는 선택 필드다. 없으면 0으로 읽으므로 `v`는 1을 유지한다.
 
 bluepixel은 이 JSON을 파싱하지 않는다. 마이페이지는 `game_id`와 `updated_at`만 쓴다.
 
@@ -244,12 +244,12 @@ bluepixel은 이 JSON을 파싱하지 않는다. 마이페이지는 `game_id`와
   "v": 1,
   "clientUpdatedAt": 0,
   "difficulties": [
-    { "sourceId": 1, "plays": 0, "clears": 0, "bestSeconds": 0 },
-    { "sourceId": 2, "plays": 0, "clears": 0, "bestSeconds": 0 },
-    { "sourceId": 3, "plays": 0, "clears": 0, "bestSeconds": 0 },
-    { "sourceId": 4, "plays": 0, "clears": 0, "bestSeconds": 0 },
-    { "sourceId": 5, "plays": 0, "clears": 0, "bestSeconds": 0 },
-    { "sourceId": 6, "plays": 0, "clears": 0, "bestSeconds": 0 }
+    { "sourceId": 1, "plays": 0, "clears": 0, "bestSeconds": 0, "bestClearHealth": 0 },
+    { "sourceId": 2, "plays": 0, "clears": 0, "bestSeconds": 0, "bestClearHealth": 0 },
+    { "sourceId": 3, "plays": 0, "clears": 0, "bestSeconds": 0, "bestClearHealth": 0 },
+    { "sourceId": 4, "plays": 0, "clears": 0, "bestSeconds": 0, "bestClearHealth": 0 },
+    { "sourceId": 5, "plays": 0, "clears": 0, "bestSeconds": 0, "bestClearHealth": 0 },
+    { "sourceId": 6, "plays": 0, "clears": 0, "bestSeconds": 0, "bestClearHealth": 0 }
   ],
   "actionRightShift": "Numpad0",
   "actionSpace": "Space",

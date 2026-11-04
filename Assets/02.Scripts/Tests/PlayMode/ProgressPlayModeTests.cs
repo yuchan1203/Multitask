@@ -67,13 +67,15 @@ namespace Multitask.Tests.PlayMode
             yield return PlayModeBoot.Wait(controller);
             controller.OpenDifficultySelect();
             yield return PlayModeBoot.Wait(controller);
-            Assert.That(controller.View.DifficultyButtons[0].interactable, Is.True);
-            Assert.That(controller.View.DifficultyButtons[1].interactable, Is.True);
-            Assert.That(controller.View.DifficultyButtons[2].interactable, Is.False);
-            string easy = controller.View.DifficultyButtons[0].GetComponentInChildren<TMP_Text>().text;
-            Assert.That(easy, Does.Contain("플레이 3"));
-            Assert.That(easy, Does.Contain("클리어 1"));
-            Assert.That(controller.View.DifficultyButtons[2].GetComponentInChildren<TMP_Text>().text, Does.Contain("잠김"));
+            Assert.That(controller.DifficultyPageIndex, Is.EqualTo(1), "opens on the hardest unlocked difficulty");
+            Assert.That(controller.View.DifficultyStartButton.interactable, Is.True);
+            controller.PickDifficulty(0);
+            string easy = controller.View.DifficultyDetailText.text;
+            Assert.That(easy, Does.Contain("3회"));
+            Assert.That(easy, Does.Contain("1회"));
+            controller.PickDifficulty(2);
+            Assert.That(controller.View.DifficultyStartButton.interactable, Is.False);
+            Assert.That(controller.View.DifficultyRowNames[2].text, Does.Contain("잠김"));
 
             controller.SelectDifficulty(2);
             yield return PlayModeBoot.Wait(controller);
@@ -118,6 +120,7 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.CurrentSeed, Is.Not.EqualTo(previousSeed));
             Assert.That(controller.AccountStore.Plays(1), Is.EqualTo(2));
             Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(1));
+            Assert.That(controller.AccountStore.BestClearHealth(1), Is.GreaterThan(0f), "a clear records the health that was left");
             Assert.That(controller.Bootstrap.AppFlow.CurrentState, Is.EqualTo(AppFlowState.StageIntroduction));
             Assert.That(controller.ActiveDefinitions.Count, Is.EqualTo(4));
             Assert.That(CombinationGenerator.IsValid(controller.ActiveDefinitions), Is.True);

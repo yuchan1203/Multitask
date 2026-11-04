@@ -20,7 +20,9 @@ namespace Multitask.Progress
     public static class AccountCodeCodec
     {
         public const string Prefix = "MT6-";
-        public const int MaxCodeLength = 1024;
+        // Input-field limit. A default-state code is about 1.1k characters and a played one grows with the records,
+        // so keep real headroom: a limit below the code length would cut a pasted code and fail its checksum.
+        public const int MaxCodeLength = 2048;
 
         public static string Encode(PlayerAccountState state)
         {

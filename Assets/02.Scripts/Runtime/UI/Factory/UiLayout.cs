@@ -120,6 +120,29 @@ namespace Multitask.UI
             return true;
         }
 
+        /// <summary>
+        /// Swaps the contents of the difficulty screen for the current layout (the screen object itself stays, so its
+        /// place among the Title screens is kept). Returns false when the half has no difficulty screen.
+        /// </summary>
+        public static bool RebuildDifficulty(UiView target)
+        {
+            if (target?.DifficultyScreen == null)
+            {
+                return false;
+            }
+
+            Transform screen = target.DifficultyScreen.transform;
+            for (int index = screen.childCount - 1; index >= 0; index--)
+            {
+                Object.DestroyImmediate(screen.GetChild(index).gameObject);
+            }
+
+            foreach (MenuZigzagMotion old in screen.GetComponents<MenuZigzagMotion>()) Object.DestroyImmediate(old);
+            if (screen.TryGetComponent(out Image background)) background.color = MenuTheme.Paper;
+            UiFactory.BuildDifficultyContents(target, screen, randomizedSession: true);
+            return true;
+        }
+
         /// <summary>Name of the canvas (and prefab) for a scene half, e.g. "TitleUI".</summary>
         public static string CanvasName(UiHalf target) => UiFactory.CanvasName(target);
 
