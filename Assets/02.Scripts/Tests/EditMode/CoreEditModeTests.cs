@@ -438,7 +438,7 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void SlotPanelFlash_OverlayStaysBehindSpritesAndRestoresThemeAfterFlash()
+        public void SlotPanelFlash_OverlayCoversTheWholeGameAboveItAndRestoresThemeAfterFlash()
         {
             Color themeFill = new Color(0.13f, 0.42f, 0.35f);
             GameObject slot = Track(new GameObject("SlotFlashTest", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
@@ -456,11 +456,11 @@ namespace Multitask.Tests.EditMode
             SlotPanelFlash flash = slot.AddComponent<SlotPanelFlash>();
             flash.Configure(0, panel, playAreaFill, null, themeFill);
 
-            Transform overlay = playArea.transform.Find("HitFlash");
-            Assert.That(overlay, Is.Not.Null);
+            Transform overlay = slot.transform.Find("HitFlash");
+            Assert.That(overlay, Is.Not.Null, "The flash is a child of the slot, so rebuilding the game never deletes it.");
             Assert.That(overlay.GetComponent<Canvas>(), Is.Null);
-            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(0));
-            Assert.That(ball.transform.GetSiblingIndex(), Is.GreaterThan(overlay.GetSiblingIndex()));
+            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(playArea.transform.GetSiblingIndex() + 1), "Right above the play area.");
+            Assert.That(playArea.transform.Find("HitFlash"), Is.Null);
 
             // EditMode may invoke MonoBehaviour.LateUpdate between assertions. Disable the
             // component so this test controls the single tick it is asserting explicitly.
@@ -470,7 +470,7 @@ namespace Multitask.Tests.EditMode
             // assertion at the start of the flash curve instead of depending on that delta.
             typeof(SlotPanelFlash).GetField("remaining", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 ?.SetValue(flash, 10f);
-            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(0));
+            Assert.That(overlay.GetSiblingIndex(), Is.EqualTo(playArea.transform.GetSiblingIndex() + 1));
             Assert.That(panel.color, Is.EqualTo(themeFill));
             Assert.That(playAreaFill.color, Is.EqualTo(themeFill));
             Assert.That(ballImage.color, Is.EqualTo(Color.white));
@@ -478,8 +478,8 @@ namespace Multitask.Tests.EditMode
             typeof(SlotPanelFlash).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 ?.Invoke(flash, null);
             UnityEngine.UI.Image overlayImage = overlay.GetComponent<UnityEngine.UI.Image>();
-            Assert.That(overlayImage.color.a, Is.GreaterThan(0.2f));
-            Assert.That(overlayImage.color.a, Is.LessThan(0.5f));
+            Assert.That(overlayImage.color.a, Is.GreaterThan(0.5f), "A strong red veil at the start of the flash.");
+            Assert.That(overlayImage.color.a, Is.LessThan(0.8f));
             Assert.That(overlayImage.color.r, Is.GreaterThan(0.9f));
             Assert.That(panel.color, Is.EqualTo(themeFill));
             Assert.That(playAreaFill.color, Is.EqualTo(themeFill));

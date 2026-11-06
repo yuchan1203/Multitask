@@ -6,16 +6,18 @@ using UnityEngine.UI;
 namespace Multitask.UI
 {
     /// <summary>
-    /// Per-slot damage flash. Theme fills (panel + play-area Image.color) are never the
-    /// flash layer: a dedicated overlay sits behind play sprites, and the panel Outline pulses.
+    /// Per-slot damage flash. Theme fills (panel + play-area Image.color) are never the flash layer: a dedicated
+    /// red overlay covers the whole slot above everything the game draws (sprites, the world-stage picture), below
+    /// the slot title, and fades out quickly while the panel Outline pulses with it. The overlay is a child of the
+    /// slot, not of the play area, so rebuilding the minigame never deletes it.
     /// Nested Canvas / overrideSorting is forbidden — it breaks RectMask2D and can leak tint
     /// onto shared UI sprites after the overlay disables.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SlotPanelFlash : MonoBehaviour
     {
-        private const float FlashSeconds = 0.7f;
-        private const float OverlayPeakAlpha = 0.36f;
+        private const float FlashSeconds = 0.5f;
+        private const float OverlayPeakAlpha = 0.62f;
         // Reserved damage language (hue ~0°). Idle themes stay on other hues.
         private static readonly Color OverlayTint = new(1f, 0.12f, 0.12f, 1f);
 
@@ -59,9 +61,8 @@ namespace Multitask.UI
         public void Trigger()
         {
             remaining = FlashSeconds;
-            // The overlay lives inside the play area, which is cleared whenever the minigame is rebuilt.
             EnsureOverlay();
-            ParentOverlayBehindSprites();
+            ParentOverlayAbovePlayArea();
             if (overlay != null)
             {
                 overlay.gameObject.SetActive(true);
@@ -79,7 +80,7 @@ namespace Multitask.UI
             float normalized = Mathf.Clamp01(remaining / FlashSeconds);
             float pulse = normalized * normalized;
 
-            ParentOverlayBehindSprites();
+            ParentOverlayAbovePlayArea();
             if (overlay != null)
             {
                 Color color = OverlayTint;
@@ -150,7 +151,7 @@ namespace Multitask.UI
             if (overlay != null)
             {
                 StripNestedCanvas(overlay.gameObject);
-                ParentOverlayBehindSprites();
+                ParentOverlayAbovePlayArea();
                 return;
             }
 
@@ -161,10 +162,10 @@ namespace Multitask.UI
             overlay.raycastTarget = false;
             overlay.color = new Color(OverlayTint.r, OverlayTint.g, OverlayTint.b, 0f);
             StripNestedCanvas(rect.gameObject);
-            ParentOverlayBehindSprites();
+            ParentOverlayAbovePlayArea();
         }
 
-        private void ParentOverlayBehindSprites()
+        private void ParentOverlayAbovePlayArea()
         {
             if (overlay == null)
             {
@@ -177,12 +178,18 @@ namespace Multitask.UI
                 overlay.transform.SetParent(parent, false);
             }
 
-            overlay.transform.SetAsFirstSibling();
+            // Right above the play area (and so above every game visual), below the title and the slot cover.
+            if (playAreaFill != null && playAreaFill.transform.parent == parent)
+            {
+                int areaIndex = playAreaFill.transform.GetSiblingIndex();
+                int overlayIndex = overlay.transform.GetSiblingIndex();
+                overlay.transform.SetSiblingIndex(overlayIndex < areaIndex ? areaIndex : areaIndex + 1);
+            }
         }
 
         private Transform OverlayParent()
         {
-            return playAreaFill != null ? playAreaFill.transform : transform;
+            return transform;
         }
 
         private void EnsureOutline()
