@@ -264,6 +264,10 @@ MonoBehaviour:
   archeryHitClip: {fileID: 8300000, guid: 6b8e48b12b19b8840aa6627cb9e16565, type: 3}
   archeryBullseyeClip: {fileID: 8300000, guid: e5028c5b4cf60154cae28ec1cf6e9c2c, type: 3}
   archeryRespawnClip: {fileID: 8300000, guid: f4bb49b68e4844b4bb21f691392c8fe7, type: 3}
+  balanceRollClip: {fileID: 8300000, guid: 6a6e3cd020be67b46b8714ecdb16a209, type: 3}
+  balanceFallClip: {fileID: 8300000, guid: 0a7f3734da1c1ca418611bb46c8effa7, type: 3}
+  balanceRespawnClip: {fileID: 8300000, guid: 4469348f6ce050b4bb727b583f4b03f9, type: 3}
+  balanceStableClip: {fileID: 8300000, guid: a4508c2b1ce994144bdcb83392bdae4e, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

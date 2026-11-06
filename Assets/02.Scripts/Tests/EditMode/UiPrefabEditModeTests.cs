@@ -132,7 +132,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(viewSet, Is.Not.Null);
             foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
             {
-                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery) continue;
+                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery || kind == MinigameModuleKind.Balance) continue;
                 MinigameViewLayout view = viewSet.PrefabFor(kind);
                 Assert.That(view, Is.Not.Null, $"{kind} has no view prefab");
                 Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo($"{MinigamePrefabFolder}/{kind}View.prefab"));
@@ -197,6 +197,25 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void BalanceStagePrefab_HasTheBarTheBallRigAndParticlesAndAHalfSpeedMotionScale()
+        {
+            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
+            BalanceStageView stage = viewSet.BalanceStage;
+            Assert.That(stage, Is.Not.Null, "Balance uses a world stage prefab.");
+            Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/BalanceStage.prefab"));
+            Assert.That(stage.StageCamera, Is.Not.Null);
+            Assert.That(stage.Bar.sprite, Is.Not.Null);
+            Assert.That(stage.Ball.sprite, Is.Not.Null);
+            Assert.That(stage.BallRig, Is.Not.Null);
+            Assert.That(stage.Ball.transform.parent, Is.SameAs(stage.BallRig), "The ball spins inside its rig.");
+            Assert.That(stage.MotionScale, Is.EqualTo(0.5f), "Balance is set to half speed (1.0 is the old tuning).");
+            Assert.That(stage.RollDust, Is.Not.Null);
+            Assert.That(stage.FallBurst, Is.Not.Null);
+            Assert.That(stage.RespawnPuff, Is.Not.Null);
+            Assert.That(stage.StableSparkle, Is.Not.Null);
+        }
+
+        [Test]
         public void ApplyPlatformLayout_WebHidesDisplayRowAndKeepsTheRestOfThePage()
         {
             var owner = new GameObject("UiPlatformLayoutOwner");
@@ -234,7 +253,6 @@ namespace Multitask.Tests.EditMode
                 MinigameModuleKind.Dodge => new[] { "Player", "SpawnTemplate" },
                 MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeMask", "GaugeFill", "Label", "SpawnTemplate" },
                 MinigameModuleKind.Shoot => new[] { "Player", "ShotTemplate", "SpawnTemplate" },
-                MinigameModuleKind.Balance => new[] { "Bar", "Ball" },
                 MinigameModuleKind.EnterTarget => new[] { "Player", "Target", "Label" },
                 _ => Array.Empty<string>()
             };

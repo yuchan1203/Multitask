@@ -15,8 +15,8 @@ namespace Multitask.Gameplay
         private const float RollUnitsPerSecond = 220f;
         private const float RollAccelFactor = 2.4f;
         private const float GravityUnitsPerSecondSquared = 1200f;
-        private const float BarHalfLength = 150f;
-        private const float BallSurfaceOffset = 30f;
+        public const float BarHalfLength = 150f;
+        public const float BallSurfaceOffset = 30f;
         private const float MaxTiltDegrees = 78f;
         private const float AirborneDriftFactor = 0.55f;
 
@@ -25,6 +25,15 @@ namespace Multitask.Gameplay
         private bool onBar = true;
         private float lastInputDirection;
         private bool needsRandomDriftWhenIdle;
+
+        /// <summary>
+        /// How much the bar and ball move, as a multiple of the original tuning (1 = original). It scales how fast the bar
+        /// tilts and drifts and how fast the ball rolls, so a smaller value is an easier game.
+        /// </summary>
+        public float MotionScale { get; set; } = 1f;
+
+        /// <summary>False while the ball is waiting to appear: the bar still tilts but there is no ball to roll or fall.</summary>
+        public bool BallActive { get; set; } = true;
 
         public float Angle { get; private set; }
         public Vector2 BallPosition { get; private set; }
@@ -45,7 +54,7 @@ namespace Multitask.Gameplay
                 lastInputDirection = activeInput;
                 needsRandomDriftWhenIdle = false;
                 Angle = Mathf.Clamp(
-                    Angle + activeInput * RotationDegreesPerSecond * deltaTime,
+                    Angle + activeInput * RotationDegreesPerSecond * MotionScale * deltaTime,
                     -MaxTiltDegrees,
                     MaxTiltDegrees);
             }
@@ -59,7 +68,7 @@ namespace Multitask.Gameplay
                 else if (Mathf.Abs(lastInputDirection) > 0.01f)
                 {
                     Angle = Mathf.Clamp(
-                        Angle + lastInputDirection * IdleDriftDegreesPerSecond * deltaTime,
+                        Angle + lastInputDirection * IdleDriftDegreesPerSecond * MotionScale * deltaTime,
                         -MaxTiltDegrees,
                         MaxTiltDegrees);
                 }
@@ -69,11 +78,17 @@ namespace Multitask.Gameplay
             float cos = Mathf.Cos(radians);
             float sin = Mathf.Sin(radians);
 
+            if (!BallActive)
+            {
+                BallPosition = SurfacePoint(0f, cos, sin);
+                return false;
+            }
+
             if (onBar)
             {
                 // Downhill: left-down (sin>0) rolls toward -along (left); right-down rolls +along.
                 // Extra |sin| factor makes steep tilts punish instantly.
-                float roll = sin * RollUnitsPerSecond * (1f + Mathf.Abs(sin) * RollAccelFactor);
+                float roll = sin * RollUnitsPerSecond * (1f + Mathf.Abs(sin) * RollAccelFactor) * MotionScale;
                 alongBar -= roll * deltaTime;
                 verticalVelocity = 0f;
 
@@ -99,7 +114,7 @@ namespace Multitask.Gameplay
             else
             {
                 verticalVelocity -= GravityUnitsPerSecondSquared * deltaTime;
-                BallPosition += new Vector2(cos, sin) * (-sin * RollUnitsPerSecond * AirborneDriftFactor * deltaTime);
+                BallPosition += new Vector2(cos, sin) * (-sin * RollUnitsPerSecond * AirborneDriftFactor * MotionScale * deltaTime);
                 BallPosition += new Vector2(0f, verticalVelocity * deltaTime);
 
                 if (TryLand(cos, sin))
@@ -112,6 +127,17 @@ namespace Multitask.Gameplay
 
             return BallPosition.x < bounds.xMin - 28f || BallPosition.x > bounds.xMax + 28f ||
                    BallPosition.y < bounds.yMin - 28f || BallPosition.y > bounds.yMax + 28f;
+        }
+
+        /// <summary>Puts a fresh ball in the air at a position (bar space) with no speed; it drops onto the bar.</summary>
+        public void SpawnAbove(Vector2 position)
+        {
+            BallActive = true;
+            onBar = false;
+            alongBar = 0f;
+            verticalVelocity = 0f;
+            needsRandomDriftWhenIdle = false;
+            BallPosition = position;
         }
 
         public void Reset()

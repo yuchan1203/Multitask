@@ -550,6 +550,50 @@ namespace Multitask.Tests.PlayMode
             yield return PlayModeBoot.Unload(controller);
         }
 
+        [UnityTest]
+        public IEnumerator Practice_BalanceShowsAWorldStageWithTheBarAndBall()
+        {
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+
+            controller.CompleteIntro();
+            controller.OpenCatalog();
+            yield return PlayModeBoot.Wait(controller);
+            int balancePage = -1;
+            for (int index = 0; index < controller.Catalog.PageCount; index++)
+            {
+                if (controller.Catalog.GetFamilyId(index) == "balance") balancePage = index;
+            }
+
+            Assert.That(balancePage, Is.GreaterThanOrEqualTo(0), "The catalog lists the balance family.");
+            controller.SelectCatalogPage(balancePage);
+            controller.OpenPracticeSetup();
+            controller.StartPractice(0);
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();
+
+            PracticeController practice = controller.Practice;
+            Assert.That(practice.Definition.FamilyId, Is.EqualTo("balance"));
+            WorldStageHost host = controller.View.PracticeArea.GetComponentInChildren<WorldStageHost>();
+            Assert.That(host, Is.Not.Null, "Balance is drawn by a world stage inside the practice area.");
+            Assert.That(host.StageCamera.enabled, Is.True);
+            Assert.That(host.StageCamera.targetTexture.depth, Is.GreaterThan(0));
+            BalanceStageView stage = host.Root.GetComponentInChildren<BalanceStageView>();
+            Assert.That(stage.MotionScale, Is.EqualTo(0.5f));
+            BalanceMinigameModule module = controller.View.PracticeArea.GetComponent<BalanceMinigameModule>();
+            Assert.That(module.MotionScale, Is.EqualTo(0.5f));
+
+            controller.QuitPractice();
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            Assert.That(host == null, Is.True, "Leaving practice destroys the stage with the play area.");
+            controller.AccountStore.IsolateInMemory();
+            yield return PlayModeBoot.Unload(controller);
+        }
+
         public static IEnumerator CompleteRun(GameController controller, params float[] stageDurations)
         {
             foreach (float duration in stageDurations)

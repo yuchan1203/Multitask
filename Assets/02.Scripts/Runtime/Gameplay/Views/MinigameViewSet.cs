@@ -22,10 +22,18 @@ namespace Multitask.Gameplay
         [SerializeField] private CatchStageView catchStage;
         [Tooltip("양궁도 월드 무대(ArcheryStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(활, 화살, 과녁 하나).")]
         [SerializeField] private ArcheryStageView archeryStage;
+        [Tooltip("균형도 월드 무대(BalanceStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(막대와 공).")]
+        [SerializeField] private BalanceStageView balanceStage;
 
         public FlightStageView FlightStage => flightStage;
         public CatchStageView CatchStage => catchStage;
         public ArcheryStageView ArcheryStage => archeryStage;
+        public BalanceStageView BalanceStage => balanceStage;
+
+        public void SetBalanceStage(BalanceStageView value)
+        {
+            balanceStage = value;
+        }
 
         public void SetArcheryStage(ArcheryStageView value)
         {

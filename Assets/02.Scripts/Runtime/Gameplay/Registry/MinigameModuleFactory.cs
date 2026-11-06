@@ -87,6 +87,11 @@ namespace Multitask.Gameplay
                 return CreateArchery(area, definition);
             }
 
+            if (definition.ModuleKind == MinigameModuleKind.Balance)
+            {
+                return CreateBalance(area, definition);
+            }
+
             MinigameViewLayout view = AcquireView(definition.ModuleKind, area);
             switch (definition.ModuleKind)
             {
@@ -159,14 +164,6 @@ namespace Multitask.Gameplay
                     audioService, view.Player, spriteLibrary?.ShootPlayerHit, spriteLibrary?.ShootWarning);
                 return module;
             }
-            case MinigameModuleKind.Balance:
-            {
-                HorizontalKeys(definition.ControlScheme, out Key left, out Key right);
-                BalanceMinigameModule module = area.gameObject.AddComponent<BalanceMinigameModule>();
-                module.SetDefinition(definition);
-                module.ConfigureView(area, view.Bar.rectTransform, view.Ball.rectTransform, null, left, right, audioService);
-                return module;
-            }
             case MinigameModuleKind.EnterTarget:
             {
                 TwoAxisKeys(definition.ControlScheme, out Key left, out Key right, out Key down, out Key up);
@@ -179,6 +176,21 @@ namespace Multitask.Gameplay
             default:
                 throw new InvalidOperationException($"No runtime module is registered for minigame '{definition.Id}'.");
             }
+        }
+
+        private IMinigameModule CreateBalance(RectTransform area, MinigameDefinition definition)
+        {
+            WorldStageHost host = WorldStageHost.Create(area, MinigameThemeColors.SlotBackground(MinigameModuleKind.Balance));
+            BalanceStageView prefab = viewSet != null ? viewSet.BalanceStage : null;
+            BalanceStageView stage = prefab != null
+                ? Object.Instantiate(prefab, host.Root, false)
+                : BalanceStageView.BuildDefault(host.Root, spriteLibrary?.BalanceBar, spriteLibrary?.BalanceBall);
+            stage.transform.localPosition = Vector3.zero;
+            HorizontalKeys(definition.ControlScheme, out Key left, out Key right);
+            BalanceMinigameModule module = area.gameObject.AddComponent<BalanceMinigameModule>();
+            module.SetDefinition(definition);
+            module.ConfigureStage(host, stage, left, right, audioService);
+            return module;
         }
 
         private IMinigameModule CreateArchery(RectTransform area, MinigameDefinition definition)
@@ -318,13 +330,6 @@ namespace Multitask.Gameplay
                 view.Player = RuntimeSprite("Player", root, new Vector2(58f, 58f), spriteLibrary?.ShootPlayer, UiFactory.Cyan);
                 view.ShotTemplate = CreateTemplateImage("ShotTemplate", root, new Vector2(12f, 42f), spriteLibrary?.ShootProjectile, UiFactory.Cyan);
                 view.SpawnTemplate = CreateTemplateImage("TargetTemplate", root, new Vector2(58f, 58f), spriteLibrary?.ShootTarget, UiFactory.Magenta);
-                break;
-            case MinigameModuleKind.Balance:
-                view.Bar = RuntimeSprite("BalanceBar", root, new Vector2(330f, 34f), spriteLibrary?.BalanceBar, UiFactory.Cyan);
-                view.Bar.rectTransform.anchoredPosition = Vector2.zero;
-                // Ball must live in play-area space; parenting under the bar double-applies rotation.
-                view.Ball = RuntimeSprite("BalanceBall", root, new Vector2(48f, 48f), spriteLibrary?.BalanceBall, UiFactory.Orange);
-                view.Ball.rectTransform.anchoredPosition = new Vector2(0f, 30f);
                 break;
             case MinigameModuleKind.EnterTarget:
                 view.Player = RuntimeSprite("Player", root, new Vector2(42f, 42f), spriteLibrary?.EnterPlayer, UiFactory.Cyan);

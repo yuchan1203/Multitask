@@ -304,6 +304,86 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void Balance_MotionScaleScalesHowFastTheBarTiltsAndTheBallRolls()
+        {
+            Rect bounds = new(-400f, -240f, 800f, 480f);
+            var original = new BalanceMotionModel { MotionScale = 1f };
+            var half = new BalanceMotionModel { MotionScale = 0.5f };
+            for (int frame = 0; frame < 20; frame++)
+            {
+                original.Step(1f / 60f, 1f, bounds);
+                half.Step(1f / 60f, 1f, bounds);
+            }
+
+            Assert.That(Mathf.Abs(half.Angle), Is.EqualTo(Mathf.Abs(original.Angle) * 0.5f).Within(0.01f), "The bar tilts half as fast.");
+            Assert.That(Mathf.Abs(half.BallPosition.x), Is.LessThan(Mathf.Abs(original.BallPosition.x) * 0.5f), "The ball rolls less than half as far.");
+        }
+
+        private BalanceMinigameModule CreateBalanceModule(out BalanceStageView stage, System.Action<float> onDamage = null)
+        {
+            RectTransform area = CreateRect("BalanceArea", new Vector2(600f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.white);
+            stage = BalanceStageView.BuildDefault(host.Root, null, null);
+            BalanceMinigameModule module = Track(new GameObject("BalanceModule")).AddComponent<BalanceMinigameModule>();
+            module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.LeftArrow, UnityEngine.InputSystem.Key.RightArrow, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, onDamage ?? (_ => { })));
+            return module;
+        }
+
+        [Test]
+        public void Balance_StageMotionScaleIsHalfByDefaultAndEditableOnTheStage()
+        {
+            BalanceMinigameModule module = CreateBalanceModule(out BalanceStageView stage);
+            module.StartGame();
+            Assert.That(stage.MotionScale, Is.EqualTo(0.5f));
+            Assert.That(module.MotionScale, Is.EqualTo(0.5f));
+
+            stage.MotionScale = 1.5f;
+            module.TickGame(0.01f, 0f);
+            Assert.That(module.MotionScale, Is.EqualTo(1.5f), "The value is read from the stage so the inspector can tune it.");
+        }
+
+        [Test]
+        public void Balance_TheFirstBallAppearsOneSecondAfterTheStartAtAFixedHeightAndARandomSpot()
+        {
+            BalanceMinigameModule module = CreateBalanceModule(out BalanceStageView stage);
+            module.StartGame();
+            Assert.That(module.BallVisible, Is.False, "There is no ball at the start.");
+            Assert.That(stage.RespawnDelaySeconds, Is.EqualTo(1f));
+
+            module.TickGame(0.5f, 0f);
+            Assert.That(module.BallVisible, Is.False, "Still waiting after half a second.");
+            module.TickGame(0.55f, 0f);
+            Assert.That(module.BallVisible, Is.True, "The ball appears after one second.");
+            Assert.That(module.BallPositionPx.y, Is.EqualTo(stage.SpawnHeightPx).Within(0.01f), "A fixed height above the bar.");
+            Assert.That(Mathf.Abs(module.BallPositionPx.x), Is.LessThanOrEqualTo(stage.SpawnXRangePx), "A slightly random spot.");
+            Assert.That(module.BallOnBar, Is.False, "It starts in the air and drops onto the bar.");
+
+            for (int frame = 0; frame < 120 && !module.BallOnBar; frame++) module.TickGame(1f / 30f, 0f);
+            Assert.That(module.BallOnBar, Is.True, "The ball lands on the bar.");
+        }
+
+        [Test]
+        public void Balance_BallThatLeavesTheBarCostsOneHitThenWaitsASecondBeforeAFreshBallDrops()
+        {
+            int hits = 0;
+            BalanceMinigameModule module = CreateBalanceModule(out BalanceStageView stage, _ => hits++);
+            stage.MotionScale = 3f;
+            module.StartGame();
+            module.TickGame(1.05f, 0f);
+            for (int frame = 0; frame < 900 && hits == 0; frame++) module.TickGame(1f / 30f, -1f);
+
+            Assert.That(hits, Is.EqualTo(1), "Falling costs health once.");
+            Assert.That(module.BallVisible, Is.False, "The ball is gone right after the fall.");
+            module.TickGame(0.5f, 0f);
+            Assert.That(module.BallVisible, Is.False, "Still waiting after half a second.");
+            module.TickGame(0.6f, 0f);
+            Assert.That(module.BallVisible, Is.True, "A fresh ball drops in after one second.");
+            Assert.That(module.BallPositionPx.y, Is.EqualTo(stage.SpawnHeightPx).Within(0.01f));
+            Assert.That(hits, Is.EqualTo(1), "Waiting costs nothing.");
+        }
+
+        [Test]
         public void Balance_AssignRandomIdleDriftWhenBallDropsWithNoInput()
         {
             var balance = new BalanceMotionModel();
@@ -1504,8 +1584,12 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.ArcheryHitClip, Is.Not.Null);
                 Assert.That(audio.ArcheryBullseyeClip, Is.Not.Null);
                 Assert.That(audio.ArcheryRespawnClip, Is.Not.Null);
-                // 24 original clips plus the bird-and-airplane (3), fruit (2) and archery (5) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(37));
+                Assert.That(audio.BalanceRollClip, Is.Not.Null);
+                Assert.That(audio.BalanceFallClip, Is.Not.Null);
+                Assert.That(audio.BalanceRespawnClip, Is.Not.Null);
+                Assert.That(audio.BalanceStableClip, Is.Not.Null);
+                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5) and balance (4) effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(41));
             }
             finally
             {

@@ -52,6 +52,10 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip archeryHitClip;
         [SerializeField] private AudioClip archeryBullseyeClip;
         [SerializeField] private AudioClip archeryRespawnClip;
+        [SerializeField] private AudioClip balanceRollClip;
+        [SerializeField] private AudioClip balanceFallClip;
+        [SerializeField] private AudioClip balanceRespawnClip;
+        [SerializeField] private AudioClip balanceStableClip;
 
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
@@ -70,6 +74,7 @@ namespace Multitask.Audio
         private AudioSource musicSource;
         private AudioSource outcomeSource;
         private AudioSource chargeSource;
+        private AudioSource rollSource;
         private MultitaskBootstrap bootstrap;
         private Coroutine musicFadeRoutine;
         private GameSettingsService settings;
@@ -113,6 +118,10 @@ namespace Multitask.Audio
         public AudioClip ArcheryHitClip => archeryHitClip;
         public AudioClip ArcheryBullseyeClip => archeryBullseyeClip;
         public AudioClip ArcheryRespawnClip => archeryRespawnClip;
+        public AudioClip BalanceRollClip => balanceRollClip;
+        public AudioClip BalanceFallClip => balanceFallClip;
+        public AudioClip BalanceRespawnClip => balanceRespawnClip;
+        public AudioClip BalanceStableClip => balanceStableClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -256,6 +265,36 @@ namespace Multitask.Audio
             chargeSource.volume = EffectsLevel * 0.45f;
         }
 
+        /// <summary>A rolling rumble loop whose volume and pitch follow the ball's speed 0..1; 0 stops it.</summary>
+        public void SetBalanceRoll(float speed01)
+        {
+            if (balanceRollClip == null)
+            {
+                return;
+            }
+
+            EnsureSources();
+            if (rollSource == null)
+            {
+                rollSource = gameObject.AddComponent<AudioSource>();
+                ConfigureSource(rollSource, true, 0f);
+                rollSource.clip = balanceRollClip;
+            }
+
+            if (speed01 <= 0.02f)
+            {
+                if (rollSource.isPlaying) rollSource.Stop();
+                return;
+            }
+
+            if (!rollSource.isPlaying) rollSource.Play();
+            rollSource.pitch = Mathf.Lerp(0.85f, 1.5f, Mathf.Clamp01(speed01));
+            rollSource.volume = EffectsLevel * Mathf.Lerp(0.2f, 1f, Mathf.Clamp01(speed01));
+        }
+
+        public void PlayBalanceFall() => PlayEffect(balanceFallClip != null ? balanceFallClip : avoidObjectHitClip, 0.7f);
+        public void PlayBalanceRespawn() => PlayEffect(balanceRespawnClip != null ? balanceRespawnClip : targetObjectSpawnClip, 0.9f);
+        public void PlayBalanceStable() => PlayEffect(balanceStableClip, 1f);
         public void PlayArcheryRelease(float power01) => PlayEffect(archeryReleaseClip != null ? archeryReleaseClip : playerActionClip, 0.6f, Mathf.Lerp(0.9f, 1.3f, Mathf.Clamp01(power01)));
         public void PlayArcheryHit(int points)
         {
