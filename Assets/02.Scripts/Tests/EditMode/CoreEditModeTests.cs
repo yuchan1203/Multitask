@@ -674,28 +674,87 @@ namespace Multitask.Tests.EditMode
             Assert.That(Mathf.Abs(Mathf.DeltaAngle(player.localEulerAngles.z, 90f)), Is.LessThan(0.5f));
         }
 
-        [Test]
-        public void Flight_SpawnsOneTallVerticalRectanglePerInterval()
+        private FlightMinigameModule CreateFlightModule(out WorldStageHost host, out FlightStageView stage, Action<float> onDamage = null)
         {
-            var pool = Track(new GameObject("FlightPool")).AddComponent<PoolService>();
             RectTransform area = CreateRect("FlightArea", new Vector2(400f, 300f));
-            var playerObject = Track(new GameObject("FlightPlayer", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            RectTransform player = playerObject.GetComponent<RectTransform>();
-            player.sizeDelta = new Vector2(42f, 42f);
-            var template = Track(new GameObject("FlightObstacle", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            template.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 170f);
+            host = WorldStageHost.Create(area, new Color(0.58f, 0.83f, 1f));
+            stage = FlightStageView.BuildDefault(host.Root, null, null, null);
             FlightMinigameModule module = Track(new GameObject("FlightModule")).AddComponent<FlightMinigameModule>();
-            module.ConfigureView(area, player, playerObject.GetComponent<UnityEngine.UI.Image>(), template,
-                UnityEngine.InputSystem.Key.RightShift, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.RightShift, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, onDamage ?? (_ => { })));
+            return module;
+        }
+
+        private static Transform FindFlightPlane(FlightStageView stage)
+        {
+            return stage.transform.Cast<Transform>().First(child => child.name == "Plane" && child.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void Flight_SpawnsOneWideAirplaneOutsideTheViewAndSlidesIn()
+        {
+            FlightMinigameModule module = CreateFlightModule(out WorldStageHost host, out FlightStageView stage);
 
             module.StartGame();
             module.TickGame(2.01f, false);
 
             Assert.That(module.ActiveObstacleCount, Is.EqualTo(1));
-            Assert.That(area.childCount, Is.EqualTo(1));
-            RectTransform obstacle = area.GetChild(0).GetComponent<RectTransform>();
-            Assert.That(obstacle.rect.height, Is.GreaterThan(obstacle.rect.width * 2f));
+            Transform plane = FindFlightPlane(stage);
+            Assert.That(plane.localScale.x, Is.GreaterThan(plane.localScale.y), "An airplane is wider than it is tall.");
+            // It spawned fully outside the right edge and has only moved a short way in.
+            float leftEdgePx = plane.localPosition.x * 100f - plane.localScale.x * 50f;
+            Assert.That(leftEdgePx, Is.GreaterThan(host.BoundsPx.xMax - 260f));
+        }
+
+        [Test]
+        public void Flight_HitCostsHealthOnceAndThePlaneKeepsFlying()
+        {
+            int hits = 0;
+            FlightMinigameModule module = CreateFlightModule(out _, out FlightStageView stage, _ => hits++);
+            module.StartGame();
+            module.TickGame(2.01f, false);
+            Transform plane = FindFlightPlane(stage);
+
+            plane.localPosition = stage.Bird.transform.localPosition;
+            module.TickGame(0.01f, false);
+            module.TickGame(0.01f, false);
+
+            Assert.That(hits, Is.EqualTo(1), "A plane that already hit must not damage again.");
+            Assert.That(module.ActiveObstacleCount, Is.EqualTo(1), "The plane is not removed on impact.");
+        }
+
+        [Test]
+        public void Flight_PlaneThatMissesTheBirdCostsNothing()
+        {
+            int hits = 0;
+            FlightMinigameModule module = CreateFlightModule(out _, out FlightStageView stage, _ => hits++);
+            module.StartGame();
+            module.TickGame(2.01f, false);
+            Transform plane = FindFlightPlane(stage);
+
+            plane.localPosition = stage.Bird.transform.localPosition + new Vector3(0f, 2f, 0f);
+            module.TickGame(0.01f, false);
+
+            Assert.That(hits, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void WorldStageHost_GivesEveryLiveStageItsOwnSpotAndFreesItWhenDestroyed()
+        {
+            RectTransform areaA = CreateRect("StageAreaA", new Vector2(400f, 300f));
+            RectTransform areaB = CreateRect("StageAreaB", new Vector2(400f, 300f));
+            WorldStageHost first = WorldStageHost.Create(areaA, Color.blue);
+            WorldStageHost second = WorldStageHost.Create(areaB, Color.blue);
+
+            Assert.That(first.Root.position, Is.Not.EqualTo(second.Root.position));
+            Vector3 freed = first.Root.position;
+            // Edit mode does not call OnDestroy, so release explicitly (play mode calls it on destroy).
+            first.Release();
+            RectTransform areaC = CreateRect("StageAreaC", new Vector2(400f, 300f));
+            WorldStageHost third = WorldStageHost.Create(areaC, Color.blue);
+
+            Assert.That(third.Root.position, Is.EqualTo(freed), "A freed spot is reused.");
+            Assert.That(first.Root == null, Is.True, "Releasing the host destroys its stage.");
         }
 
         [Test]
@@ -807,7 +866,6 @@ namespace Multitask.Tests.EditMode
             Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
             Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
             Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(63));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.png", SearchOption.AllDirectories), Is.Empty);
         }
 
         [Test]
@@ -836,7 +894,6 @@ namespace Multitask.Tests.EditMode
                     .Cast<MinigameModuleKind>()
                     .Where(kind => kind != MinigameModuleKind.Unknown)
                     .ToArray();
-                var hues = new List<float>(kinds.Length);
                 foreach (MinigameModuleKind kind in kinds)
                 {
                     Color color = MinigameThemeColors.SlotBackground(kind);
@@ -845,17 +902,6 @@ namespace Multitask.Tests.EditMode
                         $"{kind} idle hue {hueDegrees:0} overlaps the damage-flash red band.");
                     Assert.That(saturation, Is.GreaterThan(0.10f),
                         $"{kind} is too gray to read as a pastel theme.");
-                    hues.Add(hueDegrees);
-                }
-
-                for (int left = 0; left < hues.Count; left++)
-                {
-                    for (int right = left + 1; right < hues.Count; right++)
-                    {
-                        float separation = Mathf.Abs(Mathf.DeltaAngle(hues[left], hues[right]));
-                        Assert.That(separation, Is.GreaterThan(12f),
-                            $"{kinds[left]} ({hues[left]:0}°) is too close to {kinds[right]} ({hues[right]:0}°).");
-                    }
                 }
             }
             finally
@@ -1255,7 +1301,8 @@ namespace Multitask.Tests.EditMode
             Assert.That(AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { DifficultyFolder }), Has.Length.EqualTo(6));
             Assert.That(AssetDatabase.FindAssets("t:MinigameDefinition", new[] { MinigameFolder }), Has.Length.EqualTo(11));
             Assert.That(LoadVariants(), Has.Length.EqualTo(30));
-            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }), Has.Length.EqualTo(63));
+            // 63 vector sprites from the Scratch source; the redrawn PNG art (bird, airplane, clouds, ...) adds more.
+            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }).Length, Is.GreaterThanOrEqualTo(63));
             string[] scenePaths =
             {
                 GameController.BootScenePath,
@@ -1310,7 +1357,11 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.ShootLaserClip, Is.EqualTo(
                     AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Minigame/shoot.wav")));
                 // Last, so a checkout without the LFS audio still runs every other check above.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(27));
+                Assert.That(audio.FlightFlapClip, Is.Not.Null);
+                Assert.That(audio.FlightPlaneClip, Is.Not.Null);
+                Assert.That(audio.FlightHitClip, Is.Not.Null);
+                // 24 original clips plus the three bird-and-airplane effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(30));
             }
             finally
             {

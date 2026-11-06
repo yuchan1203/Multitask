@@ -5,6 +5,7 @@ using Multitask.Audio;
 using Multitask.Bootstrap;
 using Multitask.Core;
 using Multitask.Data;
+using Multitask.Gameplay;
 using Multitask.Minigames;
 using Multitask.Session;
 using Multitask.UI;
@@ -405,6 +406,57 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.AccountStore.Clears(1), Is.EqualTo(0));
             Assert.That(controller.AccountStore.BestSeconds(1), Is.EqualTo(0f));
 
+            controller.AccountStore.IsolateInMemory();
+            yield return PlayModeBoot.Unload(controller);
+        }
+
+        [UnityTest]
+        public IEnumerator Practice_FlightShowsAWorldStageRenderedIntoThePlayArea()
+        {
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+
+            controller.CompleteIntro();
+            controller.OpenCatalog();
+            yield return PlayModeBoot.Wait(controller);
+            int flightPage = -1;
+            for (int index = 0; index < controller.Catalog.PageCount; index++)
+            {
+                if (controller.Catalog.GetFamilyId(index) == "fly") flightPage = index;
+            }
+
+            Assert.That(flightPage, Is.GreaterThanOrEqualTo(0), "The catalog lists the flight family.");
+            controller.SelectCatalogPage(flightPage);
+            controller.OpenPracticeSetup();
+            controller.StartPractice(0);
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();
+
+            PracticeController practice = controller.Practice;
+            Assert.That(practice.Definition.FamilyId, Is.EqualTo("fly"));
+            WorldStageHost host = controller.View.PracticeArea.GetComponentInChildren<WorldStageHost>();
+            Assert.That(host, Is.Not.Null, "Flight is drawn by a world stage inside the practice area.");
+            Camera stageCamera = host.StageCamera;
+            Assert.That(stageCamera.enabled, Is.True);
+            RenderTexture texture = stageCamera.targetTexture;
+            Assert.That(texture, Is.Not.Null);
+            Assert.That(texture.depth, Is.GreaterThan(0), "The 2D renderer needs a depth buffer on the stage texture.");
+
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = texture;
+            var pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            pixel.ReadPixels(new Rect(texture.width - 6, texture.height - 6, 1, 1), 0, 0);
+            RenderTexture.active = previous;
+            Assert.That(pixel.GetPixel(0, 0).a, Is.GreaterThan(0.99f), "The sky fills the whole stage.");
+            Object.Destroy(pixel);
+
+            controller.QuitPractice();
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            Assert.That(host == null, Is.True, "Leaving practice destroys the stage with the play area.");
             controller.AccountStore.IsolateInMemory();
             yield return PlayModeBoot.Unload(controller);
         }

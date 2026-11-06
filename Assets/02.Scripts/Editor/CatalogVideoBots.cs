@@ -335,6 +335,7 @@ namespace Multitask.EditorTools
     /// <summary>Fly (action key): flap to stay above or below the next obstacle bar.</summary>
     internal sealed class FlightBot : CatalogBot
     {
+        private readonly List<FlightMinigameModule.ObstacleSnapshot> obstacles = new();
         private float previousY;
         private int flapCooldown;
 
@@ -342,33 +343,34 @@ namespace Multitask.EditorTools
         public override string VariantPath => "Assets/07.Datas/Variants/fly-right-shift.asset";
         public override int Variants => 4;
 
-        protected override void OnBegin() => previousY = Player.anchoredPosition.y;
+        protected override void OnBegin() => previousY = ((FlightMinigameModule)Module).PlayerPositionPx.y;
 
         public override void Step(float deltaTime)
         {
             var module = (FlightMinigameModule)Module;
-            Rect bounds = Area.rect;
-            float x = Player.anchoredPosition.x;
-            float y = Player.anchoredPosition.y;
+            Rect bounds = module.BoundsPx;
+            float x = module.PlayerPositionPx.x;
+            float y = module.PlayerPositionPx.y;
             float margin = 40f + Variant * 15f;
-            // Cruise in the middle; for the next bar, pass on whichever side is reachable and closer.
+            // Cruise in the middle; for the next plane, pass on whichever side is reachable and closer.
             float target = 0f;
             float nearest = 320f;
-            float clearance = Player.rect.height * 0.5f + 8f;
-            foreach (RectTransform obstacle in Pooled("obstacleTemplate"))
+            float clearance = module.PlayerSizePx.y * 0.5f + 8f;
+            module.CopyObstacles(obstacles);
+            foreach (FlightMinigameModule.ObstacleSnapshot obstacle in obstacles)
             {
-                float ahead = obstacle.anchoredPosition.x - x;
+                float ahead = obstacle.Position.x - x;
                 if (ahead < -60f || ahead > nearest) continue;
                 nearest = ahead;
-                float half = obstacle.rect.height * 0.5f;
-                float above = obstacle.anchoredPosition.y + half + margin;
-                float below = obstacle.anchoredPosition.y - half - margin;
+                float half = obstacle.Height * 0.5f;
+                float above = obstacle.Position.y + half + margin;
+                float below = obstacle.Position.y - half - margin;
                 bool canAbove = above <= bounds.yMax - clearance;
                 bool canBelow = below >= bounds.yMin + clearance;
                 if (canAbove && canBelow) target = Mathf.Abs(above - y) <= Mathf.Abs(below - y) ? above : below;
                 else if (canAbove) target = above;
                 else if (canBelow) target = below;
-                else target = bounds.yMax - (obstacle.anchoredPosition.y + half) > (obstacle.anchoredPosition.y - half) - bounds.yMin
+                else target = bounds.yMax - (obstacle.Position.y + half) > (obstacle.Position.y - half) - bounds.yMin
                     ? bounds.yMax - clearance : bounds.yMin + clearance;
             }
 

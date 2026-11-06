@@ -175,8 +175,8 @@ MonoBehaviour:
   laneHazardSprite: {fileID: 3286163911610860551, guid: 3f42e5cffee30f941bdaa7ba6148a92b, type: 3}
   gridPlayerSprite: {fileID: 3286163911610860551, guid: cd07bd870ae6b344b827e642cb86fed3, type: 3}
   gridHazardSprite: {fileID: 3286163911610860551, guid: e8c877b3aa35ae3468ea24f3f0a466b0, type: 3}
-  flightPlayerSprite: {fileID: 3286163911610860551, guid: 6dd3176d7f779b84aad4016b56d0f2ce, type: 3}
-  flightObstacleSprite: {fileID: 3286163911610860551, guid: cefedb8ef068cf94e80470bbbb8d7213, type: 3}
+  flightPlayerSprite: {fileID: 1590445187, guid: 3dd8fc1f153dd214ea9877d3848603ff, type: 3}
+  flightObstacleSprite: {fileID: -412465797, guid: 22edee4a39c8fa64599d80edca4859f8, type: 3}
   jumpPlayerSprite: {fileID: 3286163911610860551, guid: 2344cb541eb6bc142adac78c51dff5eb, type: 3}
   jumpObstacleSprite: {fileID: 3286163911610860551, guid: 69806fafb206625409f379866766721a, type: 3}
   availableDefinitions:
@@ -217,6 +217,7 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: 9f3c2a1e8b764d0c9a5e4f1b7c8d2e60, type: 2}
   themePalette: {fileID: 11400000, guid: d1e8c4a07b934f2ea6c9d5f0b1a7382e, type: 2}
   minigameViews: {fileID: 11400000, guid: b2f3fb10be150b44e910b2f952476ffb, type: 2}
+  introHandoffSeconds: 0
 --- !u!114 &264454401
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -253,10 +254,15 @@ MonoBehaviour:
   bindFailClip: {fileID: 8300000, guid: 8f21d6c4a9b047e3b7c5e0d1928463a1, type: 3}
   catchRewardClip: {fileID: 8300000, guid: 4c129b3d25c48554d84e09a13db064f8, type: 3}
   shootLaserClip: {fileID: 8300000, guid: 0f4887578a587ca40ab0a11e9ea75635, type: 3}
+  flightFlapClip: {fileID: 8300000, guid: 1432c42d143027241b6e41b200120c81, type: 3}
+  flightPlaneClip: {fileID: 8300000, guid: 23f89cecf50f90846bc455720d951f2f, type: 3}
+  flightHitClip: {fileID: 8300000, guid: a21daaaaa5346cb42ad9963368e6abf0, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35
   musicFadeInSeconds: 0.45
+  introTailStartSeconds: 8.6
+  mainMusicAfterIntroTail: 1
 --- !u!82 &264454402
 AudioSource:
   m_ObjectHideFlags: 0

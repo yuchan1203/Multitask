@@ -132,13 +132,31 @@ namespace Multitask.Tests.EditMode
             Assert.That(viewSet, Is.Not.Null);
             foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
             {
-                if (kind == MinigameModuleKind.Unknown) continue;
+                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight) continue;
                 MinigameViewLayout view = viewSet.PrefabFor(kind);
                 Assert.That(view, Is.Not.Null, $"{kind} has no view prefab");
                 Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo($"{MinigamePrefabFolder}/{kind}View.prefab"));
                 Assert.That(view.Kind, Is.EqualTo(kind));
                 Assert.That(RequiredRoles(kind).Where(role => RoleValue(view, role) == null), Is.Empty, $"{kind} view is missing roles");
             }
+        }
+
+        [Test]
+        public void FlightStagePrefab_HasTheBirdThePlaneTemplateCloudsAndParticles()
+        {
+            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
+            FlightStageView stage = viewSet.FlightStage;
+            Assert.That(stage, Is.Not.Null, "Flight uses a world stage prefab.");
+            Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/FlightStage.prefab"));
+            Assert.That(stage.StageCamera, Is.Not.Null);
+            Assert.That(stage.Bird.sprite, Is.Not.Null);
+            Assert.That(stage.BirdShape, Is.Not.Null);
+            Assert.That(stage.PlaneTemplate.sprite, Is.Not.Null);
+            Assert.That(stage.PlaneTemplate.GetComponent<Collider2D>(), Is.Not.Null);
+            Assert.That(stage.PlaneTemplate.GetComponentInChildren<ParticleSystem>(true), Is.Not.Null, "The plane carries its contrail.");
+            Assert.That(stage.Clouds.Length, Is.EqualTo(4));
+            Assert.That(stage.FlapPuffs, Is.Not.Null);
+            Assert.That(stage.FeatherBurst, Is.Not.Null);
         }
 
         [Test]
@@ -175,7 +193,6 @@ namespace Multitask.Tests.EditMode
             {
                 MinigameModuleKind.LaneDodge => new[] { "Player", "SpawnTemplate", "Background" },
                 MinigameModuleKind.GridDodge => new[] { "Player", "SpawnTemplate", "Background", "Border" },
-                MinigameModuleKind.Flight => new[] { "Player", "SpawnTemplate" },
                 MinigameModuleKind.Jump => new[] { "Player", "SpawnTemplate", "Ground" },
                 MinigameModuleKind.Dodge => new[] { "Player", "SpawnTemplate" },
                 MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeMask", "GaugeFill", "Label", "SpawnTemplate" },

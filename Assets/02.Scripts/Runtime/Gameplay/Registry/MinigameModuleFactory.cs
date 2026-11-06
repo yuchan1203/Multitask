@@ -71,6 +71,12 @@ namespace Multitask.Gameplay
 
         public IMinigameModule Create(int index, RectTransform area, MinigameDefinition definition)
         {
+            if (definition.ModuleKind == MinigameModuleKind.Flight)
+            {
+                // Flight lives on a world-space stage rendered into the slot, not on UI images.
+                return CreateFlight(area, definition);
+            }
+
             MinigameViewLayout view = AcquireView(definition.ModuleKind, area);
             switch (definition.ModuleKind)
             {
@@ -97,14 +103,6 @@ namespace Multitask.Gameplay
                 GridDodgeMinigameModule module = area.gameObject.AddComponent<GridDodgeMinigameModule>();
                 module.SetDefinition(definition);
                 module.ConfigureView(area, view.Player.rectTransform, view.Player, view.SpawnTemplate.gameObject, left, right, down, up, audioService, view.Background);
-                return module;
-            }
-            case MinigameModuleKind.Flight:
-            {
-                FlightMinigameModule module = area.gameObject.AddComponent<FlightMinigameModule>();
-                module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.Player, view.SpawnTemplate.gameObject, ActionKey(definition.ControlScheme), audioService,
-                    spriteLibrary?.FlightPlayerHit, spriteLibrary?.FlightWarning);
                 return module;
             }
             case MinigameModuleKind.Jump:
@@ -193,6 +191,20 @@ namespace Multitask.Gameplay
             }
         }
 
+        private IMinigameModule CreateFlight(RectTransform area, MinigameDefinition definition)
+        {
+            WorldStageHost host = WorldStageHost.Create(area, MinigameThemeColors.SlotBackground(MinigameModuleKind.Flight));
+            FlightStageView prefab = viewSet != null ? viewSet.FlightStage : null;
+            FlightStageView stage = prefab != null
+                ? Object.Instantiate(prefab, host.Root, false)
+                : FlightStageView.BuildDefault(host.Root, flightPlayerSprite, flightObstacleSprite, spriteLibrary?.FlightWarning);
+            stage.transform.localPosition = Vector3.zero;
+            FlightMinigameModule module = area.gameObject.AddComponent<FlightMinigameModule>();
+            module.SetDefinition(definition);
+            module.ConfigureStage(host, stage, ActionKey(definition.ControlScheme), audioService, spriteLibrary?.FlightWarning);
+            return module;
+        }
+
         /// <summary>Instantiates the family's view prefab under <paramref name="area"/>, or builds the code default.</summary>
         public MinigameViewLayout AcquireView(MinigameModuleKind kind, RectTransform area)
         {
@@ -248,10 +260,6 @@ namespace Multitask.Gameplay
                 view.SpawnTemplate = CreateTemplateImage("GridHazardTemplate", root, new Vector2(34f, 46f), gridHazardSprite, UiFactory.Magenta);
                 break;
             }
-            case MinigameModuleKind.Flight:
-                view.Player = RuntimeSprite("Player", root, new Vector2(58f, 48f), flightPlayerSprite, Color.white);
-                view.SpawnTemplate = CreateTemplateImage("FlightObstacleTemplate", root, new Vector2(40f, 140f), flightObstacleSprite, UiFactory.Magenta);
-                break;
             case MinigameModuleKind.Jump:
             {
                 view.Ground = UiFactory.CreateRuntimeImage("Ground", root, new Vector2(700f, 5f), UiFactory.PanelLight);

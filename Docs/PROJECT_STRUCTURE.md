@@ -114,3 +114,4 @@ Assets/
 - `Multitask > Minigames > Rebuild View Prefabs From Code`: 미니게임 프리팹 11개를 `MinigameModuleFactory.BuildDefaultView`로 덮어쓴다.
 - 배치 모드 `-executeMethod Multitask.EditorTools.UiPrefabBuilder.SetupAll`: 위 둘과 화면 씬 4개, Build Settings까지 다시 만든다.
 - 모두 프리팹에서 직접 고친 내용을 지운다. 코드에 새 요소를 추가했을 때만 쓴다.
+- 월드 무대(날기): `Runtime/Gameplay/Views/WorldStageHost.cs`(슬롯의 RenderTexture 호스트), `FlightStageView.cs`(무대 프리팹 루트), 프리팹 `Assets/03.Prefabs/Minigames/Stage/FlightStage.prefab`, 생성 도구 `Editor/FlightStagePrefabBuilder.cs`(메뉴 Multitask/Stage). 판정 도우미 `Runtime/Gameplay/Models/SpriteHitShape.cs`.

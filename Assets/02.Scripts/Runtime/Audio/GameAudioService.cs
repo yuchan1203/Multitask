@@ -42,6 +42,9 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip bindFailClip;
         [SerializeField] private AudioClip catchRewardClip;
         [SerializeField] private AudioClip shootLaserClip;
+        [SerializeField] private AudioClip flightFlapClip;
+        [SerializeField] private AudioClip flightPlaneClip;
+        [SerializeField] private AudioClip flightHitClip;
 
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
@@ -92,6 +95,9 @@ namespace Multitask.Audio
         public AudioClip BindFailClip => bindFailClip;
         public AudioClip CatchRewardClip => catchRewardClip;
         public AudioClip ShootLaserClip => shootLaserClip;
+        public AudioClip FlightFlapClip => flightFlapClip;
+        public AudioClip FlightPlaneClip => flightPlaneClip;
+        public AudioClip FlightHitClip => flightHitClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -206,6 +212,9 @@ namespace Multitask.Audio
         public void PlayBindFail() => PlayEffect(bindFailClip, 0.78f);
         public void PlayCatchReward() => PlayEffect(catchRewardClip, 0.72f);
         public void PlayShootLaser() => PlayEffect(shootLaserClip, 0.48f);
+        public void PlayFlightFlap() => PlayEffect(flightFlapClip != null ? flightFlapClip : playerActionClip, 0.5f);
+        public void PlayFlightPlane() => PlayEffect(flightPlaneClip != null ? flightPlaneClip : avoidObjectSpawnClip, 0.5f);
+        public void PlayFlightHit() => PlayEffect(flightHitClip != null ? flightHitClip : avoidObjectHitClip, 0.6f);
 
         public void TickTimerWarning(float remainingTime)
         {

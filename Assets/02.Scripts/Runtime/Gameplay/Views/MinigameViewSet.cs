@@ -16,6 +16,15 @@ namespace Multitask.Gameplay
         }
 
         [SerializeField] private Entry[] entries = Array.Empty<Entry>();
+        [Tooltip("날기는 UI가 아니라 월드 무대(FlightStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(새와 비행기만).")]
+        [SerializeField] private FlightStageView flightStage;
+
+        public FlightStageView FlightStage => flightStage;
+
+        public void SetFlightStage(FlightStageView value)
+        {
+            flightStage = value;
+        }
 
         public int Count => entries?.Length ?? 0;
 

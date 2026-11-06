@@ -245,7 +245,8 @@ namespace Multitask.EditorTools
                 ((RectTransform)owner.transform).sizeDelta = new Vector2(820f, 335f);
                 foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
                 {
-                    if (kind == MinigameModuleKind.Unknown) continue;
+                    // Flight is a world stage (FlightStage.prefab), not a UI view.
+                    if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight) continue;
                     MinigameViewLayout view = factory.BuildDefaultView(kind, (RectTransform)owner.transform);
                     view.name = $"{kind}View";
                     StripNonAssetReferences(view.gameObject);
@@ -269,6 +270,14 @@ namespace Multitask.EditorTools
             EditorUtility.SetDirty(viewSet);
             AssetDatabase.SaveAssets();
             return viewSet;
+        }
+
+        public static Sprite[] LoadFlightClouds()
+        {
+            return new[] { "a", "b", "c", "d" }
+                .Select(letter => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/04.Sprites/Flight/Cloud-{letter}.png"))
+                .Where(sprite => sprite != null)
+                .ToArray();
         }
 
         /// <summary>BootScene holds the services. On first setup it is split off the scene that has the GameController.</summary>
