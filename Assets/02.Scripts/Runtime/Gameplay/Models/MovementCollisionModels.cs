@@ -161,16 +161,4 @@ namespace Multitask.Gameplay
             frameIndex = FrameDisplacements.Length;
         }
     }
-
-    internal static class UiCollision
-    {
-        public static bool Overlaps(RectTransform first, RectTransform second, float forgiveness = 0.82f)
-        {
-            Vector2 delta = first.anchoredPosition - second.anchoredPosition;
-            Vector2 firstSize = Vector2.Scale(first.rect.size, new Vector2(Mathf.Abs(first.localScale.x), Mathf.Abs(first.localScale.y)));
-            Vector2 secondSize = Vector2.Scale(second.rect.size, new Vector2(Mathf.Abs(second.localScale.x), Mathf.Abs(second.localScale.y)));
-            Vector2 threshold = (firstSize + secondSize) * 0.5f * forgiveness;
-            return Mathf.Abs(delta.x) < threshold.x && Mathf.Abs(delta.y) < threshold.y;
-        }
-    }
 }

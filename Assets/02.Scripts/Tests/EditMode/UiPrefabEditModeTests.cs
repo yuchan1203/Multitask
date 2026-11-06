@@ -126,18 +126,26 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void MinigameViewPrefabs_CoverEveryFamilyWithTheRolesTheModuleNeeds()
+        public void ArcadeStagePrefabs_CoverTheSevenFamiliesWithTheRolesTheModuleNeeds()
         {
             MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
             Assert.That(viewSet, Is.Not.Null);
+            Assert.That(viewSet.StageCount, Is.EqualTo(7), "Seven families share the arcade stage layout.");
             foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
             {
                 if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery || kind == MinigameModuleKind.Balance) continue;
-                MinigameViewLayout view = viewSet.PrefabFor(kind);
-                Assert.That(view, Is.Not.Null, $"{kind} has no view prefab");
-                Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo($"{MinigamePrefabFolder}/{kind}View.prefab"));
-                Assert.That(view.Kind, Is.EqualTo(kind));
-                Assert.That(RequiredRoles(kind).Where(role => RoleValue(view, role) == null), Is.Empty, $"{kind} view is missing roles");
+                MinigameStageLayout stage = viewSet.StageFor(kind);
+                Assert.That(stage, Is.Not.Null, $"{kind} has no stage prefab");
+                Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/{kind}Stage.prefab"));
+                Assert.That(stage.Kind, Is.EqualTo(kind));
+                Assert.That(stage.StageCamera, Is.Not.Null, $"{kind} stage has no camera");
+                Assert.That(stage.Backdrop.sprite, Is.Not.Null, $"{kind} backdrop has no sprite");
+                Assert.That(RequiredRoles(kind).Where(role => RoleValue(stage, role) == null), Is.Empty, $"{kind} stage is missing roles");
+                foreach (StageSprite sprite in stage.GetComponentsInChildren<StageSprite>(true))
+                {
+                    Assert.That(sprite.Renderer.sprite, Is.Not.Null, $"{kind}/{sprite.name} has no sprite");
+                    Assert.That(AssetDatabase.Contains(sprite.Renderer.sprite), Is.True, $"{kind}/{sprite.name} uses a sprite that is not an asset");
+                }
             }
         }
 
@@ -247,20 +255,20 @@ namespace Multitask.Tests.EditMode
         {
             return kind switch
             {
-                MinigameModuleKind.LaneDodge => new[] { "Player", "SpawnTemplate", "Background" },
-                MinigameModuleKind.GridDodge => new[] { "Player", "SpawnTemplate", "Background", "Border" },
+                MinigameModuleKind.LaneDodge => new[] { "Player", "SpawnTemplate", "Board" },
+                MinigameModuleKind.GridDodge => new[] { "Player", "SpawnTemplate", "Board", "Border" },
                 MinigameModuleKind.Jump => new[] { "Player", "SpawnTemplate", "Ground" },
                 MinigameModuleKind.Dodge => new[] { "Player", "SpawnTemplate" },
-                MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeMask", "GaugeFill", "Label", "SpawnTemplate" },
+                MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeBack", "GaugeFill", "SpawnTemplate" },
                 MinigameModuleKind.Shoot => new[] { "Player", "ShotTemplate", "SpawnTemplate" },
-                MinigameModuleKind.EnterTarget => new[] { "Player", "Target", "Label" },
+                MinigameModuleKind.EnterTarget => new[] { "Player", "Target" },
                 _ => Array.Empty<string>()
             };
         }
 
-        private static Object RoleValue(MinigameViewLayout view, string role)
+        private static Object RoleValue(MinigameStageLayout stage, string role)
         {
-            var value = typeof(MinigameViewLayout).GetField(role).GetValue(view) as Object;
+            var value = typeof(MinigameStageLayout).GetField(role).GetValue(stage) as Object;
             return value != null ? value : null;
         }
 

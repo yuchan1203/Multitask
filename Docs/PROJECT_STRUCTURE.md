@@ -44,7 +44,7 @@ Assets/
 - 미니게임 슬롯 배경색: `Data/Visuals/MinigameThemePalette.asset` (Inspector 색 칸에서 HEX 입력)
 - 메뉴 지그재그 배경: `Assets/Resources/UI/menu-zigzag-stripes.svg` (인게임 세션에는 쓰지 않음)
 - 화면과 버튼 배치: `Assets/03.Prefabs/UI/TitleUI·GuideUI·SettingUI·GameUI.prefab` (프리팹 편집기에서 직접 수정. 아래 '씬과 프리팹')
-- 미니게임 오브젝트 배치·크기·그림: `Assets/03.Prefabs/Minigames/*View.prefab`, 가족별 연결 `Data/Visuals/MinigameViews.asset`
+- 미니게임 오브젝트 배치·크기·그림: `Assets/03.Prefabs/Minigames/Stage/*Stage.prefab`(11개 가족 모두 월드 무대), 가족별 연결 `Data/Visuals/MinigameViews.asset`
 - 씬 전환: `Runtime/UI/Controllers/GameController.cs`의 `ShowScreen`·`ScenePathFor`
 - 부팅 인트로 영상: `Assets/StreamingAssets/Intro/multitask-intro.mp4`(재생 `Runtime/UI/Menu/IntroVideoPlayer.cs`). 새로 만들 때는 `Tools/IntroVideo`(README 참고)로 렌더링해 같은 이름으로 덮어쓴다. TitleUI 프리팹의 `IntroVideo`·`IntroSkipHint`가 화면 요소다.
 - 4분할 메인 메뉴: 그림은 `Assets/Resources/UI/MainMenu`(인트로 생성기 `--export-menu`로 만든 제목·글자 PNG와 `layout.json`), 배치 코드 `Runtime/UI/Factory/UiFactory.MainMenu.cs`, 글자 표시·강조 `Runtime/UI/Menu/QuadrantMenu.cs`·`QuadrantMenuItem.cs`(인스펙터 `Label Reveal`: `OnEnter`/`OnHover`). 그림을 다시 내보낸 뒤 `Multitask > UI > Rebuild Main Menu In Title Prefab`. 첫 메인 메뉴의 상징 음악 이어 재생은 `GameAudioService`의 `Intro Tail` 항목.
@@ -101,7 +101,7 @@ Assets/
 
 ### 미니게임 프리팹
 
-`Assets/03.Prefabs/Minigames/{가족}View.prefab` 11개. 루트의 `MinigameViewLayout`이 역할(플레이어, 생성 원본, 배경 등)을 참조한다. 각 칸의 툴팁에 어떤 가족이 쓰는지 적혀 있다.
+`Assets/03.Prefabs/Minigames/Stage/{가족}Stage.prefab` 11개(모두 월드 무대). 피하기·클릭·칸피하기·칸피하기XY·점프·쏘기·들어가기 7개는 루트의 `MinigameStageLayout`이 역할(플레이어, 생성 원본, 배경 등)을 `StageSprite`로 참조하고, 날기·받기·양궁·균형은 각자의 `*StageView`를 쓴다. 각 칸의 툴팁에 어떤 가족이 쓰는지 적혀 있다.
 
 - 위치·크기·그림·색은 프리팹에서 바꾼다. 플레이어 기본 그림과 장애물 원본 그림도 프리팹의 Image가 기준이다.
 - 피격 그림, 받기 음식 7종, 양궁 활 단계 같은 상태별 그림은 `Data/Visuals/SpriteLibrary.asset`에서 바꾼다.
@@ -114,4 +114,4 @@ Assets/
 - `Multitask > Minigames > Rebuild View Prefabs From Code`: 미니게임 프리팹 11개를 `MinigameModuleFactory.BuildDefaultView`로 덮어쓴다.
 - 배치 모드 `-executeMethod Multitask.EditorTools.UiPrefabBuilder.SetupAll`: 위 둘과 화면 씬 4개, Build Settings까지 다시 만든다.
 - 모두 프리팹에서 직접 고친 내용을 지운다. 코드에 새 요소를 추가했을 때만 쓴다.
-- 월드 무대(날기): `Runtime/Gameplay/Views/WorldStageHost.cs`(슬롯의 RenderTexture 호스트), `FlightStageView.cs`(무대 프리팹 루트), 프리팹 `Assets/03.Prefabs/Minigames/Stage/FlightStage.prefab`, 생성 도구 `Editor/FlightStagePrefabBuilder.cs`(메뉴 Multitask/Stage). 판정 도우미 `Runtime/Gameplay/Models/SpriteHitShape.cs`.
+- 월드 무대(날기): `Runtime/Gameplay/Views/WorldStageHost.cs`(슬롯의 RenderTexture 호스트), `FlightStageView.cs`(무대 프리팹 루트), 프리팹 `Assets/03.Prefabs/Minigames/Stage/FlightStage.prefab`, 생성 도구 `Editor/FlightStagePrefabBuilder.cs`(메뉴 Multitask/Stage). 나머지 7개 가족은 `Runtime/Gameplay/Views/MinigameStageLayout.cs`, 픽셀 좌표 스프라이트 `StageSprite.cs`(풀 `StageSpritePool` 포함), 생성 도구 `Editor/ArcadeStagePrefabBuilder.cs`(메뉴 Multitask/Minigames). 판정 도우미 `Runtime/Gameplay/Models/SpriteHitShape.cs`.

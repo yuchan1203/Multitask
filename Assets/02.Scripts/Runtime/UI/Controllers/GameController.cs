@@ -55,7 +55,7 @@ namespace Multitask.UI
         [SerializeField] private int initialSeed = DefaultSessionSeed;
         [SerializeField] private CatalogDefinition catalog;
         [SerializeField] private MinigameThemePalette themePalette;
-        [Tooltip("Minigame view prefabs per family (Assets/07.Datas/Visuals/MinigameViews.asset). Families without one are built from code.")]
+        [Tooltip("World stage prefabs per family (Assets/07.Datas/Visuals/MinigameViews.asset). Families without one are built from code.")]
         [SerializeField] private MinigameViewSet minigameViews;
         [Tooltip("Cross-fade from the intro video's frame to the main menu (seconds). 0 = cut straight to the menu (the video's last frame is the menu without labels).")]
         [SerializeField, Min(0f)] private float introHandoffSeconds;

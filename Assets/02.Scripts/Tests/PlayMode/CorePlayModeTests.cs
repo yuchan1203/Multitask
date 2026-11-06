@@ -551,6 +551,54 @@ namespace Multitask.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Practice_EverySimpleFamilyShowsAWorldStageWithItsPrefab()
+        {
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+            controller.CompleteIntro();
+
+            string[] families = { "dodge", "click", "lane-dodge", "xy-dodge", "jump", "shoot", "enter" };
+            foreach (string familyId in families)
+            {
+                controller.OpenCatalog();
+                yield return PlayModeBoot.Wait(controller);
+                int page = -1;
+                for (int index = 0; index < controller.Catalog.PageCount; index++)
+                {
+                    if (controller.Catalog.GetFamilyId(index) == familyId) page = index;
+                }
+
+                Assert.That(page, Is.GreaterThanOrEqualTo(0), $"The catalog lists {familyId}.");
+                controller.SelectCatalogPage(page);
+                controller.OpenPracticeSetup();
+                controller.StartPractice(0);
+                yield return PlayModeBoot.Wait(controller);
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                yield return new WaitForEndOfFrame();
+
+                Assert.That(controller.Practice.Definition.FamilyId, Is.EqualTo(familyId));
+                WorldStageHost host = controller.View.PracticeArea.GetComponentInChildren<WorldStageHost>();
+                Assert.That(host, Is.Not.Null, $"{familyId} is drawn by a world stage inside the practice area.");
+                Assert.That(host.StageCamera.enabled, Is.True, familyId);
+                Assert.That(host.StageCamera.targetTexture.depth, Is.GreaterThan(0), familyId);
+                MinigameStageLayout stage = host.Root.GetComponentInChildren<MinigameStageLayout>();
+                Assert.That(stage, Is.Not.Null, $"{familyId} stage");
+                Assert.That(stage.GetComponentsInChildren<StageSprite>(false).Length, Is.GreaterThan(0), $"{familyId} shows sprites");
+                Assert.That(controller.View.PracticeArea.GetComponent<IMinigameModule>().IsRunning, Is.True, familyId);
+
+                controller.QuitPractice();
+                yield return PlayModeBoot.Wait(controller);
+                yield return null;
+                Assert.That(host == null, Is.True, $"Leaving {familyId} destroys the stage with the play area.");
+            }
+
+            controller.AccountStore.IsolateInMemory();
+            yield return PlayModeBoot.Unload(controller);
+        }
+
+        [UnityTest]
         public IEnumerator Practice_BalanceShowsAWorldStageWithTheBarAndBall()
         {
             GameController controller = null;

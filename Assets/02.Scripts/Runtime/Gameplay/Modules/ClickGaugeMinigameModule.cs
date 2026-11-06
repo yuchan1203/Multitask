@@ -5,16 +5,26 @@ using Multitask.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace Multitask.Gameplay
 {
+    /// <summary>
+    /// Click gauge: tap the action key to keep a draining gauge from running out. The scene is a world stage
+    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// reference pixels (1 world unit = 100 pixels). The percentage is a UI label above the gauge.
+    /// </summary>
     public sealed class ClickGaugeMinigameModule : MinigameModuleBase
     {
+        // The gauge track and its fill, as fractions of the play area / of the track (the UI layout it replaces).
+        private static readonly Vector2 TrackMin = new(0.05f, 0.07f);
+        private static readonly Vector2 TrackMax = new(0.95f, 0.22f);
+        private static readonly Vector2 FillMin = new(0.02f, 0.18f);
+        private static readonly Vector2 FillMax = new(0.98f, 0.82f);
+        private static readonly Vector2 ButtonHome = new(0f, 48f);
+
         private sealed class ConfettiState
         {
-            public GameObject Instance;
-            public RectTransform Rect;
+            public StageSprite Sprite;
             public Vector2 Velocity;
             public float Lifetime;
         }
@@ -22,33 +32,38 @@ namespace Multitask.Gameplay
         private readonly List<ConfettiState> confetti = new();
         private readonly ClickGaugeModel gauge = new();
 
-        private RectTransform playArea;
-        private RectTransform button;
-        private MaskedFillBar gaugeBar;
+        private WorldStageHost host;
+        private MinigameStageLayout stage;
+        private StageSpritePool confettiPool;
         private TMP_Text status;
-        private GameObject confettiTemplate;
         private GameAudioService audioService;
         private Key actionKey = Key.Numpad0;
         private float pulse;
 
         public float Gauge => gauge.Current;
+        public Rect BoundsPx => host != null ? host.BoundsPx : default;
+        /// <summary>How full the gauge picture is, 0..1.</summary>
+        public float FillNormalized { get; private set; }
 
-        public void ConfigureView(
-            RectTransform area,
-            RectTransform buttonRect,
-            MaskedFillBar fillBar,
-            TMP_Text statusText,
-            GameObject particlePrefab,
-            Key inputKey,
-            GameAudioService audio)
+        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key inputKey, GameAudioService audio)
         {
-            playArea = area;
-            button = buttonRect;
-            gaugeBar = fillBar;
-            status = statusText;
-            confettiTemplate = particlePrefab;
+            host = stageHost;
+            stage = layout;
+            confettiPool = new StageSpritePool(stage.SpawnTemplate, stage.transform);
             actionKey = inputKey;
             audioService = audio;
+            if (stage.StageCamera != null)
+            {
+                host.AttachCamera(stage.StageCamera);
+            }
+
+            if (host.Area != null)
+            {
+                status = UiFactory.CreateRuntimeText("GaugeStatus", host.Area, "100%", 22, new Vector2(0.2f, 0.23f), new Vector2(0.8f, 0.34f), Color.white);
+                status.raycastTarget = false;
+            }
+
+            stage.Button.Position = ButtonHome;
             RefreshView();
         }
 
@@ -64,7 +79,7 @@ namespace Multitask.Gameplay
 
         public void TickGame(float deltaTime, bool pressed)
         {
-            if (!IsRunning)
+            if (!IsRunning || stage == null)
             {
                 return;
             }
@@ -85,10 +100,7 @@ namespace Multitask.Gameplay
             }
 
             pulse = Mathf.MoveTowards(pulse, 0f, deltaTime * 7f);
-            if (button != null)
-            {
-                button.localScale = Vector3.one * Mathf.Lerp(1f, 0.82f, pulse);
-            }
+            stage.Button.Scale = Vector2.one * Mathf.Lerp(1f, 0.82f, pulse);
 
             UpdateConfetti(deltaTime);
             RefreshView(depleted);
@@ -109,28 +121,32 @@ namespace Multitask.Gameplay
             ResetView();
         }
 
+        private void OnDestroy()
+        {
+            // The label lives in the play area, which outlives the stage by a moment; remove it with the module.
+            if (status != null)
+            {
+                if (Application.isPlaying) Destroy(status.gameObject);
+                else DestroyImmediate(status.gameObject);
+            }
+        }
+
         private void SpawnConfetti()
         {
-            if (confettiTemplate == null || Context.Pool == null || playArea == null || button == null)
+            if (stage == null || confettiPool == null)
             {
                 return;
             }
 
             for (int index = 0; index < 5; index++)
             {
-                GameObject instance = Context.Pool.Rent(confettiTemplate, playArea);
-                RectTransform rect = instance.GetComponent<RectTransform>();
-                rect.anchoredPosition = button.anchoredPosition;
-                rect.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
-                Image graphic = instance.GetComponent<Image>();
-                if (graphic != null)
-                {
-                    graphic.color = Color.HSVToRGB(Random.value, 0.62f, 1f);
-                }
+                StageSprite sprite = confettiPool.Rent();
+                sprite.Position = stage.Button.Position;
+                sprite.RotationZ = Random.Range(0f, 360f);
+                sprite.Color = Color.HSVToRGB(Random.value, 0.62f, 1f);
                 confetti.Add(new ConfettiState
                 {
-                    Instance = instance,
-                    Rect = rect,
+                    Sprite = sprite,
                     Velocity = new Vector2(Random.Range(-180f, 180f), Random.Range(100f, 260f)),
                     Lifetime = 0.7f
                 });
@@ -144,11 +160,11 @@ namespace Multitask.Gameplay
                 ConfettiState state = confetti[index];
                 state.Lifetime -= deltaTime;
                 state.Velocity += Vector2.down * (500f * deltaTime);
-                state.Rect.anchoredPosition += state.Velocity * deltaTime;
-                state.Rect.Rotate(0f, 0f, 260f * deltaTime);
+                state.Sprite.Position += state.Velocity * deltaTime;
+                state.Sprite.RotationZ += 260f * deltaTime;
                 if (state.Lifetime <= 0f)
                 {
-                    Context.Pool.Return(state.Instance);
+                    confettiPool.Return(state.Sprite);
                     confetti.RemoveAt(index);
                 }
             }
@@ -158,8 +174,9 @@ namespace Multitask.Gameplay
         {
             for (int index = confetti.Count - 1; index >= 0; index--)
             {
-                Context.Pool.Return(confetti[index].Instance);
+                confettiPool.Return(confetti[index].Sprite);
             }
+
             confetti.Clear();
         }
 
@@ -168,24 +185,44 @@ namespace Multitask.Gameplay
             gauge.Reset();
             pulse = 0f;
             ReturnAllConfetti();
-            if (button != null)
+            if (stage != null)
             {
-                button.localScale = Vector3.one;
+                stage.Button.Scale = Vector2.one;
             }
+
             RefreshView();
         }
 
         private void RefreshView(bool depleted = false)
         {
-            if (gaugeBar != null)
+            if (stage != null && host != null)
             {
-                gaugeBar.SetNormalized(gauge.Normalized);
-                gaugeBar.Color = Color.HSVToRGB(Mathf.Lerp(0f, 0.58f, gauge.Normalized), 0.72f, 1f);
+                LayoutGauge(host.BoundsPx, gauge.Normalized);
             }
+
             if (status != null)
             {
                 status.text = depleted ? "게이지 고갈!" : $"{Mathf.CeilToInt(gauge.Current)}%";
             }
+        }
+
+        /// <summary>The track hugs the bottom of the play area; the fill grows from its left end.</summary>
+        private void LayoutGauge(Rect bounds, float normalized)
+        {
+            FillNormalized = normalized;
+            Vector2 trackMin = new(bounds.xMin + bounds.width * TrackMin.x, bounds.yMin + bounds.height * TrackMin.y);
+            Vector2 trackMax = new(bounds.xMin + bounds.width * TrackMax.x, bounds.yMin + bounds.height * TrackMax.y);
+            Vector2 trackSize = trackMax - trackMin;
+            stage.GaugeBack.SizePx = trackSize;
+            stage.GaugeBack.Position = (trackMin + trackMax) * 0.5f;
+
+            Vector2 fillMin = trackMin + Vector2.Scale(trackSize, FillMin);
+            Vector2 fillMax = trackMin + Vector2.Scale(trackSize, FillMax);
+            float fullWidth = fillMax.x - fillMin.x;
+            float width = Mathf.Max(0.01f, fullWidth * Mathf.Clamp01(normalized));
+            stage.GaugeFill.SizePx = new Vector2(width, fillMax.y - fillMin.y);
+            stage.GaugeFill.Position = new Vector2(fillMin.x + width * 0.5f, (fillMin.y + fillMax.y) * 0.5f);
+            stage.GaugeFill.Color = Color.HSVToRGB(Mathf.Lerp(0f, 0.58f, normalized), 0.72f, 1f);
         }
     }
 }

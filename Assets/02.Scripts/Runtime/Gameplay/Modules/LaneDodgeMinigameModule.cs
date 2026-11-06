@@ -3,10 +3,14 @@ using Multitask.Audio;
 using Multitask.Minigames;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace Multitask.Gameplay
 {
+    /// <summary>
+    /// Lane dodge: hop between five lanes while arrows cross the board. The scene is a world stage
+    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// reference pixels (1 world unit = 100 pixels).
+    /// </summary>
     public sealed class LaneDodgeMinigameModule : MinigameModuleBase
     {
         private const float SpawnIntervalMin = 1f;
@@ -21,19 +25,14 @@ namespace Multitask.Gameplay
         private const float WarningRotationZDegrees = 0f;
         /// <summary>Lane center positions from lane-background.svg viewBox width 479.</summary>
         private static readonly float[] LaneCenterFractions = { 54.3f / 479f, 146.9f / 479f, 239.5f / 479f, 332.1f / 479f, 420.7f / 479f };
-        private const float DefaultLaneSpan = 500f;
         private const float VerticalLaneSpan = 380f;
-        private static readonly Vector2 VerticalPlayerSize = new(28f, 68f);
-        private static readonly Vector2 HorizontalPlayerSize = new(88f, 36f);
         private static readonly Vector2 HazardSize = new(34f, 46f);
         private static readonly Vector2 WarningSize = new(38f, 38f);
 
         private sealed class HazardState
         {
-            public GameObject Instance;
-            public RectTransform Rect;
+            public StageSprite Sprite;
             public Vector2 Velocity;
-            public Image Graphic;
             public float TelegraphRemaining;
             public Vector2 ActiveStartPosition;
             public float ActiveRotationZ;
@@ -42,11 +41,9 @@ namespace Multitask.Gameplay
 
         private readonly List<HazardState> hazards = new();
         private readonly LaneGridModel lane = new();
-        private RectTransform playArea;
-        private RectTransform player;
-        private Image playerImage;
-        private Image backgroundImage;
-        private GameObject hazardTemplate;
+        private WorldStageHost host;
+        private MinigameStageLayout stage;
+        private StageSpritePool pool;
         private GameAudioService audioService;
         private Key leftKey = Key.A;
         private Key rightKey = Key.D;
@@ -55,46 +52,47 @@ namespace Multitask.Gameplay
         private float inputCooldown;
         private float damageFlash;
         private Sprite playerSprite;
-        private Sprite playerHitSprite;
-        private Sprite hazardSprite;
-        private Sprite warningSprite;
+        private float horizontalLaneSpan = 500f;
 
         public int CurrentLane => lane.CurrentLane;
         public int ActiveHazardCount => hazards.Count;
         public bool UsesVerticalPlayAxis => verticalControl;
-        public float PlayerZRotation => player == null ? 0f : player.localEulerAngles.z;
+        public float PlayerZRotation => stage == null ? 0f : stage.Player.RotationZ;
+        public Rect BoundsPx => host != null ? host.BoundsPx : default;
+        public Vector2 PlayerPositionPx => stage == null ? Vector2.zero : stage.Player.Position;
 
-        public void ConfigureView(
-            RectTransform area,
-            RectTransform playerRect,
-            Image graphic,
-            GameObject obstaclePrefab,
-            Key moveNegative,
-            Key movePositive,
-            bool vertical,
-            GameAudioService audio,
-            Image backgroundGraphic = null,
-            Sprite normalPlayer = null,
-            Sprite damagedPlayer = null,
-            Sprite hazard = null,
-            Sprite telegraphSprite = null)
+        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key moveNegative, Key movePositive, bool vertical,
+            GameAudioService audio)
         {
-            playArea = area;
-            player = playerRect;
-            playerImage = graphic;
-            backgroundImage = backgroundGraphic;
-            hazardTemplate = obstaclePrefab;
+            host = stageHost;
+            stage = layout;
+            pool = new StageSpritePool(stage.SpawnTemplate, stage.transform);
             leftKey = moveNegative;
             rightKey = movePositive;
             verticalControl = vertical;
             audioService = audio;
-            playerSprite = normalPlayer;
-            playerHitSprite = damagedPlayer;
-            hazardSprite = hazard;
-            warningSprite = telegraphSprite;
-            ApplyPlayerShape();
+            playerSprite = stage.Player.Art;
+            horizontalLaneSpan = stage.Board.SizePx.x;
+            if (stage.StageCamera != null)
+            {
+                host.AttachCamera(stage.StageCamera);
+            }
+
+            ApplyShape();
             RefreshPlayerVisual();
             RefreshPlayerPosition();
+        }
+
+        /// <summary>Where the lane's centre is across the play area (x for the AD variant, y for the WS one), for bots and tests.</summary>
+        public float LaneCenterPx(int laneIndex) => LaneAxisPosition(laneIndex);
+
+        public void CopyHazards(List<StageObjectSnapshot> into)
+        {
+            into.Clear();
+            foreach (HazardState hazard in hazards)
+            {
+                into.Add(new StageObjectSnapshot(hazard.Sprite.Position, hazard.Velocity));
+            }
         }
 
         private void Update()
@@ -111,7 +109,7 @@ namespace Multitask.Gameplay
 
         public void TickGame(float deltaTime, int direction)
         {
-            if (!IsRunning || playArea == null || player == null)
+            if (!IsRunning || stage == null || host == null)
             {
                 return;
             }
@@ -131,19 +129,15 @@ namespace Multitask.Gameplay
                 spawnTimer = Random.Range(SpawnIntervalMin, SpawnIntervalMax) * SpawnIntervalScale;
             }
 
-            Rect bounds = playArea.rect;
+            Rect bounds = host.BoundsPx;
             for (int index = hazards.Count - 1; index >= 0; index--)
             {
                 HazardState hazard = hazards[index];
                 if (hazard.TelegraphRemaining > 0f)
                 {
                     hazard.TelegraphRemaining = Mathf.Max(0f, hazard.TelegraphRemaining - deltaTime);
-                    if (hazard.Graphic != null)
-                    {
-                        float phase = Mathf.PingPong(hazard.TelegraphRemaining * 8f, 1f);
-                        hazard.Graphic.color = Color.Lerp(Color.white, new Color(1f, 0.25f, 0.3f), phase);
-                    }
-
+                    float phase = Mathf.PingPong(hazard.TelegraphRemaining * 8f, 1f);
+                    hazard.Sprite.Color = Color.Lerp(Color.white, new Color(1f, 0.25f, 0.3f), phase);
                     if (hazard.TelegraphRemaining <= 0f)
                     {
                         ActivateHazard(hazard);
@@ -152,8 +146,8 @@ namespace Multitask.Gameplay
                     continue;
                 }
 
-                hazard.Rect.anchoredPosition += hazard.Velocity * deltaTime;
-                if (UiCollision.Overlaps(player, hazard.Rect, 0.78f))
+                hazard.Sprite.Position += hazard.Velocity * deltaTime;
+                if (StageSprite.Overlaps(stage.Player, hazard.Sprite, 0.78f))
                 {
                     ReturnHazard(index);
                     audioService?.PlayAvoidObjectHit();
@@ -167,7 +161,7 @@ namespace Multitask.Gameplay
                     continue;
                 }
 
-                Vector2 position = hazard.Rect.anchoredPosition;
+                Vector2 position = hazard.Sprite.Position;
                 if (position.x < bounds.xMin - 70f || position.x > bounds.xMax + 70f ||
                     position.y < bounds.yMin - 70f || position.y > bounds.yMax + 70f)
                 {
@@ -207,21 +201,20 @@ namespace Multitask.Gameplay
 
         private void SpawnHazard(int laneIndex, bool fromNegativeEdge)
         {
-            if (hazardTemplate == null || Context.Pool == null)
+            if (stage == null || pool == null)
             {
                 return;
             }
 
-            Rect bounds = playArea.rect;
-            bool spawnFromNegativeEdge = fromNegativeEdge;
+            Rect bounds = host.BoundsPx;
             Vector2 startPosition;
             Vector2 velocity;
             Vector2 warningPosition;
             float rotationZ;
             if (verticalControl)
             {
-                float laneY = LaneY(laneIndex);
-                if (spawnFromNegativeEdge)
+                float laneY = LaneAxisPosition(laneIndex);
+                if (fromNegativeEdge)
                 {
                     startPosition = new Vector2(bounds.xMin - 45f, laneY);
                     velocity = new Vector2(HazardSpeed, 0f);
@@ -238,8 +231,8 @@ namespace Multitask.Gameplay
             }
             else
             {
-                float laneX = LaneX(laneIndex);
-                if (spawnFromNegativeEdge)
+                float laneX = LaneAxisPosition(laneIndex);
+                if (fromNegativeEdge)
                 {
                     startPosition = new Vector2(laneX, bounds.yMax + 45f);
                     velocity = new Vector2(0f, -HazardSpeed);
@@ -260,99 +253,75 @@ namespace Multitask.Gameplay
 
         private void SpawnHazardAt(Vector2 startPosition, Vector2 velocity, Vector2 warningPosition, float rotationZ, float telegraphSeconds)
         {
-            GameObject instance = Context.Pool.Rent(hazardTemplate, playArea);
-            RectTransform rect = instance.GetComponent<RectTransform>();
-            rect.localScale = Vector3.one;
-            rect.anchoredPosition = telegraphSeconds > 0f && warningSprite != null ? warningPosition : startPosition;
-            rect.sizeDelta = telegraphSeconds > 0f && warningSprite != null ? WarningSize : HazardSize;
-            rect.localEulerAngles = new Vector3(0f, 0f, telegraphSeconds > 0f && warningSprite != null ? WarningRotationZDegrees : rotationZ);
-            Image graphic = instance.GetComponent<Image>();
-            if (graphic != null)
-            {
-                graphic.sprite = telegraphSeconds > 0f && warningSprite != null ? warningSprite : hazardSprite;
-                graphic.preserveAspect = graphic.sprite != null;
-                graphic.color = graphic.sprite != null ? Color.white : new Color(1f, 0.28f, 0.6f);
-            }
+            StageSprite sprite = pool.Rent();
+            bool telegraph = telegraphSeconds > 0f && stage.WarningSprite != null;
+            Sprite activeSprite = stage.SpawnTemplate.Art;
+            sprite.Position = telegraph ? warningPosition : startPosition;
+            sprite.SizePx = telegraph ? WarningSize : HazardSize;
+            sprite.RotationZ = telegraph ? WarningRotationZDegrees : rotationZ;
+            sprite.SetArt(telegraph ? stage.WarningSprite : activeSprite, new Color(1f, 0.28f, 0.6f));
 
             hazards.Add(new HazardState
             {
-                Instance = instance,
-                Rect = rect,
+                Sprite = sprite,
                 Velocity = velocity,
-                Graphic = graphic,
-                TelegraphRemaining = telegraphSeconds > 0f && warningSprite != null ? telegraphSeconds : 0f,
+                TelegraphRemaining = telegraph ? telegraphSeconds : 0f,
                 ActiveStartPosition = startPosition,
                 ActiveRotationZ = rotationZ,
-                ActiveSprite = hazardSprite
+                ActiveSprite = activeSprite
             });
             audioService?.PlayAvoidObjectSpawn();
-        }
-
-        private float LaneX(int laneIndex)
-        {
-            return LaneAxisPosition(laneIndex);
-        }
-
-        private float LaneY(int laneIndex)
-        {
-            return LaneAxisPosition(laneIndex);
         }
 
         private float LaneAxisPosition(int laneIndex)
         {
             int clamped = Mathf.Clamp(laneIndex, 0, LaneCenterFractions.Length - 1);
             float fraction = LaneCenterFractions[clamped];
-            float span = LaneSpan();
+            float span = verticalControl ? VerticalLaneSpan : horizontalLaneSpan;
             return (fraction - 0.5f) * span;
-        }
-
-        private float LaneSpan()
-        {
-            if (backgroundImage != null)
-            {
-                return verticalControl ? VerticalLaneSpan : backgroundImage.rectTransform.rect.width;
-            }
-
-            return verticalControl ? VerticalLaneSpan : DefaultLaneSpan;
         }
 
         private void RefreshPlayerPosition()
         {
-            if (playArea == null || player == null)
+            if (stage == null)
             {
                 return;
             }
 
-            player.anchoredPosition = verticalControl
-                ? new Vector2(0f, LaneY(lane.CurrentLane))
-                : new Vector2(LaneX(lane.CurrentLane), 0f);
+            stage.Player.Position = verticalControl
+                ? new Vector2(0f, LaneAxisPosition(lane.CurrentLane))
+                : new Vector2(LaneAxisPosition(lane.CurrentLane), 0f);
         }
 
-        private void ApplyPlayerShape()
+        /// <summary>The WS variant turns the board and the player on their side.</summary>
+        private void ApplyShape()
         {
-            if (player == null)
+            if (stage == null)
             {
                 return;
             }
 
-            player.sizeDelta = verticalControl ? VerticalPlayerSize : HorizontalPlayerSize;
-            player.localEulerAngles = Vector3.zero;
+            if (verticalControl)
+            {
+                stage.Board.SizePx = stage.VerticalBoardSizePx;
+                stage.Board.RotationZ = 90f;
+                stage.Player.SizePx = stage.VerticalPlayerSizePx;
+            }
+
+            stage.Player.RotationZ = 0f;
         }
 
         private void RefreshPlayerVisual()
         {
-            if (playerImage == null)
+            if (stage == null)
             {
                 return;
             }
 
             bool hit = damageFlash > 0f;
-            Sprite sprite = hit && playerHitSprite != null ? playerHitSprite : playerSprite;
-            playerImage.sprite = sprite;
-            playerImage.preserveAspect = sprite != null;
-            playerImage.color = sprite != null
-                ? Color.white
-                : hit ? new Color(1f, 0.28f, 0.36f) : verticalControl ? new Color(0.95f, 0.35f, 1f) : new Color(0.35f, 0.9f, 1f);
+            Sprite sprite = hit && stage.PlayerHitSprite != null ? stage.PlayerHitSprite : playerSprite;
+            Color fallback = hit ? new Color(1f, 0.28f, 0.36f) : verticalControl ? new Color(0.95f, 0.35f, 1f) : new Color(0.35f, 0.9f, 1f);
+            stage.Player.SetArt(sprite, fallback);
         }
 
         private void ReturnHazard(int index)
@@ -363,15 +332,8 @@ namespace Multitask.Gameplay
             }
 
             HazardState hazard = hazards[index];
-            if (hazard.Rect != null)
-            {
-                hazard.Rect.localEulerAngles = Vector3.zero;
-                hazard.Rect.localScale = Vector3.one;
-            }
-
-            GameObject instance = hazard.Instance;
             hazards.RemoveAt(index);
-            Context.Pool.Return(instance);
+            pool.Return(hazard.Sprite);
         }
 
         private void ReturnAllHazards()
@@ -388,24 +350,17 @@ namespace Multitask.Gameplay
             lane.Reset();
             damageFlash = 0f;
             inputCooldown = 0f;
-            ApplyPlayerShape();
+            ApplyShape();
             RefreshPlayerPosition();
             RefreshPlayerVisual();
         }
 
         private static void ActivateHazard(HazardState hazard)
         {
-            hazard.Rect.anchoredPosition = hazard.ActiveStartPosition;
-            hazard.Rect.sizeDelta = HazardSize;
-            hazard.Rect.localEulerAngles = new Vector3(0f, 0f, hazard.ActiveRotationZ);
-            if (hazard.Graphic == null)
-            {
-                return;
-            }
-
-            hazard.Graphic.sprite = hazard.ActiveSprite;
-            hazard.Graphic.preserveAspect = hazard.ActiveSprite != null;
-            hazard.Graphic.color = hazard.ActiveSprite != null ? Color.white : new Color(1f, 0.28f, 0.6f);
+            hazard.Sprite.Position = hazard.ActiveStartPosition;
+            hazard.Sprite.SizePx = HazardSize;
+            hazard.Sprite.RotationZ = hazard.ActiveRotationZ;
+            hazard.Sprite.SetArt(hazard.ActiveSprite, new Color(1f, 0.28f, 0.6f));
         }
     }
 }

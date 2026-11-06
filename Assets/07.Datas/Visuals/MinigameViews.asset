@@ -12,21 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 66ca88fe1631d6d4283c8703eeb0d6ea, type: 3}
   m_Name: MinigameViews
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Gameplay.MinigameViewSet
-  entries:
+  stages:
   - Kind: 1
-    Prefab: {fileID: 8672949596688913586, guid: 2be1ae66e3bbcd0418471dc41745e4ad, type: 3}
+    Prefab: {fileID: 230789245256162489, guid: a01ec68b17145c8488b564c6dcea7fd4, type: 3}
   - Kind: 2
-    Prefab: {fileID: 2721066959971919188, guid: 67e92d25670ad9a4db103c516c598ce5, type: 3}
+    Prefab: {fileID: 3534794037183106626, guid: 9e2108cf449ad9c4fbc6ec7a9b190a46, type: 3}
   - Kind: 3
-    Prefab: {fileID: 6591326245441605174, guid: ddc8b3df6a04927489b55efe8e37d19b, type: 3}
+    Prefab: {fileID: 2348195240996483940, guid: 703c998de3618694eb65c38f7b651692, type: 3}
   - Kind: 4
-    Prefab: {fileID: 6524902218652661501, guid: a66616d80b6eb3b4a86543fc55594724, type: 3}
+    Prefab: {fileID: 3034809735156905832, guid: 638cb475f0c168044bb7a4b34b2ee2c8, type: 3}
   - Kind: 6
-    Prefab: {fileID: 8951681418182958923, guid: 229e0529b24813c4aa682e9e57c17d6f, type: 3}
+    Prefab: {fileID: 7412750667961475231, guid: e8f33d99a5794fc4bac5654543bc7b55, type: 3}
   - Kind: 7
-    Prefab: {fileID: 3003368478514100556, guid: 114ad39e462931d41be4ba8bcfd187f2, type: 3}
+    Prefab: {fileID: 6019705014661251747, guid: f02edebd2a33cec4787c1bcdeecf304d, type: 3}
   - Kind: 11
-    Prefab: {fileID: 1386632326665640936, guid: a237d82fe3bf1df478b91b55b6889bb2, type: 3}
+    Prefab: {fileID: 4543718442428249295, guid: 51c0920de0b826c408e2ca44775c4568, type: 3}
   flightStage: {fileID: 2343150056832971617, guid: 4a0ef5c416236ad468129ae2ee98b708, type: 3}
   catchStage: {fileID: 6144337622410642404, guid: 794d3368e7ca4b24184fc4724b19845f, type: 3}
   archeryStage: {fileID: 6358720611021779102, guid: 525de4fa4b24d674aa0f1ebba40d864e, type: 3}

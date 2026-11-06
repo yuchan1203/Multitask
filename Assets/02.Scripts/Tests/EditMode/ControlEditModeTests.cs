@@ -245,20 +245,14 @@ namespace Multitask.Tests.EditMode
 
         private void AssertShootTravel(bool vertical)
         {
-            var root = Track(new GameObject(vertical ? "ShootV" : "ShootH"));
-            PoolService pool = root.AddComponent<PoolService>();
             RectTransform area = CreateRect(vertical ? "ShootVArea" : "ShootHArea", new Vector2(400f, 300f));
-            RectTransform player = CreateRect(vertical ? "ShootPlayerV" : "ShootPlayerH", new Vector2(40f, 40f));
-            GameObject shot = Track(new GameObject(vertical ? "ShotV" : "ShotH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            shot.GetComponent<RectTransform>().sizeDelta = new Vector2(12f, 42f);
-            GameObject target = Track(new GameObject(vertical ? "TargetV" : "TargetH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            target.GetComponent<RectTransform>().sizeDelta = new Vector2(40f, 40f);
+            WorldStageHost host = WorldStageHost.Create(area, Color.black);
+            Track(host.gameObject);
+            var factory = new MinigameModuleFactory(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            MinigameStageLayout stage = factory.BuildDefaultStage(MinigameModuleKind.Shoot, host.Root);
             ShootMinigameModule module = Track(new GameObject(vertical ? "ShootModuleV" : "ShootModuleH")).AddComponent<ShootMinigameModule>();
-            module.ConfigureView(area, player, shot, target, null,
-                vertical ? Key.S : Key.LeftArrow,
-                vertical ? Key.W : Key.RightArrow,
-                vertical, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            module.ConfigureStage(host, stage, vertical ? Key.S : Key.LeftArrow, vertical ? Key.W : Key.RightArrow, vertical, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, _ => { }));
             module.StartGame();
             Assert.That(module.UsesVerticalPlayAxis, Is.EqualTo(vertical));
             if (vertical)
@@ -269,20 +263,21 @@ namespace Multitask.Tests.EditMode
             module.TickGame(0.41f, 0f);
             Assert.That(module.ActiveShotCount, Is.GreaterThan(0));
             // Horizontal control: shots travel up. Vertical control: shots travel left.
-            RectTransform firstShot = null;
-            for (int i = 0; i < area.childCount; i++)
+            var shots = new System.Collections.Generic.List<StageObjectSnapshot>();
+            module.CopyShots(shots);
+            Assert.That(shots, Is.Not.Empty);
+            Vector2 velocity = shots[0].Velocity;
+            if (vertical)
             {
-                Transform child = area.GetChild(i);
-                if (child.name.Contains("Shot", StringComparison.OrdinalIgnoreCase) || child.GetComponent<RectTransform>().sizeDelta.x < 20f)
-                {
-                    firstShot = child.GetComponent<RectTransform>();
-                    if (firstShot != null && firstShot.gameObject.activeInHierarchy) break;
-                }
+                Assert.That(velocity.x, Is.LessThan(0f), "Side-axis shots fly left.");
+                Assert.That(Mathf.Abs(velocity.y), Is.LessThan(0.001f));
             }
-            // Pool rents under area — use ActiveShotCount stability after another tick as axis smoke.
-            int shots = module.ActiveShotCount;
-            module.TickGame(0.05f, 0f);
-            Assert.That(module.ActiveShotCount, Is.GreaterThanOrEqualTo(shots));
+            else
+            {
+                Assert.That(velocity.y, Is.GreaterThan(0f), "Bottom-axis shots fly up.");
+                Assert.That(Mathf.Abs(velocity.x), Is.LessThan(0.001f));
+            }
+
             module.StopGame();
         }
 

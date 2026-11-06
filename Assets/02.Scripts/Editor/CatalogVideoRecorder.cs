@@ -20,7 +20,7 @@ using Random = UnityEngine.Random;
 namespace Multitask.EditorTools
 {
     /// <summary>
-    /// Records a catalog loop (GAME_DESIGN_SPEC §6.3): runs the real minigame module and view prefab with an
+    /// Records a catalog loop (GAME_DESIGN_SPEC §6.3): runs the real minigame module and world stage prefab with an
     /// automatic player, finds a stretch whose last frame leads straight back into its first, and writes that stretch
     /// as PNG frames plus the catalog poster. <c>Tools/CatalogVideo/encode_catalog_video.py</c> turns the frames into
     /// StreamingAssets/Catalog/{familyId}.mp4.
@@ -327,7 +327,7 @@ namespace Multitask.EditorTools
 
         /// <summary>
         /// A play area the size of a session slot's (838x376) drawn at twice that resolution, with the family's slot
-        /// colour, view prefab and module, exactly as a run builds them.
+        /// colour, stage prefab and module, exactly as a run builds them.
         /// </summary>
         private static Rig BuildRig(string variantPath, int seed, bool render)
         {

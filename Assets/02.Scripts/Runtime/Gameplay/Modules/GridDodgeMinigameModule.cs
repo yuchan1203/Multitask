@@ -3,35 +3,36 @@ using Multitask.Audio;
 using Multitask.Minigames;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace Multitask.Gameplay
 {
+    /// <summary>
+    /// Grid dodge: step around a 5x5 board while arrows slide across its rows and columns. The scene is a world stage
+    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// reference pixels (1 world unit = 100 pixels).
+    /// </summary>
     public sealed class GridDodgeMinigameModule : MinigameModuleBase
     {
         /// <summary>Grid cell centers from grid-background.svg viewBox width 280.</summary>
         private static readonly float[] CellCenterFractions = { 28f / 280f, 84f / 280f, 140f / 280f, 196f / 280f, 252f / 280f };
-        private const float DefaultGridSpan = 224f;
         private const float HazardSpeed = 60f;
         // Hazard SVG points up; Unity Z is CCW. These face the travel direction.
         private const float ArrowUpZDegrees = 0f;
         private const float ArrowDownZDegrees = 180f;
         private const float ArrowRightZDegrees = 270f;
         private const float ArrowLeftZDegrees = 90f;
+
         private sealed class HazardState
         {
-            public GameObject Instance;
-            public RectTransform Rect;
+            public StageSprite Sprite;
             public Vector2 Velocity;
         }
 
         private readonly List<HazardState> hazards = new();
         private readonly GridMovementModel grid = new();
-        private RectTransform playArea;
-        private RectTransform player;
-        private Image playerImage;
-        private Image backgroundImage;
-        private GameObject hazardTemplate;
+        private WorldStageHost host;
+        private MinigameStageLayout stage;
+        private StageSpritePool pool;
         private GameAudioService audioService;
         private Key leftKey = Key.LeftArrow;
         private Key rightKey = Key.RightArrow;
@@ -43,21 +44,37 @@ namespace Multitask.Gameplay
 
         public Vector2Int CurrentCell => grid.Cell;
         public int ActiveHazardCount => hazards.Count;
+        public Rect BoundsPx => host != null ? host.BoundsPx : default;
+        public Vector2 PlayerPositionPx => stage == null ? Vector2.zero : stage.Player.Position;
 
-        public void ConfigureView(RectTransform area, RectTransform playerRect, Image graphic, GameObject obstaclePrefab,
-            Key left, Key right, Key down, Key up, GameAudioService audio, Image backgroundGraphic = null)
+        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key left, Key right, Key down, Key up, GameAudioService audio)
         {
-            playArea = area;
-            player = playerRect;
-            playerImage = graphic;
-            backgroundImage = backgroundGraphic;
-            hazardTemplate = obstaclePrefab;
+            host = stageHost;
+            stage = layout;
+            pool = new StageSpritePool(stage.SpawnTemplate, stage.transform);
             leftKey = left;
             rightKey = right;
             downKey = down;
             upKey = up;
             audioService = audio;
+            if (stage.StageCamera != null)
+            {
+                host.AttachCamera(stage.StageCamera);
+            }
+
             RefreshPlayerPosition();
+        }
+
+        /// <summary>Where a cell's centre is on the stage, for bots and tests.</summary>
+        public float CellCenterPx(int cell) => CellAxis(cell);
+
+        public void CopyHazards(List<StageObjectSnapshot> into)
+        {
+            into.Clear();
+            foreach (HazardState hazard in hazards)
+            {
+                into.Add(new StageObjectSnapshot(hazard.Sprite.Position, hazard.Velocity));
+            }
         }
 
         private void Update()
@@ -77,7 +94,7 @@ namespace Multitask.Gameplay
 
         public void TickGame(float deltaTime, Vector2Int direction)
         {
-            if (!IsRunning || playArea == null || player == null)
+            if (!IsRunning || stage == null || host == null)
             {
                 return;
             }
@@ -97,11 +114,12 @@ namespace Multitask.Gameplay
                 spawnTimer = Random.Range(2f, 4f) * SpawnIntervalScale;
             }
 
+            Rect bounds = host.BoundsPx;
             for (int index = hazards.Count - 1; index >= 0; index--)
             {
                 HazardState hazard = hazards[index];
-                hazard.Rect.anchoredPosition += hazard.Velocity * deltaTime;
-                if (UiCollision.Overlaps(player, hazard.Rect, 0.78f))
+                hazard.Sprite.Position += hazard.Velocity * deltaTime;
+                if (StageSprite.Overlaps(stage.Player, hazard.Sprite, 0.78f))
                 {
                     ReturnHazard(index);
                     audioService?.PlayAvoidObjectHit();
@@ -115,8 +133,7 @@ namespace Multitask.Gameplay
                     continue;
                 }
 
-                Vector2 position = hazard.Rect.anchoredPosition;
-                Rect bounds = playArea.rect;
+                Vector2 position = hazard.Sprite.Position;
                 if (position.x < bounds.xMin - 70f || position.x > bounds.xMax + 70f ||
                     position.y < bounds.yMin - 70f || position.y > bounds.yMax + 70f)
                 {
@@ -125,12 +142,7 @@ namespace Multitask.Gameplay
             }
 
             damageFlash = Mathf.Max(0f, damageFlash - deltaTime);
-            if (playerImage != null)
-            {
-                playerImage.color = damageFlash > 0f
-                    ? new Color(1f, 0.28f, 0.36f)
-                    : playerImage.sprite != null ? Color.white : new Color(0.65f, 1f, 0.35f);
-            }
+            RefreshPlayerColor();
         }
 
         protected override void OnGameStarted()
@@ -151,12 +163,12 @@ namespace Multitask.Gameplay
 
         private void SpawnHazard()
         {
-            if (hazardTemplate == null || Context.Pool == null)
+            if (stage == null || pool == null)
             {
                 return;
             }
 
-            Rect bounds = playArea.rect;
+            Rect bounds = host.BoundsPx;
             int side = Random.Range(0, 4);
             int cell = Random.Range(GridMovementModel.MinimumCell, GridMovementModel.MaximumCell + 1);
             float speed = HazardSpeed * ObjectSpeedScale;
@@ -165,65 +177,46 @@ namespace Multitask.Gameplay
             float rotationZ;
             if (side < 2)
             {
-                position = new Vector2(side == 0 ? bounds.xMin - 40f : bounds.xMax + 40f, CellY(cell));
+                position = new Vector2(side == 0 ? bounds.xMin - 40f : bounds.xMax + 40f, CellAxis(cell));
                 velocity = new Vector2(side == 0 ? speed : -speed, 0f);
                 rotationZ = side == 0 ? ArrowRightZDegrees : ArrowLeftZDegrees;
             }
             else
             {
-                position = new Vector2(CellX(cell), side == 2 ? bounds.yMin - 40f : bounds.yMax + 40f);
+                position = new Vector2(CellAxis(cell), side == 2 ? bounds.yMin - 40f : bounds.yMax + 40f);
                 velocity = new Vector2(0f, side == 2 ? speed : -speed);
                 rotationZ = side == 2 ? ArrowUpZDegrees : ArrowDownZDegrees;
             }
 
-            GameObject instance = Context.Pool.Rent(hazardTemplate, playArea);
-            RectTransform rect = instance.GetComponent<RectTransform>();
-            rect.localScale = Vector3.one;
-            rect.anchoredPosition = position;
-            rect.localEulerAngles = new Vector3(0f, 0f, rotationZ);
-            Image hazardGraphic = instance.GetComponent<Image>();
-            if (hazardGraphic != null)
-            {
-                hazardGraphic.preserveAspect = hazardGraphic.sprite != null;
-                hazardGraphic.color = hazardGraphic.sprite != null ? Color.white : hazardGraphic.color;
-            }
-
-            hazards.Add(new HazardState { Instance = instance, Rect = rect, Velocity = velocity });
+            StageSprite sprite = pool.Rent();
+            sprite.Position = position;
+            sprite.RotationZ = rotationZ;
+            sprite.SetArt(stage.SpawnTemplate.Art, new Color(1f, 0.28f, 0.6f));
+            hazards.Add(new HazardState { Sprite = sprite, Velocity = velocity });
             audioService?.PlayAvoidObjectSpawn();
-        }
-
-        private float CellX(int cell)
-        {
-            return CellAxis(cell);
-        }
-
-        private float CellY(int cell)
-        {
-            return CellAxis(cell);
         }
 
         private float CellAxis(int cell)
         {
             int clamped = Mathf.Clamp(cell - GridMovementModel.MinimumCell, 0, CellCenterFractions.Length - 1);
-            float fraction = CellCenterFractions[clamped];
-            return (fraction - 0.5f) * GridSpan();
-        }
-
-        private float GridSpan()
-        {
-            if (backgroundImage != null)
-            {
-                return backgroundImage.rectTransform.rect.width;
-            }
-
-            return DefaultGridSpan;
+            return (CellCenterFractions[clamped] - 0.5f) * stage.Board.SizePx.x;
         }
 
         private void RefreshPlayerPosition()
         {
-            if (playArea != null && player != null)
+            if (stage != null)
             {
-                player.anchoredPosition = new Vector2(CellX(grid.Cell.x), CellY(grid.Cell.y));
+                stage.Player.Position = new Vector2(CellAxis(grid.Cell.x), CellAxis(grid.Cell.y));
+            }
+        }
+
+        private void RefreshPlayerColor()
+        {
+            if (stage != null)
+            {
+                stage.Player.Color = damageFlash > 0f
+                    ? new Color(1f, 0.28f, 0.36f)
+                    : stage.Player.HasArt ? Color.white : new Color(0.65f, 1f, 0.35f);
             }
         }
 
@@ -235,14 +228,8 @@ namespace Multitask.Gameplay
             }
 
             HazardState hazard = hazards[index];
-            if (hazard.Rect != null)
-            {
-                hazard.Rect.localEulerAngles = Vector3.zero;
-            }
-
-            GameObject instance = hazard.Instance;
             hazards.RemoveAt(index);
-            Context.Pool.Return(instance);
+            pool.Return(hazard.Sprite);
         }
 
         private void ReturnAllHazards()
@@ -260,10 +247,7 @@ namespace Multitask.Gameplay
             damageFlash = 0f;
             inputCooldown = 0f;
             RefreshPlayerPosition();
-            if (playerImage != null)
-            {
-                playerImage.color = playerImage.sprite != null ? Color.white : new Color(0.65f, 1f, 0.35f);
-            }
+            RefreshPlayerColor();
         }
     }
 }

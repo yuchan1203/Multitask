@@ -8,7 +8,7 @@ namespace Multitask.EditorTools
 {
     /// <summary>
     /// Automatic players for the catalog loop videos (see <see cref="CatalogVideoRecorder"/>). Each bot only looks at
-    /// what is on screen (the player, pooled hazards "&lt;template&gt; (Pooled)", targets) and calls the module's
+    /// what the module reports (the player, hazards, targets) and calls the module's
     /// TickGame once per frame, so a recording is the real game at a fixed 30fps. A bot can expose several
     /// <see cref="Variants"/> (e.g. how early to jump); the recorder keeps the one that takes the least damage.
     /// </summary>
@@ -40,23 +40,6 @@ namespace Multitask.EditorTools
             return field?.GetValue(Module) as T;
         }
 
-        protected RectTransform Player => Field<RectTransform>("player");
-
-        /// <summary>Active pooled instances of the module's template field (hazards, meteors, obstacles).</summary>
-        protected List<RectTransform> Pooled(string templateField)
-        {
-            var result = new List<RectTransform>();
-            GameObject template = Field<GameObject>(templateField);
-            if (template == null) return result;
-            string name = template.name + " (Pooled)";
-            foreach (RectTransform child in Area.GetComponentsInChildren<RectTransform>(false))
-            {
-                if (child.name == name) result.Add(child);
-            }
-
-            return result;
-        }
-
         protected static float Steer(float position, float target, float velocity, float gain = 30f)
         {
             return Mathf.Clamp((target - position - 4f * velocity) / gain, -1f, 1f);
@@ -66,31 +49,33 @@ namespace Multitask.EditorTools
     /// <summary>Dodge (arrows, falling shots): stand where the nearest shots are farthest away.</summary>
     internal sealed class DodgeBot : CatalogBot
     {
+        private readonly List<StageObjectSnapshot> hazards = new();
         private float previousX;
 
         public override string FamilyId => "dodge";
         public override string VariantPath => "Assets/07.Datas/Variants/dodge-arrow.asset";
         public override int Variants => 3;
 
-        protected override void OnBegin() => previousX = Player.anchoredPosition.x;
+        protected override void OnBegin() => previousX = ((DodgeMinigameModule)Module).PlayerPosition.x;
 
         public override void Step(float deltaTime)
         {
             var module = (DodgeMinigameModule)Module;
-            Rect bounds = Area.rect;
-            float x = Player.anchoredPosition.x;
-            float y = Player.anchoredPosition.y;
+            Rect bounds = module.BoundsPx;
+            float x = module.PlayerPosition.x;
+            float y = module.PlayerPosition.y;
             float lookAhead = 140f + Variant * 70f;
             float best = x;
             float bestScore = float.MinValue;
+            module.CopyHazards(hazards);
             for (float candidate = bounds.xMin + 40f; candidate <= bounds.xMax - 40f; candidate += 12f)
             {
                 float clearance = 220f;
-                foreach (RectTransform hazard in Pooled("hazardTemplate"))
+                foreach (StageObjectSnapshot hazard in hazards)
                 {
-                    float above = hazard.anchoredPosition.y - y;
+                    float above = hazard.Position.y - y;
                     if (above < -20f || above > lookAhead + 200f) continue;
-                    clearance = Mathf.Min(clearance, Mathf.Abs(candidate - hazard.anchoredPosition.x));
+                    clearance = Mathf.Min(clearance, Mathf.Abs(candidate - hazard.Position.x));
                 }
 
                 float score = clearance - 0.06f * Mathf.Abs(candidate - x) - 0.03f * Mathf.Abs(candidate);
@@ -110,25 +95,27 @@ namespace Multitask.EditorTools
     /// <summary>Shoot (arrows, falling meteors): slide under the lowest meteor; the gun fires by itself.</summary>
     internal sealed class ShootBot : CatalogBot
     {
+        private readonly List<StageObjectSnapshot> meteors = new();
         private float previousX;
 
         public override string FamilyId => "shoot";
         public override string VariantPath => "Assets/07.Datas/Variants/shoot-arrow.asset";
 
-        protected override void OnBegin() => previousX = Player.anchoredPosition.x;
+        protected override void OnBegin() => previousX = ((ShootMinigameModule)Module).PlayerPosition.x;
 
         public override void Step(float deltaTime)
         {
             var module = (ShootMinigameModule)Module;
-            float x = Player.anchoredPosition.x;
+            float x = module.PlayerPosition.x;
             float target = x;
             float lowest = float.MaxValue;
-            foreach (RectTransform meteor in Pooled("targetTemplate"))
+            module.CopyTargets(meteors);
+            foreach (StageObjectSnapshot meteor in meteors)
             {
-                if (meteor.anchoredPosition.y < lowest)
+                if (meteor.Position.y < lowest)
                 {
-                    lowest = meteor.anchoredPosition.y;
-                    target = meteor.anchoredPosition.x;
+                    lowest = meteor.Position.y;
+                    target = meteor.Position.x;
                 }
             }
 
@@ -141,28 +128,27 @@ namespace Multitask.EditorTools
     /// <summary>Lane dodge (arrows): step to the nearest lane no arrow is about to cross.</summary>
     internal sealed class LaneBot : CatalogBot
     {
-        private static readonly float[] LaneFractions = { 54.3f / 479f, 146.9f / 479f, 239.5f / 479f, 332.1f / 479f, 420.7f / 479f };
-        private const float LaneSpan = 500f;
+        private const int LaneCount = 5;
+        private readonly List<StageObjectSnapshot> hazards = new();
         private int cooldownFrames;
 
         public override string FamilyId => "lane-dodge";
         public override string VariantPath => "Assets/07.Datas/Variants/lane-arrow.asset";
         public override int Variants => 3;
 
-        private static float LaneX(int lane) => LaneFractions[lane] * LaneSpan - LaneSpan * 0.5f;
-
         public override void Step(float deltaTime)
         {
             var module = (LaneDodgeMinigameModule)Module;
             int current = module.CurrentLane;
-            float playerY = Player.anchoredPosition.y;
+            float playerY = module.PlayerPositionPx.y;
             float reach = 150f + Variant * 60f;
+            module.CopyHazards(hazards);
             bool Danger(int lane)
             {
-                foreach (RectTransform hazard in Pooled("hazardTemplate"))
+                foreach (StageObjectSnapshot hazard in hazards)
                 {
-                    if (Mathf.Abs(hazard.anchoredPosition.x - LaneX(lane)) < 40f &&
-                        Mathf.Abs(hazard.anchoredPosition.y - playerY) < reach) return true;
+                    if (Mathf.Abs(hazard.Position.x - module.LaneCenterPx(lane)) < 40f &&
+                        Mathf.Abs(hazard.Position.y - playerY) < reach) return true;
                 }
 
                 return false;
@@ -176,11 +162,11 @@ namespace Multitask.EditorTools
             else if (Danger(current))
             {
                 int bestLane = current;
-                for (int offset = 1; offset < LaneFractions.Length && bestLane == current; offset++)
+                for (int offset = 1; offset < LaneCount && bestLane == current; offset++)
                 {
                     foreach (int lane in new[] { current - offset, current + offset })
                     {
-                        if (lane < 0 || lane >= LaneFractions.Length || Danger(lane)) continue;
+                        if (lane < 0 || lane >= LaneCount || Danger(lane)) continue;
                         bestLane = lane;
                         break;
                     }
@@ -197,39 +183,27 @@ namespace Multitask.EditorTools
     /// <summary>XY dodge (arrows, 5x5 grid): keep out of every row and column an arrow is sliding along.</summary>
     internal sealed class GridBot : CatalogBot
     {
-        private static readonly float[] CellFractions = { 28f / 280f, 84f / 280f, 140f / 280f, 196f / 280f, 252f / 280f };
-        private const float GridSpan = 224f;
-        private readonly Dictionary<RectTransform, Vector2> lastSeen = new();
+        private const int CellOffset = 2;
+        private readonly List<StageObjectSnapshot> hazards = new();
         private int cooldownFrames;
 
         public override string FamilyId => "xy-dodge";
         public override string VariantPath => "Assets/07.Datas/Variants/grid-arrow.asset";
         public override int Variants => 3;
 
-        private static float CellCoordinate(int cell) => CellFractions[cell] * GridSpan - GridSpan * 0.5f;
-
         public override void Step(float deltaTime)
         {
             var module = (GridDodgeMinigameModule)Module;
-            var threats = new List<(Vector2 position, Vector2 velocity)>();
-            var seen = new Dictionary<RectTransform, Vector2>();
-            foreach (RectTransform hazard in Pooled("hazardTemplate"))
-            {
-                Vector2 position = hazard.anchoredPosition;
-                Vector2 velocity = lastSeen.TryGetValue(hazard, out Vector2 before) ? position - before : Vector2.zero;
-                seen[hazard] = position;
-                threats.Add((position, velocity));
-            }
-
-            lastSeen.Clear();
-            foreach (KeyValuePair<RectTransform, Vector2> pair in seen) lastSeen[pair.Key] = pair.Value;
-
+            module.CopyHazards(hazards);
             float reach = 90f + Variant * 50f;
+            // Cells here run 0..4; the module's cells run -2..2.
             bool Danger(Vector2Int cell)
             {
-                Vector2 center = new(CellCoordinate(cell.x), CellCoordinate(cell.y));
-                foreach ((Vector2 position, Vector2 velocity) in threats)
+                Vector2 center = new(module.CellCenterPx(cell.x - CellOffset), module.CellCenterPx(cell.y - CellOffset));
+                foreach (StageObjectSnapshot hazard in hazards)
                 {
+                    Vector2 position = hazard.Position;
+                    Vector2 velocity = hazard.Velocity;
                     bool horizontal = Mathf.Abs(velocity.x) >= Mathf.Abs(velocity.y);
                     float across = horizontal ? Mathf.Abs(position.y - center.y) : Mathf.Abs(position.x - center.x);
                     if (across > 26f) continue;
@@ -243,7 +217,7 @@ namespace Multitask.EditorTools
                 return false;
             }
 
-            Vector2Int current = module.CurrentCell;
+            Vector2Int current = module.CurrentCell + new Vector2Int(CellOffset, CellOffset);
             Vector2Int direction = Vector2Int.zero;
             if (cooldownFrames > 0)
             {
@@ -257,8 +231,9 @@ namespace Multitask.EditorTools
                 for (int y = 0; y < 5; y++)
                 {
                     var cell = new Vector2Int(x, y);
+                    if (Danger(cell)) continue;
                     float distance = Mathf.Abs(x - current.x) + Mathf.Abs(y - current.y) + 0.1f * (Mathf.Abs(x - 2) + Mathf.Abs(y - 2));
-                    if (!Danger(cell) && distance < bestDistance)
+                    if (distance < bestDistance)
                     {
                         bestDistance = distance;
                         best = cell;
@@ -309,6 +284,8 @@ namespace Multitask.EditorTools
     /// <summary>Jump (action key): jump when a rolling obstacle gets close enough.</summary>
     internal sealed class JumpBot : CatalogBot
     {
+        private readonly List<StageObjectSnapshot> obstacles = new();
+
         public override string FamilyId => "jump";
         public override string VariantPath => "Assets/07.Datas/Variants/jump-right-shift.asset";
         public override int Variants => 8;
@@ -317,13 +294,14 @@ namespace Multitask.EditorTools
         {
             var module = (JumpMinigameModule)Module;
             float trigger = 50f + Variant * 18f;
-            float playerX = Player.anchoredPosition.x;
+            float playerX = module.PlayerPositionPx.x;
             bool jump = false;
             if (module.IsGrounded)
             {
-                foreach (RectTransform obstacle in Pooled("obstacleTemplate"))
+                module.CopyObstacles(obstacles);
+                foreach (StageObjectSnapshot obstacle in obstacles)
                 {
-                    float gap = playerX - obstacle.anchoredPosition.x;
+                    float gap = playerX - obstacle.Position.x;
                     if (gap > 0f && gap < trigger) jump = true;
                 }
             }
@@ -422,13 +400,12 @@ namespace Multitask.EditorTools
         public override void Step(float deltaTime)
         {
             var module = (EnterTargetMinigameModule)Module;
-            Vector2 position = Player.anchoredPosition;
-            RectTransform target = Field<RectTransform>("target");
-            bool active = module.IsTargetActive && target != null;
+            Vector2 position = module.PlayerPositionPx;
+            bool active = module.IsTargetActive;
             // React like a person (the target stays on screen long enough to be seen) and move at a walking pace;
             // between targets walk back to the middle, so every cycle starts from the same picture.
             activeFrames = active ? activeFrames + 1 : 0;
-            Vector2 goal = active ? (activeFrames > ReactionFrames ? target.anchoredPosition : position) : Vector2.zero;
+            Vector2 goal = active ? (activeFrames > ReactionFrames ? module.TargetPositionPx : position) : Vector2.zero;
             // The player moves 240px/s * input with no inertia (8px a frame at full input), so asking for exactly the
             // remaining distance lands on the goal and then stands still. A velocity-damped controller (Steer)
             // overshoots at this step size and the player visibly shakes around the goal.

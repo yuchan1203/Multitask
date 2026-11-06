@@ -4,19 +4,23 @@ using UnityEngine;
 
 namespace Multitask.Gameplay
 {
-    /// <summary>Which view prefab each minigame family uses. A family without a prefab is built from code.</summary>
+    /// <summary>
+    /// Which world stage prefab each minigame family uses. Every family is shown on a world stage rendered into its
+    /// slot; a family without a prefab is built from code.
+    /// </summary>
     [CreateAssetMenu(fileName = "MinigameViews", menuName = "Multitask/Minigame View Set")]
     public sealed class MinigameViewSet : ScriptableObject
     {
         [Serializable]
-        public sealed class Entry
+        public sealed class StageEntry
         {
             public MinigameModuleKind Kind;
-            public MinigameViewLayout Prefab;
+            public MinigameStageLayout Prefab;
         }
 
-        [SerializeField] private Entry[] entries = Array.Empty<Entry>();
-        [Tooltip("날기는 UI가 아니라 월드 무대(FlightStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(새와 비행기만).")]
+        [Tooltip("피하기·칸피하기·칸피하기XY·점프·쏘기·들어가기·클릭은 월드 무대(Stage/*Stage.prefab)를 슬롯에 비춰 보여 준다. 비어 있으면 코드 기본 무대.")]
+        [SerializeField] private StageEntry[] stages = Array.Empty<StageEntry>();
+        [Tooltip("날기는 월드 무대(FlightStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(새와 비행기만).")]
         [SerializeField] private FlightStageView flightStage;
         [Tooltip("받기도 월드 무대(CatchStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(바구니와 빈 과일 원본).")]
         [SerializeField] private CatchStageView catchStage;
@@ -29,6 +33,7 @@ namespace Multitask.Gameplay
         public CatchStageView CatchStage => catchStage;
         public ArcheryStageView ArcheryStage => archeryStage;
         public BalanceStageView BalanceStage => balanceStage;
+        public int StageCount => stages?.Length ?? 0;
 
         public void SetBalanceStage(BalanceStageView value)
         {
@@ -50,16 +55,15 @@ namespace Multitask.Gameplay
             flightStage = value;
         }
 
-        public int Count => entries?.Length ?? 0;
-
-        public MinigameViewLayout PrefabFor(MinigameModuleKind kind)
+        /// <summary>The stage prefab of one of the simple families, or null when it has none.</summary>
+        public MinigameStageLayout StageFor(MinigameModuleKind kind)
         {
-            if (entries == null)
+            if (stages == null)
             {
                 return null;
             }
 
-            foreach (Entry entry in entries)
+            foreach (StageEntry entry in stages)
             {
                 if (entry != null && entry.Kind == kind && entry.Prefab != null)
                 {
@@ -70,9 +74,9 @@ namespace Multitask.Gameplay
             return null;
         }
 
-        public void SetEntries(Entry[] value)
+        public void SetStages(StageEntry[] value)
         {
-            entries = value ?? Array.Empty<Entry>();
+            stages = value ?? Array.Empty<StageEntry>();
         }
     }
 }

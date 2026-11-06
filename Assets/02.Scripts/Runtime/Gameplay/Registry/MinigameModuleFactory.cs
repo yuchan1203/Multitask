@@ -13,8 +13,8 @@ using Object = UnityEngine.Object;
 namespace Multitask.Gameplay
 {
     /// <summary>
-    /// Creates a slot's minigame: the view comes from the family's prefab in <see cref="MinigameViewSet"/>
-    /// (or <see cref="BuildDefaultView"/> when there is none), then the module is wired with the variant's keys
+    /// Creates a slot's minigame: the world stage comes from the family's prefab in <see cref="MinigameViewSet"/>
+    /// (or <see cref="BuildDefaultStage"/> when there is none), then the module is wired with the variant's keys
     /// and orientation.
     /// </summary>
     public sealed class MinigameModuleFactory
@@ -92,89 +92,83 @@ namespace Multitask.Gameplay
                 return CreateBalance(area, definition);
             }
 
-            MinigameViewLayout view = AcquireView(definition.ModuleKind, area);
-            switch (definition.ModuleKind)
+            return CreateArcade(area, definition);
+        }
+
+        /// <summary>Dodge, lane dodge, grid dodge, jump, shoot, enter target and click gauge: one world stage each.</summary>
+        private IMinigameModule CreateArcade(RectTransform area, MinigameDefinition definition)
+        {
+            MinigameModuleKind kind = definition.ModuleKind;
+            if (kind is not (MinigameModuleKind.LaneDodge or MinigameModuleKind.GridDodge or MinigameModuleKind.Jump or
+                MinigameModuleKind.Dodge or MinigameModuleKind.ClickGauge or MinigameModuleKind.Shoot or MinigameModuleKind.EnterTarget))
+            {
+                throw new InvalidOperationException($"No runtime module is registered for minigame '{definition.Id}'.");
+            }
+
+            WorldStageHost host = WorldStageHost.Create(area, MinigameThemeColors.SlotBackground(kind));
+            MinigameStageLayout prefab = viewSet != null ? viewSet.StageFor(kind) : null;
+            MinigameStageLayout stage = prefab != null
+                ? Object.Instantiate(prefab, host.Root, false)
+                : BuildDefaultStage(kind, host.Root);
+            stage.transform.localPosition = Vector3.zero;
+            switch (kind)
             {
             case MinigameModuleKind.LaneDodge:
             {
-                bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
                 AxisKeys(definition.ControlScheme, out Key left, out Key right);
-                if (vertical)
-                {
-                    view.Background.rectTransform.sizeDelta = view.VerticalBackgroundSize;
-                    view.Background.rectTransform.localEulerAngles = new Vector3(0f, 0f, 90f);
-                    view.Player.rectTransform.sizeDelta = view.VerticalPlayerSize;
-                }
                 LaneDodgeMinigameModule module = area.gameObject.AddComponent<LaneDodgeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.Player, view.SpawnTemplate.gameObject, left, right, vertical, audioService,
-                    view.Background, view.Player.sprite, spriteLibrary?.LanePlayerHit, view.SpawnTemplate.sprite, spriteLibrary?.DodgeWarning);
+                module.ConfigureStage(host, stage, left, right, MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme), audioService);
                 return module;
             }
             case MinigameModuleKind.GridDodge:
             {
                 TwoAxisKeys(definition.ControlScheme, out Key left, out Key right, out Key down, out Key up);
-                EnsureRectMask(area);
                 GridDodgeMinigameModule module = area.gameObject.AddComponent<GridDodgeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.Player, view.SpawnTemplate.gameObject, left, right, down, up, audioService, view.Background);
+                module.ConfigureStage(host, stage, left, right, down, up, audioService);
                 return module;
             }
             case MinigameModuleKind.Jump:
             {
-                EnsureRectMask(area);
                 JumpMinigameModule module = area.gameObject.AddComponent<JumpMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.Player, view.SpawnTemplate.gameObject, ActionKey(definition.ControlScheme), audioService,
-                    spriteLibrary?.JumpPlayerHit);
+                module.ConfigureStage(host, stage, ActionKey(definition.ControlScheme), audioService);
                 return module;
             }
             case MinigameModuleKind.Dodge:
             {
-                EnsureRectMask(area);
                 bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
                 AxisKeys(definition.ControlScheme, out Key negative, out Key positive);
                 DodgeMinigameModule module = area.gameObject.AddComponent<DodgeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.Player, view.SpawnTemplate.gameObject, vertical, audioService,
-                    view.SpawnTemplate.sprite, dodgeHeavySprite, negative, positive, spriteLibrary?.DodgeWarning);
+                module.ConfigureStage(host, stage, vertical, audioService, negative, positive);
                 return module;
             }
             case MinigameModuleKind.ClickGauge:
             {
-                if (view.Button.sprite == null && index == 1)
-                {
-                    view.Button.color = UiFactory.Magenta;
-                }
-                MaskedFillBar gaugeBar = MaskedFillBar.AttachHorizontal(view.GaugeMask, view.GaugeFill);
                 ClickGaugeMinigameModule module = area.gameObject.AddComponent<ClickGaugeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureView(area, view.Button.rectTransform, gaugeBar, view.Label, view.SpawnTemplate.gameObject,
-                    ActionKey(definition.ControlScheme), audioService);
+                module.ConfigureStage(host, stage, ActionKey(definition.ControlScheme), audioService);
                 return module;
             }
             case MinigameModuleKind.Shoot:
             {
-                EnsureRectMask(area);
                 bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
                 AxisKeys(definition.ControlScheme, out Key left, out Key right);
                 ShootMinigameModule module = area.gameObject.AddComponent<ShootMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.ShotTemplate.gameObject, view.SpawnTemplate.gameObject, null, left, right, vertical,
-                    audioService, view.Player, spriteLibrary?.ShootPlayerHit, spriteLibrary?.ShootWarning);
+                module.ConfigureStage(host, stage, left, right, vertical, audioService);
                 return module;
             }
-            case MinigameModuleKind.EnterTarget:
+            default:
             {
                 TwoAxisKeys(definition.ControlScheme, out Key left, out Key right, out Key down, out Key up);
                 EnterTargetMinigameModule module = area.gameObject.AddComponent<EnterTargetMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.Target.rectTransform, view.Target, null, left, right, down, up, audioService,
-                    view.Player, spriteLibrary?.EnterPlayers, spriteLibrary?.EnterTargets, view.Label);
+                module.ConfigureStage(host, stage, left, right, down, up, audioService);
                 return module;
             }
-            default:
-                throw new InvalidOperationException($"No runtime module is registered for minigame '{definition.Id}'.");
             }
         }
 
@@ -237,112 +231,73 @@ namespace Multitask.Gameplay
             return module;
         }
 
-        /// <summary>Instantiates the family's view prefab under <paramref name="area"/>, or builds the code default.</summary>
-        public MinigameViewLayout AcquireView(MinigameModuleKind kind, RectTransform area)
+        /// <summary>The code-defined look of each family (horizontal variant). Also the source for the stage prefabs.</summary>
+        public MinigameStageLayout BuildDefaultStage(MinigameModuleKind kind, Transform parent)
         {
-            MinigameViewLayout prefab = viewSet != null ? viewSet.PrefabFor(kind) : null;
-            if (prefab == null)
-            {
-                return BuildDefaultView(kind, area);
-            }
-
-            MinigameViewLayout view = Object.Instantiate(prefab, area, false);
-            view.name = prefab.name;
-            // The view root must cover the play area exactly: modules place children and spawned objects in area space.
-            var rect = (RectTransform)view.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            return view;
-        }
-
-        /// <summary>The code-defined look of each family (horizontal variant). Also the source for the view prefabs.</summary>
-        public MinigameViewLayout BuildDefaultView(MinigameModuleKind kind, RectTransform parent)
-        {
-            RectTransform root = UiFactory.CreateStretchRect($"{kind}View", parent);
-            MinigameViewLayout view = root.gameObject.AddComponent<MinigameViewLayout>();
-            view.Kind = kind;
+            MinigameStageLayout stage = MinigameStageLayout.CreateRoot(parent, kind, MinigameThemeColors.SlotBackground(kind));
+            Transform root = stage.transform;
             switch (kind)
             {
             case MinigameModuleKind.LaneDodge:
             {
-                Sprite backgroundSprite = spriteLibrary?.LaneBackground ?? laneBoardSprite;
-                view.Background = UiFactory.CreateRuntimeImage("LaneBackground", root, new Vector2(500f, 125f),
-                    backgroundSprite != null ? Color.white : new Color(1f, 1f, 1f, 0.28f));
-                view.Background.sprite = backgroundSprite;
-                view.Background.preserveAspect = backgroundSprite != null;
-                view.Background.rectTransform.SetAsFirstSibling();
-                view.Player = RuntimeSprite("Player", root, new Vector2(88f, 36f), spriteLibrary?.LanePlayer, UiFactory.Cyan);
-                view.SpawnTemplate = CreateTemplateImage("LaneHazardTemplate", root, new Vector2(34f, 46f), laneHazardSprite, UiFactory.Magenta);
+                Sprite board = spriteLibrary?.LaneBackground ?? laneBoardSprite;
+                stage.Board = StageSprite.Create("LaneBoard", root, board, new Vector2(500f, 125f), -10, new Color(1f, 1f, 1f, 0.28f));
+                stage.Player = StageSprite.Create("Player", root, spriteLibrary?.LanePlayer, new Vector2(88f, 36f), 3, UiFactory.Cyan);
+                stage.PlayerHitSprite = spriteLibrary?.LanePlayerHit;
+                stage.SpawnTemplate = CreateTemplate("LaneHazardTemplate", root, laneHazardSprite, new Vector2(34f, 46f), UiFactory.Magenta);
+                stage.WarningSprite = spriteLibrary?.DodgeWarning;
                 break;
             }
             case MinigameModuleKind.GridDodge:
             {
-                view.Border = UiFactory.CreateRuntimeImage("GridBorder", root, new Vector2(292f, 292f), new Color(0.34f, 0.88f, 1f, 0.35f));
-                view.Border.rectTransform.SetAsFirstSibling();
-                Sprite backgroundSprite = spriteLibrary?.GridBackground;
-                view.Background = UiFactory.CreateRuntimeImage("GridBackground", root, new Vector2(280f, 280f),
-                    backgroundSprite != null ? Color.white : new Color(1f, 1f, 1f, 0.22f));
-                view.Background.sprite = backgroundSprite;
-                view.Background.preserveAspect = backgroundSprite != null;
-                view.Background.rectTransform.SetAsFirstSibling();
-                view.Player = RuntimeSprite("Player", root, new Vector2(32f, 32f), gridPlayerSprite, UiFactory.Lime);
-                view.SpawnTemplate = CreateTemplateImage("GridHazardTemplate", root, new Vector2(34f, 46f), gridHazardSprite, UiFactory.Magenta);
+                stage.Border = StageSprite.Create("GridBorder", root, null, new Vector2(292f, 292f), -11, new Color(0.34f, 0.88f, 1f, 0.35f));
+                stage.Board = StageSprite.Create("GridBoard", root, spriteLibrary?.GridBackground, new Vector2(280f, 280f), -10, new Color(1f, 1f, 1f, 0.22f));
+                stage.Player = StageSprite.Create("Player", root, gridPlayerSprite, new Vector2(32f, 32f), 3, UiFactory.Lime);
+                stage.SpawnTemplate = CreateTemplate("GridHazardTemplate", root, gridHazardSprite, new Vector2(34f, 46f), UiFactory.Magenta);
                 break;
             }
             case MinigameModuleKind.Jump:
             {
-                view.Ground = UiFactory.CreateRuntimeImage("Ground", root, new Vector2(700f, 5f), UiFactory.PanelLight);
-                RectTransform ground = view.Ground.rectTransform;
-                ground.anchorMin = ground.anchorMax = new Vector2(0.5f, 0f);
-                ground.anchoredPosition = new Vector2(0f, 10f);
-                view.Player = RuntimeSprite("Player", root, new Vector2(48f, 48f), jumpPlayerSprite, Color.white);
-                view.SpawnTemplate = CreateTemplateImage("JumpObstacleTemplate", root, new Vector2(48f, 44f), jumpObstacleSprite, UiFactory.Orange);
+                stage.Ground = StageSprite.Create("Ground", root, null, new Vector2(700f, 5f), -10, UiFactory.PanelLight);
+                stage.Player = StageSprite.Create("Player", root, jumpPlayerSprite, new Vector2(48f, 48f), 3, Color.white);
+                stage.PlayerHitSprite = spriteLibrary?.JumpPlayerHit;
+                stage.SpawnTemplate = CreateTemplate("JumpObstacleTemplate", root, jumpObstacleSprite, new Vector2(48f, 44f), UiFactory.Orange);
                 break;
             }
             case MinigameModuleKind.Dodge:
-                view.Player = RuntimeSprite("Player", root, new Vector2(46f, 46f), dodgePlayerSprite, UiFactory.Cyan);
-                view.SpawnTemplate = CreateTemplateImage("HazardTemplate", root, new Vector2(30f, 42f), dodgeProjectileSprite, UiFactory.Magenta);
+                stage.Player = StageSprite.Create("Player", root, dodgePlayerSprite, new Vector2(46f, 46f), 3, UiFactory.Cyan);
+                stage.SpawnTemplate = CreateTemplate("HazardTemplate", root, dodgeProjectileSprite, new Vector2(30f, 42f), UiFactory.Magenta);
+                stage.HeavySprite = dodgeHeavySprite;
+                stage.WarningSprite = spriteLibrary?.DodgeWarning;
                 break;
             case MinigameModuleKind.ClickGauge:
             {
-                view.Button = RuntimeSprite("ClickButton", root, new Vector2(118f, 118f), clickButtonSprite, UiFactory.Orange);
-                view.Button.rectTransform.anchoredPosition = new Vector2(0f, 48f);
-                Image gaugeBackground = UiFactory.CreateRuntimeImage("GaugeBackground", root, Vector2.zero, UiFactory.PanelLight);
-                RectTransform gaugeRect = gaugeBackground.rectTransform;
-                gaugeRect.anchorMin = new Vector2(0.05f, 0.07f);
-                gaugeRect.anchorMax = new Vector2(0.95f, 0.22f);
-                gaugeRect.pivot = new Vector2(0.5f, 0.5f);
-                gaugeRect.offsetMin = Vector2.zero;
-                gaugeRect.offsetMax = Vector2.zero;
-                MaskedFillBar gaugeBar = MaskedFillBar.CreateHorizontal(
-                    gaugeRect, new Vector2(0.02f, 0.18f), new Vector2(0.98f, 0.82f), UiFactory.Lime);
-                view.GaugeMask = gaugeBar.Mask;
-                view.GaugeFill = gaugeBar.Fill;
-                view.Label = UiFactory.CreateRuntimeText("GaugeStatus", root, "100%", 22,
-                    new Vector2(0.2f, 0.23f), new Vector2(0.8f, 0.34f), Color.white);
-                view.SpawnTemplate = CreateTemplateImage("ConfettiTemplate", root, new Vector2(13f, 22f), null, UiFactory.Cyan);
+                stage.Button = StageSprite.Create("ClickButton", root, clickButtonSprite, new Vector2(118f, 118f), 3, UiFactory.Orange);
+                stage.Button.Position = new Vector2(0f, 48f);
+                stage.GaugeBack = StageSprite.Create("GaugeBack", root, null, new Vector2(300f, 20f), 1, UiFactory.PanelLight);
+                stage.GaugeFill = StageSprite.Create("GaugeFill", root, null, new Vector2(280f, 12f), 2, UiFactory.Lime);
+                stage.SpawnTemplate = CreateTemplate("ConfettiTemplate", root, null, new Vector2(13f, 22f), UiFactory.Cyan);
                 break;
             }
             case MinigameModuleKind.Shoot:
-                view.Player = RuntimeSprite("Player", root, new Vector2(58f, 58f), spriteLibrary?.ShootPlayer, UiFactory.Cyan);
-                view.ShotTemplate = CreateTemplateImage("ShotTemplate", root, new Vector2(12f, 42f), spriteLibrary?.ShootProjectile, UiFactory.Cyan);
-                view.SpawnTemplate = CreateTemplateImage("TargetTemplate", root, new Vector2(58f, 58f), spriteLibrary?.ShootTarget, UiFactory.Magenta);
+                stage.Player = StageSprite.Create("Player", root, spriteLibrary?.ShootPlayer, new Vector2(58f, 58f), 3, UiFactory.Cyan);
+                stage.PlayerHitSprite = spriteLibrary?.ShootPlayerHit;
+                stage.ShotTemplate = CreateTemplate("ShotTemplate", root, spriteLibrary?.ShootProjectile, new Vector2(12f, 42f), UiFactory.Cyan);
+                stage.SpawnTemplate = CreateTemplate("TargetTemplate", root, spriteLibrary?.ShootTarget, new Vector2(58f, 58f), UiFactory.Magenta);
+                stage.WarningSprite = spriteLibrary?.ShootWarning;
                 break;
             case MinigameModuleKind.EnterTarget:
-                view.Player = RuntimeSprite("Player", root, new Vector2(42f, 42f), spriteLibrary?.EnterPlayer, UiFactory.Cyan);
-                view.Target = RuntimeSprite("Target", root, new Vector2(74f, 74f), spriteLibrary?.EnterTarget, UiFactory.Lime);
-                view.Label = UiFactory.CreateRuntimeText("TargetTimer", view.Target.transform, "5.0", 30,
-                    new Vector2(0.1f, 0.32f), new Vector2(0.9f, 0.68f), Color.white);
-                view.Label.transform.SetAsLastSibling();
+                stage.Target = StageSprite.Create("Target", root, spriteLibrary?.EnterTarget, new Vector2(74f, 74f), 2, UiFactory.Lime);
+                stage.Player = StageSprite.Create("Player", root, spriteLibrary?.EnterPlayer, new Vector2(42f, 42f), 3, UiFactory.Cyan);
+                stage.PlayerSprites = spriteLibrary?.EnterPlayers ?? Array.Empty<Sprite>();
+                stage.TargetSprites = spriteLibrary?.EnterTargets ?? Array.Empty<Sprite>();
                 break;
             default:
-                throw new InvalidOperationException($"No view is defined for minigame family '{kind}'.");
+                Object.DestroyImmediate(stage.gameObject);
+                throw new InvalidOperationException($"No stage is defined for minigame family '{kind}'.");
             }
 
-            return view;
+            return stage;
         }
 
         public static MaskedFillBar ConfigureProceduralGauge(Transform parent, Vector2 trackSize, Color fillColor, bool horizontal = true)
@@ -352,20 +307,11 @@ namespace Multitask.Gameplay
                 : MaskedFillBar.CreateVertical(parent, trackSize, fillColor);
         }
 
-        private static void EnsureRectMask(RectTransform area)
+        private static StageSprite CreateTemplate(string name, Transform parent, Sprite sprite, Vector2 sizePx, Color fallback)
         {
-            if (area != null && area.GetComponent<RectMask2D>() == null)
-            {
-                area.gameObject.AddComponent<RectMask2D>();
-            }
-        }
-
-        private static Image RuntimeSprite(string name, Transform parent, Vector2 size, Sprite sprite, Color color)
-        {
-            Image image = UiFactory.CreateRuntimeImage(name, parent, size, sprite != null ? Color.white : color);
-            image.sprite = sprite;
-            image.preserveAspect = sprite != null;
-            return image;
+            StageSprite template = StageSprite.Create(name, parent, sprite, sizePx, 2, fallback);
+            template.gameObject.SetActive(false);
+            return template;
         }
 
         private static void AxisKeys(MinigameControlScheme scheme, out Key negative, out Key positive)
@@ -408,13 +354,6 @@ namespace Multitask.Gameplay
                 MinigameControlScheme.SpaceAction => ActionKeyMap.SpaceKey,
                 _ => Key.None
             };
-        }
-
-        private static Image CreateTemplateImage(string name, Transform parent, Vector2 size, Sprite sprite, Color color)
-        {
-            Image image = RuntimeSprite(name, parent, size, sprite, color);
-            image.gameObject.SetActive(false);
-            return image;
         }
     }
 }

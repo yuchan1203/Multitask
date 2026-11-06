@@ -1,12 +1,17 @@
 using Multitask.Audio;
 using Multitask.Minigames;
+using Multitask.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace Multitask.Gameplay
 {
+    /// <summary>
+    /// Enter target: walk into the glowing zone before its countdown runs out. The scene is a world stage
+    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// reference pixels (1 world unit = 100 pixels). The countdown number is a UI label laid over the zone.
+    /// </summary>
     public sealed class EnterTargetMinigameModule : MinigameModuleBase
     {
         private const float CycleSeconds = 5f;
@@ -14,13 +19,9 @@ namespace Multitask.Gameplay
         private const int MissDamageMaxExclusive = 17;
 
         private readonly TwoAxisMovementModel movement = new();
-        private RectTransform playArea;
-        private RectTransform player;
-        private Image playerImage;
-        private RectTransform target;
-        private Image targetImage;
+        private WorldStageHost host;
+        private MinigameStageLayout stage;
         private TMP_Text targetTimerText;
-        private TMP_Text status;
         private GameAudioService audioService;
         private Key leftKey;
         private Key rightKey;
@@ -31,33 +32,36 @@ namespace Multitask.Gameplay
         private float feedbackTimer;
         private bool feedbackSucceeded;
         private int entered;
-        private Sprite[] playerSprites = System.Array.Empty<Sprite>();
-        private Sprite[] targetSprites = System.Array.Empty<Sprite>();
 
         public int EnteredCount => entered;
         public float TargetTimeRemaining => targetActive ? cycleTimer : 0f;
         public float CycleTimeRemaining => cycleTimer;
         public bool IsTargetActive => targetActive;
+        public Rect BoundsPx => host != null ? host.BoundsPx : default;
+        public Vector2 PlayerPositionPx => stage == null ? Vector2.zero : stage.Player.Position;
+        public Vector2 TargetPositionPx => stage == null ? Vector2.zero : stage.Target.Position;
 
-        public void ConfigureView(RectTransform area, RectTransform playerRect, RectTransform targetRect,
-            Image targetGraphic, TMP_Text statusText, Key left, Key right, Key down, Key up, GameAudioService audio,
-            Image playerGraphic = null, Sprite[] playerStateSprites = null, Sprite[] countdownSprites = null,
-            TMP_Text targetCountdownText = null)
+        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key left, Key right, Key down, Key up, GameAudioService audio)
         {
-            playArea = area;
-            player = playerRect;
-            playerImage = playerGraphic;
-            target = targetRect;
-            targetImage = targetGraphic;
-            targetTimerText = targetCountdownText;
-            status = statusText;
+            host = stageHost;
+            stage = layout;
             leftKey = left;
             rightKey = right;
             downKey = down;
             upKey = up;
             audioService = audio;
-            playerSprites = playerStateSprites == null ? System.Array.Empty<Sprite>() : (Sprite[])playerStateSprites.Clone();
-            targetSprites = countdownSprites == null ? System.Array.Empty<Sprite>() : (Sprite[])countdownSprites.Clone();
+            if (stage.StageCamera != null)
+            {
+                host.AttachCamera(stage.StageCamera);
+            }
+
+            if (host.Area != null)
+            {
+                targetTimerText = UiFactory.CreateRuntimeText("TargetTimer", host.Area, "5.0", 30, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Color.white);
+                ((RectTransform)targetTimerText.transform).sizeDelta = stage.Target.SizePx * new Vector2(0.8f, 0.36f);
+                targetTimerText.raycastTarget = false;
+                targetTimerText.gameObject.SetActive(false);
+            }
         }
 
         private void Update()
@@ -71,12 +75,12 @@ namespace Multitask.Gameplay
 
         public void TickGame(float deltaTime, Vector2 input)
         {
-            if (!IsRunning || playArea == null || player == null || target == null) return;
-            player.anchoredPosition = movement.Step(player.anchoredPosition, input, deltaTime, playArea.rect, player.rect.size * 0.5f);
+            if (!IsRunning || stage == null || host == null) return;
+            stage.Player.Position = movement.Step(stage.Player.Position, input, deltaTime, host.BoundsPx, stage.Player.SizePx * 0.5f);
             cycleTimer -= deltaTime;
             feedbackTimer = Mathf.Max(0f, feedbackTimer - deltaTime);
 
-            if (targetActive && UiCollision.Overlaps(player, target, 0.72f))
+            if (targetActive && StageSprite.Overlaps(stage.Player, stage.Target, 0.72f))
             {
                 entered++;
                 audioService?.PlayTargetObjectHit();
@@ -98,27 +102,39 @@ namespace Multitask.Gameplay
 
             RefreshTargetVisual();
             RefreshPlayerSprite();
-            if (status != null)
-            {
-                status.text = targetActive
-                    ? $"진입 {entered} | {Mathf.Max(0f, cycleTimer):0.0}s"
-                    : $"진입 {entered} | 대기 {Mathf.Max(0f, cycleTimer):0.0}s";
-            }
         }
 
         protected override void OnGameStarted() => ResetView();
         protected override void OnGameReset() => ResetView();
 
+        protected override void OnGameStopped()
+        {
+            if (targetTimerText != null)
+            {
+                targetTimerText.gameObject.SetActive(false);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            // The label lives in the play area, which outlives the stage by a moment; remove it with the module.
+            if (targetTimerText != null)
+            {
+                if (Application.isPlaying) Destroy(targetTimerText.gameObject);
+                else DestroyImmediate(targetTimerText.gameObject);
+            }
+        }
+
         private void PlaceTarget()
         {
-            if (playArea == null || target == null) return;
-            Rect bounds = playArea.rect;
-            float halfX = Mathf.Max(target.rect.width * 0.5f, 8f);
-            float halfY = Mathf.Max(target.rect.height * 0.5f, 8f);
-            target.anchoredPosition = new Vector2(
+            if (stage == null || host == null) return;
+            Rect bounds = host.BoundsPx;
+            float halfX = Mathf.Max(stage.Target.SizePx.x * 0.5f, 8f);
+            float halfY = Mathf.Max(stage.Target.SizePx.y * 0.5f, 8f);
+            stage.Target.Position = new Vector2(
                 Random.Range(bounds.xMin + halfX, bounds.xMax - halfX),
                 Random.Range(bounds.yMin + halfY, bounds.yMax - halfY));
-            target.gameObject.SetActive(true);
+            stage.Target.gameObject.SetActive(true);
             targetActive = true;
             cycleTimer = CycleSeconds * SpawnIntervalScale;
             if (IsRunning)
@@ -130,9 +146,9 @@ namespace Multitask.Gameplay
         private void HideTarget()
         {
             targetActive = false;
-            if (target != null)
+            if (stage != null)
             {
-                target.gameObject.SetActive(false);
+                stage.Target.gameObject.SetActive(false);
             }
         }
 
@@ -142,10 +158,10 @@ namespace Multitask.Gameplay
             entered = 0;
             feedbackTimer = 0f;
             feedbackSucceeded = false;
-            if (player != null) player.anchoredPosition = Vector2.zero;
+            if (stage != null) stage.Player.Position = Vector2.zero;
             PlaceTarget();
+            RefreshTargetVisual();
             RefreshPlayerSprite();
-            if (status != null) status.text = "빛나는 목표 안으로";
         }
 
         private void ShowFeedback(bool succeeded)
@@ -159,35 +175,42 @@ namespace Multitask.Gameplay
             if (targetTimerText != null)
             {
                 targetTimerText.gameObject.SetActive(targetActive);
-                targetTimerText.text = targetActive
-                    ? $"{Mathf.Max(0f, cycleTimer):0.0}"
-                    : string.Empty;
+                if (targetActive)
+                {
+                    targetTimerText.text = $"{Mathf.Max(0f, cycleTimer):0.0}";
+                    ((RectTransform)targetTimerText.transform).anchoredPosition = stage.Target.Position;
+                }
             }
 
-            if (targetImage == null || !targetActive)
+            if (stage == null || !targetActive)
             {
                 return;
             }
 
+            StageSprite target = stage.Target;
+            Sprite[] targetSprites = stage.TargetSprites;
             float pulse = 0.86f + Mathf.Sin(Time.time * 6f) * 0.12f;
-            targetImage.color = Color.Lerp(new Color(1f, 0.4f, 0.6f), new Color(0.4f, 1f, 0.75f), Mathf.Clamp01(cycleTimer / (CycleSeconds * SpawnIntervalScale)));
-            target.localScale = Vector3.one * pulse;
+            target.Scale = Vector2.one * pulse;
+            Color tint = Color.Lerp(new Color(1f, 0.4f, 0.6f), new Color(0.4f, 1f, 0.75f), Mathf.Clamp01(cycleTimer / (CycleSeconds * SpawnIntervalScale)));
             if (targetSprites.Length > 0)
             {
                 int countdown = Mathf.Clamp(Mathf.CeilToInt(cycleTimer), 1, targetSprites.Length);
-                targetImage.sprite = targetSprites[targetSprites.Length - countdown];
-                targetImage.color = Color.white;
-                targetImage.preserveAspect = true;
+                target.SetArt(targetSprites[targetSprites.Length - countdown], Color.white);
+            }
+            else
+            {
+                target.Color = tint;
             }
         }
 
         private void RefreshPlayerSprite()
         {
-            if (playerImage == null || playerSprites.Length == 0)
+            if (stage == null || stage.PlayerSprites.Length == 0)
             {
                 return;
             }
 
+            Sprite[] playerSprites = stage.PlayerSprites;
             int index = 0;
             if (feedbackTimer > 0f)
             {
@@ -195,9 +218,8 @@ namespace Multitask.Gameplay
                     ? Mathf.Min(playerSprites.Length - 1, 2)
                     : Mathf.Min(playerSprites.Length - 1, 1);
             }
-            playerImage.sprite = playerSprites[index];
-            playerImage.color = Color.white;
-            playerImage.preserveAspect = playerImage.sprite != null;
+
+            stage.Player.SetArt(playerSprites[index], Color.white);
         }
     }
 }

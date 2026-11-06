@@ -16,7 +16,7 @@ namespace Multitask.EditorTools
 {
     /// <summary>
     /// Generates the editable assets that the code used to build at runtime:
-    /// UI prefabs per content scene, minigame view prefabs, and the five scenes (Boot + Title/Guide/Setting/Game).
+    /// UI prefabs per content scene, the world stage prefabs of the simple minigame families, and the five scenes (Boot + Title/Guide/Setting/Game).
     /// After generation the prefabs are the source of truth; regenerating overwrites manual prefab edits.
     /// </summary>
     public static class UiPrefabBuilder
@@ -174,10 +174,10 @@ namespace Multitask.EditorTools
             Debug.Log($"[UiPrefabBuilder] rebuilt {UiPrefabPath(UiHalf.Guide)} and {ScenePath(UiHalf.Guide)}");
         }
 
-        [MenuItem("Multitask/Minigames/Rebuild View Prefabs From Code")]
+        [MenuItem("Multitask/Minigames/Rebuild Arcade Stage Prefabs From Code")]
         public static void RebuildMinigamesFromMenu()
         {
-            if (!Confirm("미니게임 프리팹 다시 만들기", "Assets/03.Prefabs/Minigames의 11개 프리팹을 코드 기본 배치로 덮어씁니다. 프리팹에서 직접 바꾼 내용은 사라집니다."))
+            if (!Confirm("미니게임 프리팹 다시 만들기", "Assets/03.Prefabs/Minigames/Stage의 7개 무대 프리팹(피하기·클릭·칸피하기·칸피하기XY·점프·쏘기·들어가기)을 코드 기본 배치로 덮어씁니다. 프리팹에서 직접 바꾼 내용은 사라집니다."))
             {
                 return;
             }
@@ -233,43 +233,10 @@ namespace Multitask.EditorTools
             }
         }
 
+        /// <summary>Builds the world stage prefabs of the seven simple families and links them into the view set.</summary>
         public static MinigameViewSet BuildMinigameViews(GameController controller)
         {
-            Directory.CreateDirectory(MinigamePrefabFolder);
-            MinigameModuleFactory factory = controller.CreateDefaultViewFactory();
-            var owner = new GameObject("MinigameViewBuildOwner", typeof(RectTransform));
-            var entries = new List<MinigameViewSet.Entry>();
-            try
-            {
-                // Same size as a session play area: a whole slot (1920x1080 reference, no padding or title strip).
-                ((RectTransform)owner.transform).sizeDelta = new Vector2(911f, 482f);
-                foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
-                {
-                    // Flight and Catch are world stages (Stage/*.prefab), not UI views.
-                    if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery || kind == MinigameModuleKind.Balance) continue;
-                    MinigameViewLayout view = factory.BuildDefaultView(kind, (RectTransform)owner.transform);
-                    view.name = $"{kind}View";
-                    StripNonAssetReferences(view.gameObject);
-                    GameObject saved = Save(view.gameObject, $"{MinigamePrefabFolder}/{kind}View.prefab");
-                    entries.Add(new MinigameViewSet.Entry { Kind = kind, Prefab = saved.GetComponent<MinigameViewLayout>() });
-                }
-            }
-            finally
-            {
-                Object.DestroyImmediate(owner);
-            }
-
-            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
-            if (viewSet == null)
-            {
-                viewSet = ScriptableObject.CreateInstance<MinigameViewSet>();
-                AssetDatabase.CreateAsset(viewSet, MinigameViewSetPath);
-            }
-
-            viewSet.SetEntries(entries.ToArray());
-            EditorUtility.SetDirty(viewSet);
-            AssetDatabase.SaveAssets();
-            return viewSet;
+            return ArcadeStagePrefabBuilder.RebuildAll(controller.CreateDefaultViewFactory());
         }
 
         public static Sprite[] LoadFlightClouds()
