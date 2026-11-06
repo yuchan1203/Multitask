@@ -47,6 +47,11 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip flightHitClip;
         [SerializeField] private AudioClip fruitSpawnClip;
         [SerializeField] private AudioClip fruitCatchClip;
+        [SerializeField] private AudioClip archeryChargeClip;
+        [SerializeField] private AudioClip archeryReleaseClip;
+        [SerializeField] private AudioClip archeryHitClip;
+        [SerializeField] private AudioClip archeryBullseyeClip;
+        [SerializeField] private AudioClip archeryRespawnClip;
 
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
@@ -64,6 +69,7 @@ namespace Multitask.Audio
         private AudioSource effectsSource;
         private AudioSource musicSource;
         private AudioSource outcomeSource;
+        private AudioSource chargeSource;
         private MultitaskBootstrap bootstrap;
         private Coroutine musicFadeRoutine;
         private GameSettingsService settings;
@@ -102,6 +108,11 @@ namespace Multitask.Audio
         public AudioClip FlightHitClip => flightHitClip;
         public AudioClip FruitSpawnClip => fruitSpawnClip;
         public AudioClip FruitCatchClip => fruitCatchClip;
+        public AudioClip ArcheryChargeClip => archeryChargeClip;
+        public AudioClip ArcheryReleaseClip => archeryReleaseClip;
+        public AudioClip ArcheryHitClip => archeryHitClip;
+        public AudioClip ArcheryBullseyeClip => archeryBullseyeClip;
+        public AudioClip ArcheryRespawnClip => archeryRespawnClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -218,6 +229,46 @@ namespace Multitask.Audio
         public void PlayShootLaser() => PlayEffect(shootLaserClip, 0.48f);
         public void PlayFlightFlap() => PlayEffect(flightFlapClip != null ? flightFlapClip : playerActionClip, 0.5f);
         public void PlayFlightPlane() => PlayEffect(flightPlaneClip != null ? flightPlaneClip : avoidObjectSpawnClip, 0.5f);
+        /// <summary>Plays a rising draw-the-bow loop while charging; call every frame with the charge 0..1.</summary>
+        public void SetArcheryCharge(float charge01)
+        {
+            if (archeryChargeClip == null)
+            {
+                return;
+            }
+
+            EnsureSources();
+            if (chargeSource == null)
+            {
+                chargeSource = gameObject.AddComponent<AudioSource>();
+                ConfigureSource(chargeSource, true, 0f);
+                chargeSource.clip = archeryChargeClip;
+            }
+
+            if (charge01 <= 0f)
+            {
+                if (chargeSource.isPlaying) chargeSource.Stop();
+                return;
+            }
+
+            if (!chargeSource.isPlaying) chargeSource.Play();
+            chargeSource.pitch = Mathf.Lerp(0.8f, 1.7f, Mathf.Clamp01(charge01));
+            chargeSource.volume = EffectsLevel * 0.45f;
+        }
+
+        public void PlayArcheryRelease(float power01) => PlayEffect(archeryReleaseClip != null ? archeryReleaseClip : playerActionClip, 0.6f, Mathf.Lerp(0.9f, 1.3f, Mathf.Clamp01(power01)));
+        public void PlayArcheryHit(int points)
+        {
+            if (points >= 10)
+            {
+                PlayEffect(archeryBullseyeClip != null ? archeryBullseyeClip : targetObjectHitClip, 0.85f, archeryBullseyeClip != null ? 1f : 1.35f);
+                return;
+            }
+
+            PlayEffect(archeryHitClip != null ? archeryHitClip : targetObjectHitClip, 0.7f, Mathf.Lerp(0.85f, 1.2f, points / 10f));
+        }
+
+        public void PlayArcheryRespawn() => PlayEffect(archeryRespawnClip != null ? archeryRespawnClip : targetObjectSpawnClip, 0.4f);
         public void PlayFruitCatch() => PlayEffect(fruitCatchClip != null ? fruitCatchClip : catchRewardClip, fruitCatchClip != null ? 0.6f : 0.72f);
         public void PlayFruitSpawn() => PlayEffect(fruitSpawnClip != null ? fruitSpawnClip : targetObjectSpawnClip, fruitSpawnClip != null ? 0.5f : 0.42f);
         public void PlayFlightHit() => PlayEffect(flightHitClip != null ? flightHitClip : avoidObjectHitClip, 0.6f);

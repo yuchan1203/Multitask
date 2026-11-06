@@ -784,72 +784,213 @@ namespace Multitask.Tests.EditMode
             Assert.That(first.Root == null, Is.True, "Releasing the host destroys its stage.");
         }
 
-        [Test]
-        public void Archery_ChargesReleasesAndResolvesArrowTargetCollision()
+        private ArcheryMinigameModule CreateArcheryModule(out ArcheryStageView stage, Action<float> onDamage = null, DifficultyDefinition difficulty = null)
         {
-            RectTransform area = CreateRect("ArcheryArea", new Vector2(400f, 300f));
-            var bowObject = Track(new GameObject("Bow", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            var targetObject = Track(new GameObject("Target", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            var arrowObject = Track(new GameObject("Arrow", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            RectTransform bow = bowObject.GetComponent<RectTransform>();
-            RectTransform target = targetObject.GetComponent<RectTransform>();
-            RectTransform arrow = arrowObject.GetComponent<RectTransform>();
-            bow.sizeDelta = new Vector2(110f, 136f);
-            target.sizeDelta = new Vector2(96f, 96f);
-            arrow.sizeDelta = new Vector2(48f, 168f);
+            RectTransform area = CreateRect("ArcheryArea", new Vector2(600f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.white);
+            stage = ArcheryStageView.BuildDefault(host.Root, null, null, null);
             ArcheryMinigameModule module = Track(new GameObject("ArcheryModule")).AddComponent<ArcheryMinigameModule>();
-            module.ConfigureView(bowObject.GetComponent<UnityEngine.UI.Image>(), area, target, arrow, targetObject.GetComponent<UnityEngine.UI.Image>(), null,
-                UnityEngine.InputSystem.Key.RightShift, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, _ => { }));
+            module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.RightShift, null);
+            module.Initialize(new MinigameContext(0, difficulty, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, onDamage ?? (_ => { })));
+            return module;
+        }
+
+        private static List<Transform> ArcheryTargets(ArcheryStageView stage)
+        {
+            return stage.transform.Cast<Transform>().Where(child => child.name == "Target" && child.gameObject.activeSelf).ToList();
+        }
+
+        /// <summary>Slow targets and one chosen target in the path of the arrow at a given height; the rest cannot be hit.</summary>
+        private ArcheryMinigameModule PrepareArcheryShot(out ArcheryStageView stage, out Transform chosen)
+        {
+            DifficultyDefinition slow = ScriptableObject.CreateInstance<DifficultyDefinition>();
+            cleanup.Add(slow);
+            slow.ConfigurePace(0.25f, 1f);
+            ArcheryMinigameModule module = CreateArcheryModule(out stage, null, slow);
             module.StartGame();
-
-            Assert.That(module.BowPosition.x, Is.GreaterThan(0f), "Bow should sit on the right.");
-            // 과녁은 세 열 중 하나에 무작위로 선다. 가장 오른쪽 열은 화면 중앙을 넘으므로
-            // 고정 좌표가 아니라 활보다 왼쪽이라는 불변조건을 단언한다.
-            Assert.That(module.TargetPosition.x, Is.LessThan(module.BowPosition.x),
-                "Target should spawn left of the bow in every column.");
-            Assert.That(module.ArrowRestingOnBow, Is.True);
-
-            module.TickGame(0.2f, true, false);
-            Assert.That(module.ChargeLevel, Is.EqualTo(1));
-            module.SetTargetDescendingForTest(true);
-            target.anchoredPosition = new Vector2(module.BowPosition.x - 90f, module.BowPosition.y);
-            target.localScale = Vector3.one;
-            module.TickGame(0f, false, true);
-            Assert.That(module.ArrowFlying, Is.True);
-            for (int frame = 0; frame < 40; frame++)
+            List<Transform> targets = ArcheryTargets(stage);
+            for (int index = 1; index < targets.Count; index++)
             {
-                module.TickGame(1f / 60f, false, false);
+                targets[index].GetComponent<Collider2D>().enabled = false;
             }
-            Assert.That(module.HitCount, Is.EqualTo(1));
-            Assert.That(module.ArrowFlying, Is.False);
-            Assert.That(module.ArrowRestingOnBow, Is.True);
+
+            chosen = targets[0];
+            return module;
+        }
+
+        /// <summary>Puts the chosen target in the path of the arrow at a height above or below the arrow.</summary>
+        private static void AimArcheryTarget(ArcheryStageView stage, Transform chosen, float heightOffsetPx)
+        {
+            Vector3 arrow = stage.Arrow.transform.localPosition;
+            chosen.localPosition = new Vector3(arrow.x - 3f, heightOffsetPx * 0.01f, 0f);
         }
 
         [Test]
-        public void Archery_MissedTargetAppliesFourteenToSixteenDamage()
+        public void Archery_ChargeBuildsArrowSpeedAndFullDrawNeverLoosesByItself()
         {
-            RectTransform area = CreateRect("ArcheryMissArea", new Vector2(400f, 300f));
-            var bowObject = Track(new GameObject("Bow", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            var targetObject = Track(new GameObject("Target", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            var arrowObject = Track(new GameObject("Arrow", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            bowObject.GetComponent<RectTransform>().sizeDelta = new Vector2(110f, 136f);
-            targetObject.GetComponent<RectTransform>().sizeDelta = new Vector2(96f, 96f);
-            arrowObject.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 168f);
-            int damage = 0;
-            ArcheryMinigameModule module = Track(new GameObject("ArcheryMissModule")).AddComponent<ArcheryMinigameModule>();
-            module.ConfigureView(bowObject.GetComponent<UnityEngine.UI.Image>(), area, targetObject.GetComponent<RectTransform>(),
-                arrowObject.GetComponent<RectTransform>(), targetObject.GetComponent<UnityEngine.UI.Image>(), null,
-                UnityEngine.InputSystem.Key.RightShift, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null,
-                amount => damage += Mathf.RoundToInt(amount)));
+            ArcheryMinigameModule module = CreateArcheryModule(out _);
             module.StartGame();
-            module.SetTargetDescendingForTest(true);
-            RectTransform target = targetObject.GetComponent<RectTransform>();
-            target.anchoredPosition = new Vector2(module.TargetPosition.x, area.rect.yMin - target.rect.height - 1f);
-            target.localScale = Vector3.one;
-            module.TickGame(0.02f, false, false);
-            Assert.That(damage, Is.InRange(14, 16));
+
+            module.TickGame(0.3f, true, false);
+            Assert.That(module.ChargeNormalized, Is.InRange(0.2f, 0.3f));
+            module.TickGame(5f, true, false);
+            Assert.That(module.ChargeNormalized, Is.EqualTo(1f).Within(0.001f), "The draw has a maximum.");
+            Assert.That(module.ArrowFlying, Is.False, "Reaching the maximum does not loose the arrow.");
+
+            module.TickGame(0.01f, false, true);
+            Assert.That(module.ArrowFlying, Is.True);
+            Assert.That(module.CurrentArrowSpeed, Is.EqualTo(ArcheryMinigameModule.MaxArrowSpeed).Within(1f));
+
+            ArcheryMinigameModule weak = CreateArcheryModule(out _);
+            weak.StartGame();
+            weak.TickGame(0.3f, true, false);
+            weak.TickGame(0.01f, false, true);
+            Assert.That(weak.CurrentArrowSpeed, Is.InRange(ArcheryMinigameModule.MinArrowSpeed, ArcheryMinigameModule.MaxArrowSpeed - 200f),
+                "A short draw is a slower arrow.");
+        }
+
+        [Test]
+        public void Archery_ArrowScoresByHowCloseToTheCentreItLands()
+        {
+            ArcheryMinigameModule centre = PrepareArcheryShot(out ArcheryStageView centreStage, out Transform centreTarget);
+            centre.TickGame(0.6f, true, false);
+            AimArcheryTarget(centreStage, centreTarget, 0f);
+            centre.TickGame(0.01f, false, true);
+            for (int tick = 0; tick < 30 && centre.HitCount == 0; tick++) centre.TickGame(0.05f, false, false);
+            Assert.That(centre.HitCount, Is.EqualTo(1));
+            Assert.That(centre.LastHitPoints, Is.GreaterThanOrEqualTo(8), "A shot through the middle scores almost full.");
+
+            ArcheryMinigameModule rim = PrepareArcheryShot(out ArcheryStageView rimStage, out Transform rimTarget);
+            rim.TickGame(0.6f, true, false);
+            AimArcheryTarget(rimStage, rimTarget, 34f);
+            rim.TickGame(0.01f, false, true);
+            for (int tick = 0; tick < 30 && rim.HitCount == 0; tick++) rim.TickGame(0.05f, false, false);
+            Assert.That(rim.HitCount, Is.EqualTo(1));
+            Assert.That(rim.LastHitPoints, Is.InRange(1, 3), "A shot near the rim scores little.");
+        }
+
+        [Test]
+        public void Archery_HitTargetVanishesAndComesBackAfterAFewSeconds()
+        {
+            ArcheryMinigameModule module = PrepareArcheryShot(out ArcheryStageView stage, out Transform target);
+            int before = module.ActiveTargetCount;
+            module.TickGame(0.6f, true, false);
+            AimArcheryTarget(stage, target, 0f);
+            module.TickGame(0.01f, false, true);
+            for (int tick = 0; tick < 30 && module.HitCount == 0; tick++) module.TickGame(0.05f, false, false);
+            module.TickGame(0.5f, false, false);
+            module.TickGame(0.5f, false, false);
+            Assert.That(module.ActiveTargetCount, Is.EqualTo(before - 1), "The hit target is gone.");
+
+            for (int second = 0; second < 6; second++) module.TickGame(1f, false, false);
+            Assert.That(module.ActiveTargetCount, Is.EqualTo(before), "It comes back a few seconds later.");
+        }
+
+        [Test]
+        public void Archery_ScoreDrainsOnePerIntervalAndOnRunningOutCostsOneHitAndResetsToFive()
+        {
+            int damage = 0;
+            int hits = 0;
+            ArcheryMinigameModule module = CreateArcheryModule(out ArcheryStageView stage, amount => { damage += Mathf.RoundToInt(amount); hits++; });
+            module.StartGame();
+            Assert.That(module.Score, Is.EqualTo(ArcheryMinigameModule.StartScore));
+            Assert.That(stage.ScoreDrainSeconds, Is.EqualTo(0.5f), "One point per half second by default, editable on the stage.");
+
+            float step = stage.ScoreDrainSeconds + 0.01f;
+            module.TickGame(step, false, false);
+            Assert.That(module.Score, Is.EqualTo(9));
+            for (int drain = 0; drain < 8; drain++) module.TickGame(step, false, false);
+            Assert.That(module.Score, Is.EqualTo(1));
+            Assert.That(hits, Is.Zero);
+
+            module.TickGame(step, false, false);
+            Assert.That(hits, Is.EqualTo(1), "Reaching zero costs health exactly once.");
+            Assert.That(damage, Is.InRange(4, 6));
+            Assert.That(module.Score, Is.EqualTo(ArcheryMinigameModule.ScoreAfterReset));
+        }
+
+        [Test]
+        public void Archery_ShowsAsManyTargetsAsTheStageSays()
+        {
+            ArcheryMinigameModule module = CreateArcheryModule(out ArcheryStageView stage);
+            module.StartGame();
+            Assert.That(stage.TargetCount, Is.EqualTo(4), "Four targets by default.");
+            Assert.That(module.ActiveTargetCount, Is.EqualTo(4));
+
+            stage.TargetCount = 6;
+            module.ResetGame();
+            module.StartGame();
+            Assert.That(module.ActiveTargetCount, Is.EqualTo(6), "The count comes from the stage, so it can be tuned in the inspector.");
+        }
+
+        [Test]
+        public void Archery_EveryArrowCostsAPointAndAMissCostsMore()
+        {
+            ArcheryMinigameModule module = CreateArcheryModule(out ArcheryStageView stage);
+            stage.ScoreDrainSeconds = 1000f;
+            module.StartGame();
+            foreach (Transform target in ArcheryTargets(stage)) target.GetComponent<Collider2D>().enabled = false;
+            Assert.That(stage.ShotCost, Is.EqualTo(1));
+            Assert.That(stage.MissPenalty, Is.EqualTo(3));
+
+            module.TickGame(0.3f, true, false);
+            module.TickGame(0.01f, false, true);
+            Assert.That(module.Score, Is.EqualTo(ArcheryMinigameModule.StartScore - 1), "Loosing an arrow costs a point.");
+            for (int tick = 0; tick < 60 && module.ArrowFlying; tick++) module.TickGame(0.05f, false, false);
+            Assert.That(module.Score, Is.EqualTo(ArcheryMinigameModule.StartScore - 1 - 3), "An arrow that hits nothing costs three more.");
+        }
+
+        [Test]
+        public void Archery_ShotCostAndMissPenaltyComeFromTheStage()
+        {
+            ArcheryMinigameModule module = CreateArcheryModule(out ArcheryStageView stage);
+            stage.ScoreDrainSeconds = 1000f;
+            stage.ShotCost = 2;
+            stage.MissPenalty = 5;
+            module.StartGame();
+            foreach (Transform target in ArcheryTargets(stage)) target.GetComponent<Collider2D>().enabled = false;
+
+            module.TickGame(0.3f, true, false);
+            module.TickGame(0.01f, false, true);
+            for (int tick = 0; tick < 60 && module.ArrowFlying; tick++) module.TickGame(0.05f, false, false);
+
+            Assert.That(module.Score, Is.EqualTo(ArcheryMinigameModule.StartScore - 2 - 5));
+        }
+
+        [Test]
+        public void Archery_APenaltyThatReachesZeroCostsOneHitAndResetsTheScore()
+        {
+            int hits = 0;
+            ArcheryMinigameModule module = CreateArcheryModule(out ArcheryStageView stage, _ => hits++);
+            stage.ScoreDrainSeconds = 1000f;
+            stage.MissPenalty = 50;
+            module.StartGame();
+            foreach (Transform target in ArcheryTargets(stage)) target.GetComponent<Collider2D>().enabled = false;
+
+            module.TickGame(0.3f, true, false);
+            module.TickGame(0.01f, false, true);
+            for (int tick = 0; tick < 60 && module.ArrowFlying; tick++) module.TickGame(0.05f, false, false);
+
+            Assert.That(hits, Is.EqualTo(1));
+            Assert.That(module.Score, Is.EqualTo(ArcheryMinigameModule.ScoreAfterReset));
+        }
+
+        [Test]
+        public void Archery_ArrowThatFliesByCostsPointsButNoHealthDirectly()
+        {
+            int hits = 0;
+            ArcheryMinigameModule module = CreateArcheryModule(out ArcheryStageView stage, _ => hits++);
+            stage.ScoreDrainSeconds = 1000f;
+            module.StartGame();
+            foreach (Transform target in ArcheryTargets(stage)) target.GetComponent<Collider2D>().enabled = false;
+
+            module.TickGame(0.5f, true, false);
+            module.TickGame(0.01f, false, true);
+            for (int tick = 0; tick < 40 && module.ArrowFlying; tick++) module.TickGame(0.05f, false, false);
+
+            Assert.That(module.ArrowFlying, Is.False, "A missed arrow returns to the bow.");
+            Assert.That(hits, Is.Zero, "While the score stays above zero a miss costs no health.");
+            Assert.That(module.HitCount, Is.Zero);
         }
 
         [Test]
@@ -892,7 +1033,7 @@ namespace Multitask.Tests.EditMode
             bar.SetNormalized(0.5f);
             Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
             Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(63));
+            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(64));
         }
 
         [Test]
@@ -1297,7 +1438,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { DifficultyFolder }), Has.Length.EqualTo(6));
             Assert.That(AssetDatabase.FindAssets("t:MinigameDefinition", new[] { MinigameFolder }), Has.Length.EqualTo(11));
             Assert.That(LoadVariants(), Has.Length.EqualTo(30));
-            // 63 vector sprites from the Scratch source; the redrawn PNG art (bird, airplane, clouds, ...) adds more.
+            // 64 vector sprites (63 from the Scratch source plus the redrawn archery target); the redrawn PNG art (bird, airplane, clouds, ...) adds more.
             Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }).Length, Is.GreaterThanOrEqualTo(63));
             string[] scenePaths =
             {
@@ -1358,8 +1499,13 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.FlightHitClip, Is.Not.Null);
                 Assert.That(audio.FruitSpawnClip, Is.Not.Null);
                 Assert.That(audio.FruitCatchClip, Is.Not.Null);
-                // 24 original clips plus the three bird-and-airplane effects and the two fruit effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(32));
+                Assert.That(audio.ArcheryChargeClip, Is.Not.Null);
+                Assert.That(audio.ArcheryReleaseClip, Is.Not.Null);
+                Assert.That(audio.ArcheryHitClip, Is.Not.Null);
+                Assert.That(audio.ArcheryBullseyeClip, Is.Not.Null);
+                Assert.That(audio.ArcheryRespawnClip, Is.Not.Null);
+                // 24 original clips plus the bird-and-airplane (3), fruit (2) and archery (5) effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(37));
             }
             finally
             {
@@ -1374,7 +1520,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(63));
+            Assert.That(svgPaths, Has.Length.EqualTo(64), "63 from the Scratch source plus the redrawn archery target.");
 
             foreach (string svgPath in svgPaths)
             {

@@ -437,11 +437,10 @@ namespace Multitask.EditorTools
         }
     }
 
-    /// <summary>Archery (action key): draw, then loose so the arrow reaches the target's column as it passes the bow.</summary>
+    /// <summary>Archery (action key): draw for a moment, then loose when a target will be level with the bow.</summary>
     internal sealed class ArcheryBot : CatalogBot
     {
-        private const float ArrowSpeed = 630f;
-        private const float TargetSpeed = 36f;
+        private readonly List<ArcheryMinigameModule.TargetSnapshot> targets = new();
         private int holdFrames;
         private bool holding;
 
@@ -452,7 +451,6 @@ namespace Multitask.EditorTools
         public override void Step(float deltaTime)
         {
             var module = (ArcheryMinigameModule)Module;
-            RectTransform target = Field<RectTransform>("target");
             bool released = false;
             if (holding)
             {
@@ -463,16 +461,22 @@ namespace Multitask.EditorTools
                     released = true;
                 }
             }
-            else if (!module.ArrowFlying && target != null && target.gameObject.activeSelf)
+            else if (!module.ArrowFlying)
             {
-                float drawSeconds = 0.25f + Variant * 0.2f;
-                float flight = Mathf.Abs(module.BowPosition.x - target.anchoredPosition.x) / ArrowSpeed;
-                bool descending = target.localScale.y > 0f;
-                float y = target.anchoredPosition.y + (descending ? -1f : 1f) * TargetSpeed * (drawSeconds + flight);
-                if (Mathf.Abs(y - module.BowPosition.y) < target.rect.height * 0.25f)
+                float drawSeconds = 0.3f + Variant * 0.25f;
+                float speed = Mathf.Lerp(ArcheryMinigameModule.MinArrowSpeed, ArcheryMinigameModule.MaxArrowSpeed,
+                    Mathf.Clamp01(drawSeconds / ArcheryMinigameModule.MaxChargeSeconds));
+                module.CopyTargets(targets);
+                foreach (ArcheryMinigameModule.TargetSnapshot target in targets)
                 {
-                    holding = true;
-                    holdFrames = Mathf.RoundToInt(drawSeconds * CatalogVideoRecorder.FramesPerSecond);
+                    float flight = Mathf.Abs(module.BowPositionPx.x - target.Position.x) / speed;
+                    float y = target.Position.y + target.Velocity.y * (drawSeconds + flight);
+                    if (Mathf.Abs(y - module.BowPositionPx.y) < target.Radius * 0.5f)
+                    {
+                        holding = true;
+                        holdFrames = Mathf.RoundToInt(drawSeconds * CatalogVideoRecorder.FramesPerSecond);
+                        break;
+                    }
                 }
             }
 

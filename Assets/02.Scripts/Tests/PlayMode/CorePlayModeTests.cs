@@ -504,6 +504,52 @@ namespace Multitask.Tests.PlayMode
             yield return PlayModeBoot.Unload(controller);
         }
 
+        [UnityTest]
+        public IEnumerator Practice_ArcheryShowsAWorldStageWithRoundTargets()
+        {
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+
+            controller.CompleteIntro();
+            controller.OpenCatalog();
+            yield return PlayModeBoot.Wait(controller);
+            int archeryPage = -1;
+            for (int index = 0; index < controller.Catalog.PageCount; index++)
+            {
+                if (controller.Catalog.GetFamilyId(index) == "archery") archeryPage = index;
+            }
+
+            Assert.That(archeryPage, Is.GreaterThanOrEqualTo(0), "The catalog lists the archery family.");
+            controller.SelectCatalogPage(archeryPage);
+            controller.OpenPracticeSetup();
+            controller.StartPractice(0);
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();
+
+            PracticeController practice = controller.Practice;
+            Assert.That(practice.Definition.FamilyId, Is.EqualTo("archery"));
+            WorldStageHost host = controller.View.PracticeArea.GetComponentInChildren<WorldStageHost>();
+            Assert.That(host, Is.Not.Null, "Archery is drawn by a world stage inside the practice area.");
+            Assert.That(host.StageCamera.enabled, Is.True);
+            Assert.That(host.StageCamera.targetTexture.depth, Is.GreaterThan(0));
+            ArcheryStageView stage = host.Root.GetComponentInChildren<ArcheryStageView>();
+            Assert.That(stage.BowSprites.Length, Is.EqualTo(4));
+            Assert.That(stage.TargetTemplate.GetComponent<Collider2D>(), Is.InstanceOf<CircleCollider2D>());
+            ArcheryMinigameModule module = controller.View.PracticeArea.GetComponent<ArcheryMinigameModule>();
+            Assert.That(module.ActiveTargetCount, Is.EqualTo(stage.TargetCount));
+            Assert.That(module.Score, Is.EqualTo(ArcheryMinigameModule.StartScore));
+
+            controller.QuitPractice();
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            Assert.That(host == null, Is.True, "Leaving practice destroys the stage with the play area.");
+            controller.AccountStore.IsolateInMemory();
+            yield return PlayModeBoot.Unload(controller);
+        }
+
         public static IEnumerator CompleteRun(GameController controller, params float[] stageDurations)
         {
             foreach (float duration in stageDurations)

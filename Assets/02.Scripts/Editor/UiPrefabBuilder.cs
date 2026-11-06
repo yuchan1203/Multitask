@@ -246,7 +246,7 @@ namespace Multitask.EditorTools
                 foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
                 {
                     // Flight and Catch are world stages (Stage/*.prefab), not UI views.
-                    if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch) continue;
+                    if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery) continue;
                     MinigameViewLayout view = factory.BuildDefaultView(kind, (RectTransform)owner.transform);
                     view.name = $"{kind}View";
                     StripNonAssetReferences(view.gameObject);

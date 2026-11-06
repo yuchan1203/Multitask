@@ -30,6 +30,8 @@ namespace Multitask.Gameplay
         private int slot = -1;
 
         public Transform Root { get; private set; }
+        /// <summary>The UI play area the stage is shown in; screen-space labels (score, pop-ups) can be children of it.</summary>
+        public RectTransform Area => area;
         public Camera StageCamera => stageCamera;
 
         /// <summary>Play-area rectangle in reference pixels, centred on the stage origin (y up).</summary>

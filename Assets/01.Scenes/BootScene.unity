@@ -259,6 +259,11 @@ MonoBehaviour:
   flightHitClip: {fileID: 8300000, guid: a21daaaaa5346cb42ad9963368e6abf0, type: 3}
   fruitSpawnClip: {fileID: 8300000, guid: 1d21c15554ce881489de4d5658674d3a, type: 3}
   fruitCatchClip: {fileID: 8300000, guid: 71db4224952549e478a8fe712b6342ba, type: 3}
+  archeryChargeClip: {fileID: 8300000, guid: 6cca39e880d13bf41b02c66a3aa08b63, type: 3}
+  archeryReleaseClip: {fileID: 8300000, guid: 4a3253bb082803147877872b7aa5ead1, type: 3}
+  archeryHitClip: {fileID: 8300000, guid: 6b8e48b12b19b8840aa6627cb9e16565, type: 3}
+  archeryBullseyeClip: {fileID: 8300000, guid: e5028c5b4cf60154cae28ec1cf6e9c2c, type: 3}
+  archeryRespawnClip: {fileID: 8300000, guid: f4bb49b68e4844b4bb21f691392c8fe7, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

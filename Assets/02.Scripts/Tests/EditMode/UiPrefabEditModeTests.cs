@@ -132,7 +132,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(viewSet, Is.Not.Null);
             foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
             {
-                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch) continue;
+                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery) continue;
                 MinigameViewLayout view = viewSet.PrefabFor(kind);
                 Assert.That(view, Is.Not.Null, $"{kind} has no view prefab");
                 Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo($"{MinigamePrefabFolder}/{kind}View.prefab"));
@@ -177,6 +177,26 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void ArcheryStagePrefab_HasTheBowFourDrawPicturesTheRoundTargetAndParticles()
+        {
+            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
+            ArcheryStageView stage = viewSet.ArcheryStage;
+            Assert.That(stage, Is.Not.Null, "Archery uses a world stage prefab.");
+            Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/ArcheryStage.prefab"));
+            Assert.That(stage.StageCamera, Is.Not.Null);
+            Assert.That(stage.Bow.sprite, Is.Not.Null);
+            Assert.That(stage.BowSprites.Length, Is.EqualTo(4), "The bow has four draw pictures.");
+            Assert.That(stage.Arrow.sprite, Is.Not.Null);
+            Assert.That(AssetDatabase.GetAssetPath(stage.TargetTemplate.sprite), Is.EqualTo("Assets/04.Sprites/Archery/archery-target-rings.svg"), "The target is the vector redraw.");
+            Assert.That(stage.TargetTemplate.GetComponent<Collider2D>(), Is.InstanceOf<CircleCollider2D>());
+            Assert.That(stage.ArrowTrail, Is.Not.Null);
+            Assert.That(stage.HitBurst, Is.Not.Null);
+            Assert.That(stage.BullseyeBurst, Is.Not.Null);
+            Assert.That(stage.RespawnPuff, Is.Not.Null);
+            Assert.That(stage.ChargeSparkle, Is.Not.Null);
+        }
+
+        [Test]
         public void ApplyPlatformLayout_WebHidesDisplayRowAndKeepsTheRestOfThePage()
         {
             var owner = new GameObject("UiPlatformLayoutOwner");
@@ -214,7 +234,6 @@ namespace Multitask.Tests.EditMode
                 MinigameModuleKind.Dodge => new[] { "Player", "SpawnTemplate" },
                 MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeMask", "GaugeFill", "Label", "SpawnTemplate" },
                 MinigameModuleKind.Shoot => new[] { "Player", "ShotTemplate", "SpawnTemplate" },
-                MinigameModuleKind.Archery => new[] { "Target", "Bow", "Arrow" },
                 MinigameModuleKind.Balance => new[] { "Bar", "Ball" },
                 MinigameModuleKind.EnterTarget => new[] { "Player", "Target", "Label" },
                 _ => Array.Empty<string>()

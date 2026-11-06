@@ -82,6 +82,11 @@ namespace Multitask.Gameplay
                 return CreateCatch(area, definition);
             }
 
+            if (definition.ModuleKind == MinigameModuleKind.Archery)
+            {
+                return CreateArchery(area, definition);
+            }
+
             MinigameViewLayout view = AcquireView(definition.ModuleKind, area);
             switch (definition.ModuleKind)
             {
@@ -154,15 +159,6 @@ namespace Multitask.Gameplay
                     audioService, view.Player, spriteLibrary?.ShootPlayerHit, spriteLibrary?.ShootWarning);
                 return module;
             }
-            case MinigameModuleKind.Archery:
-            {
-                EnsureRectMask(area);
-                ArcheryMinigameModule module = area.gameObject.AddComponent<ArcheryMinigameModule>();
-                module.SetDefinition(definition);
-                module.ConfigureView(view.Bow, area, view.Target.rectTransform, view.Arrow.rectTransform, view.Target, null,
-                    ActionKey(definition.ControlScheme), audioService, spriteLibrary?.ArcheryBows);
-                return module;
-            }
             case MinigameModuleKind.Balance:
             {
                 HorizontalKeys(definition.ControlScheme, out Key left, out Key right);
@@ -183,6 +179,20 @@ namespace Multitask.Gameplay
             default:
                 throw new InvalidOperationException($"No runtime module is registered for minigame '{definition.Id}'.");
             }
+        }
+
+        private IMinigameModule CreateArchery(RectTransform area, MinigameDefinition definition)
+        {
+            WorldStageHost host = WorldStageHost.Create(area, MinigameThemeColors.SlotBackground(MinigameModuleKind.Archery));
+            ArcheryStageView prefab = viewSet != null ? viewSet.ArcheryStage : null;
+            ArcheryStageView stage = prefab != null
+                ? Object.Instantiate(prefab, host.Root, false)
+                : ArcheryStageView.BuildDefault(host.Root, spriteLibrary?.ArcheryBow, spriteLibrary?.ArcheryArrow, spriteLibrary?.ArcheryTarget);
+            stage.transform.localPosition = Vector3.zero;
+            ArcheryMinigameModule module = area.gameObject.AddComponent<ArcheryMinigameModule>();
+            module.SetDefinition(definition);
+            module.ConfigureStage(host, stage, ActionKey(definition.ControlScheme), audioService);
+            return module;
         }
 
         private IMinigameModule CreateCatch(RectTransform area, MinigameDefinition definition)
@@ -308,15 +318,6 @@ namespace Multitask.Gameplay
                 view.Player = RuntimeSprite("Player", root, new Vector2(58f, 58f), spriteLibrary?.ShootPlayer, UiFactory.Cyan);
                 view.ShotTemplate = CreateTemplateImage("ShotTemplate", root, new Vector2(12f, 42f), spriteLibrary?.ShootProjectile, UiFactory.Cyan);
                 view.SpawnTemplate = CreateTemplateImage("TargetTemplate", root, new Vector2(58f, 58f), spriteLibrary?.ShootTarget, UiFactory.Magenta);
-                break;
-            case MinigameModuleKind.Archery:
-                view.Target = RuntimeSprite("Target", root, new Vector2(36f, 148f), null, new Color(0.28f, 0.92f, 0.42f, 1f));
-                view.Target.type = Image.Type.Simple;
-                view.Target.preserveAspect = false;
-                view.Bow = RuntimeSprite("Bow", root, new Vector2(110f, 136f), spriteLibrary?.ArcheryBow, UiFactory.Orange);
-                view.Bow.preserveAspect = true;
-                view.Arrow = RuntimeSprite("Arrow", root, new Vector2(48f, 168f), spriteLibrary?.ArcheryArrow, UiFactory.Cyan);
-                view.Arrow.preserveAspect = true;
                 break;
             case MinigameModuleKind.Balance:
                 view.Bar = RuntimeSprite("BalanceBar", root, new Vector2(330f, 34f), spriteLibrary?.BalanceBar, UiFactory.Cyan);
