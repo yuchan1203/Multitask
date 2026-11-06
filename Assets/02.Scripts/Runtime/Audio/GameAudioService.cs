@@ -45,6 +45,8 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip flightFlapClip;
         [SerializeField] private AudioClip flightPlaneClip;
         [SerializeField] private AudioClip flightHitClip;
+        [SerializeField] private AudioClip fruitSpawnClip;
+        [SerializeField] private AudioClip fruitCatchClip;
 
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
@@ -98,6 +100,8 @@ namespace Multitask.Audio
         public AudioClip FlightFlapClip => flightFlapClip;
         public AudioClip FlightPlaneClip => flightPlaneClip;
         public AudioClip FlightHitClip => flightHitClip;
+        public AudioClip FruitSpawnClip => fruitSpawnClip;
+        public AudioClip FruitCatchClip => fruitCatchClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -214,6 +218,8 @@ namespace Multitask.Audio
         public void PlayShootLaser() => PlayEffect(shootLaserClip, 0.48f);
         public void PlayFlightFlap() => PlayEffect(flightFlapClip != null ? flightFlapClip : playerActionClip, 0.5f);
         public void PlayFlightPlane() => PlayEffect(flightPlaneClip != null ? flightPlaneClip : avoidObjectSpawnClip, 0.5f);
+        public void PlayFruitCatch() => PlayEffect(fruitCatchClip != null ? fruitCatchClip : catchRewardClip, fruitCatchClip != null ? 0.6f : 0.72f);
+        public void PlayFruitSpawn() => PlayEffect(fruitSpawnClip != null ? fruitSpawnClip : targetObjectSpawnClip, fruitSpawnClip != null ? 0.5f : 0.42f);
         public void PlayFlightHit() => PlayEffect(flightHitClip != null ? flightHitClip : avoidObjectHitClip, 0.6f);
 
         public void TickTimerWarning(float remainingTime)

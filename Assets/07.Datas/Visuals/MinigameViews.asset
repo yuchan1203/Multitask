@@ -25,8 +25,6 @@ MonoBehaviour:
     Prefab: {fileID: 8951681418182958923, guid: 229e0529b24813c4aa682e9e57c17d6f, type: 3}
   - Kind: 7
     Prefab: {fileID: 3003368478514100556, guid: 114ad39e462931d41be4ba8bcfd187f2, type: 3}
-  - Kind: 8
-    Prefab: {fileID: 8932872751947452746, guid: f646dd005211ac44cb25711cb173bc60, type: 3}
   - Kind: 9
     Prefab: {fileID: 4306756071344379854, guid: 9b37ddf7bf73dfd45b5f280dc8c86bfc, type: 3}
   - Kind: 10
@@ -34,3 +32,4 @@ MonoBehaviour:
   - Kind: 11
     Prefab: {fileID: 1386632326665640936, guid: a237d82fe3bf1df478b91b55b6889bb2, type: 3}
   flightStage: {fileID: 2343150056832971617, guid: 4a0ef5c416236ad468129ae2ee98b708, type: 3}
+  catchStage: {fileID: 6144337622410642404, guid: 794d3368e7ca4b24184fc4724b19845f, type: 3}

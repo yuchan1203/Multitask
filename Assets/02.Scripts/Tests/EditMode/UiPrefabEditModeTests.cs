@@ -132,7 +132,7 @@ namespace Multitask.Tests.EditMode
             Assert.That(viewSet, Is.Not.Null);
             foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
             {
-                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight) continue;
+                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch) continue;
                 MinigameViewLayout view = viewSet.PrefabFor(kind);
                 Assert.That(view, Is.Not.Null, $"{kind} has no view prefab");
                 Assert.That(AssetDatabase.GetAssetPath(view), Is.EqualTo($"{MinigamePrefabFolder}/{kind}View.prefab"));
@@ -157,6 +157,23 @@ namespace Multitask.Tests.EditMode
             Assert.That(stage.Clouds.Length, Is.EqualTo(4));
             Assert.That(stage.FlapPuffs, Is.Not.Null);
             Assert.That(stage.FeatherBurst, Is.Not.Null);
+        }
+
+        [Test]
+        public void CatchStagePrefab_HasTheBowlFortyFruitsAndCircleColliders()
+        {
+            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
+            CatchStageView stage = viewSet.CatchStage;
+            Assert.That(stage, Is.Not.Null, "Catch uses a world stage prefab.");
+            Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/CatchStage.prefab"));
+            Assert.That(stage.StageCamera, Is.Not.Null);
+            Assert.That(stage.Fruits.Length, Is.EqualTo(40), "The fruit sheet holds forty fruits.");
+            Assert.That(stage.Fruits.All(sprite => sprite != null), Is.True);
+            Assert.That(stage.Catcher.sprite, Is.Not.Null);
+            Assert.That(stage.CatcherShape, Is.InstanceOf<CircleCollider2D>());
+            Assert.That(stage.FruitTemplate.GetComponent<Collider2D>(), Is.InstanceOf<CircleCollider2D>());
+            Assert.That(stage.CatchSparkle, Is.Not.Null);
+            Assert.That(stage.MissSplat, Is.Not.Null);
         }
 
         [Test]
@@ -197,7 +214,6 @@ namespace Multitask.Tests.EditMode
                 MinigameModuleKind.Dodge => new[] { "Player", "SpawnTemplate" },
                 MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeMask", "GaugeFill", "Label", "SpawnTemplate" },
                 MinigameModuleKind.Shoot => new[] { "Player", "ShotTemplate", "SpawnTemplate" },
-                MinigameModuleKind.Catch => new[] { "Player", "SpawnTemplate" },
                 MinigameModuleKind.Archery => new[] { "Target", "Bow", "Arrow" },
                 MinigameModuleKind.Balance => new[] { "Bar", "Ball" },
                 MinigameModuleKind.EnterTarget => new[] { "Player", "Target", "Label" },

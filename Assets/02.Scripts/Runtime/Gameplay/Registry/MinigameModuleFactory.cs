@@ -77,6 +77,11 @@ namespace Multitask.Gameplay
                 return CreateFlight(area, definition);
             }
 
+            if (definition.ModuleKind == MinigameModuleKind.Catch)
+            {
+                return CreateCatch(area, definition);
+            }
+
             MinigameViewLayout view = AcquireView(definition.ModuleKind, area);
             switch (definition.ModuleKind)
             {
@@ -149,17 +154,6 @@ namespace Multitask.Gameplay
                     audioService, view.Player, spriteLibrary?.ShootPlayerHit, spriteLibrary?.ShootWarning);
                 return module;
             }
-            case MinigameModuleKind.Catch:
-            {
-                EnsureRectMask(area);
-                bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
-                AxisKeys(definition.ControlScheme, out Key left, out Key right);
-                CatchMinigameModule module = area.gameObject.AddComponent<CatchMinigameModule>();
-                module.SetDefinition(definition);
-                module.ConfigureView(area, view.Player.rectTransform, view.SpawnTemplate.gameObject, null, left, right, vertical, audioService,
-                    spriteLibrary?.CatchItems, spriteLibrary?.CatchMiss);
-                return module;
-            }
             case MinigameModuleKind.Archery:
             {
                 EnsureRectMask(area);
@@ -189,6 +183,22 @@ namespace Multitask.Gameplay
             default:
                 throw new InvalidOperationException($"No runtime module is registered for minigame '{definition.Id}'.");
             }
+        }
+
+        private IMinigameModule CreateCatch(RectTransform area, MinigameDefinition definition)
+        {
+            WorldStageHost host = WorldStageHost.Create(area, MinigameThemeColors.SlotBackground(MinigameModuleKind.Catch));
+            CatchStageView prefab = viewSet != null ? viewSet.CatchStage : null;
+            CatchStageView stage = prefab != null
+                ? Object.Instantiate(prefab, host.Root, false)
+                : CatchStageView.BuildDefault(host.Root, spriteLibrary?.CatchPlayer);
+            stage.transform.localPosition = Vector3.zero;
+            bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
+            AxisKeys(definition.ControlScheme, out Key left, out Key right);
+            CatchMinigameModule module = area.gameObject.AddComponent<CatchMinigameModule>();
+            module.SetDefinition(definition);
+            module.ConfigureStage(host, stage, left, right, vertical, audioService);
+            return module;
         }
 
         private IMinigameModule CreateFlight(RectTransform area, MinigameDefinition definition)
@@ -299,13 +309,6 @@ namespace Multitask.Gameplay
                 view.ShotTemplate = CreateTemplateImage("ShotTemplate", root, new Vector2(12f, 42f), spriteLibrary?.ShootProjectile, UiFactory.Cyan);
                 view.SpawnTemplate = CreateTemplateImage("TargetTemplate", root, new Vector2(58f, 58f), spriteLibrary?.ShootTarget, UiFactory.Magenta);
                 break;
-            case MinigameModuleKind.Catch:
-            {
-                view.Player = RuntimeSprite("Catcher", root, new Vector2(76f, 48f), spriteLibrary?.CatchPlayer, UiFactory.Cyan);
-                Sprite firstItem = spriteLibrary?.CatchItems?.FirstOrDefault() ?? spriteLibrary?.CatchItem;
-                view.SpawnTemplate = CreateTemplateImage("ItemTemplate", root, new Vector2(44f, 44f), firstItem, firstItem != null ? Color.white : UiFactory.Lime);
-                break;
-            }
             case MinigameModuleKind.Archery:
                 view.Target = RuntimeSprite("Target", root, new Vector2(36f, 148f), null, new Color(0.28f, 0.92f, 0.42f, 1f));
                 view.Target.type = Image.Type.Simple;

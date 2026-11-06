@@ -461,6 +461,49 @@ namespace Multitask.Tests.PlayMode
             yield return PlayModeBoot.Unload(controller);
         }
 
+        [UnityTest]
+        public IEnumerator Practice_CatchShowsAFruitWorldStageWithCircleColliders()
+        {
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+
+            controller.CompleteIntro();
+            controller.OpenCatalog();
+            yield return PlayModeBoot.Wait(controller);
+            int catchPage = -1;
+            for (int index = 0; index < controller.Catalog.PageCount; index++)
+            {
+                if (controller.Catalog.GetFamilyId(index) == "catch") catchPage = index;
+            }
+
+            Assert.That(catchPage, Is.GreaterThanOrEqualTo(0), "The catalog lists the catch family.");
+            controller.SelectCatalogPage(catchPage);
+            controller.OpenPracticeSetup();
+            controller.StartPractice(0);
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();
+
+            PracticeController practice = controller.Practice;
+            Assert.That(practice.Definition.FamilyId, Is.EqualTo("catch"));
+            WorldStageHost host = controller.View.PracticeArea.GetComponentInChildren<WorldStageHost>();
+            Assert.That(host, Is.Not.Null, "Catch is drawn by a world stage inside the practice area.");
+            Assert.That(host.StageCamera.enabled, Is.True);
+            Assert.That(host.StageCamera.targetTexture.depth, Is.GreaterThan(0));
+            CatchStageView stage = host.Root.GetComponentInChildren<CatchStageView>();
+            Assert.That(stage.Fruits.Length, Is.EqualTo(40));
+            Assert.That(stage.CatcherShape, Is.InstanceOf<CircleCollider2D>());
+
+            controller.QuitPractice();
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            Assert.That(host == null, Is.True, "Leaving practice destroys the stage with the play area.");
+            controller.AccountStore.IsolateInMemory();
+            yield return PlayModeBoot.Unload(controller);
+        }
+
         public static IEnumerator CompleteRun(GameController controller, params float[] stageDurations)
         {
             foreach (float duration in stageDurations)

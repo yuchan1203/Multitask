@@ -89,7 +89,7 @@ namespace Multitask.EditorTools
 
         // ---- Particles -------------------------------------------------------------------------------------
 
-        private static ParticleSystem CreateBurst(string name, Transform parent, Material material, float lifetime, Vector2 speed,
+        internal static ParticleSystem CreateBurst(string name, Transform parent, Material material, float lifetime, Vector2 speed,
             float size, Color colorA, Color colorB, float alpha, bool spin, Vector2 force)
         {
             ParticleSystem system = CreateSystem(name, parent, material);
@@ -143,7 +143,7 @@ namespace Multitask.EditorTools
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
-        private static ParticleSystem CreateSystem(string name, Transform parent, Material material)
+        internal static ParticleSystem CreateSystem(string name, Transform parent, Material material)
         {
             var go = new GameObject(name, typeof(ParticleSystem));
             go.transform.SetParent(parent, false);
@@ -180,13 +180,13 @@ namespace Multitask.EditorTools
 
         // ---- Generated assets ------------------------------------------------------------------------------
 
-        private static float PuffAlpha(float x, float y)
+        internal static float PuffAlpha(float x, float y)
         {
             float distance = Mathf.Sqrt(x * x + y * y);
             return Mathf.Clamp01(1f - Mathf.SmoothStep(0.2f, 1f, distance));
         }
 
-        private static float FeatherAlpha(float x, float y)
+        internal static float FeatherAlpha(float x, float y)
         {
             // A leaf: widest in the middle, pointed at both ends, in [-1, 1] on both axes.
             float width = 1f - Mathf.Abs(y);
@@ -194,7 +194,7 @@ namespace Multitask.EditorTools
             return Mathf.Clamp01(1f - Mathf.SmoothStep(0.6f, 1f, Mathf.Abs(x) / Mathf.Max(width, 0.05f)));
         }
 
-        private static Texture2D EnsureTexture(string path, int width, int height, System.Func<float, float, float> alpha)
+        internal static Texture2D EnsureTexture(string path, int width, int height, System.Func<float, float, float> alpha)
         {
             if (!File.Exists(path))
             {
@@ -225,7 +225,7 @@ namespace Multitask.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        private static Sprite EnsureSolidSprite(string path)
+        internal static Sprite EnsureSolidSprite(string path)
         {
             if (!File.Exists(path))
             {
@@ -254,7 +254,7 @@ namespace Multitask.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        private static Material EnsureMaterial(string path, Texture2D texture)
+        internal static Material EnsureMaterial(string path, Texture2D texture)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
@@ -273,12 +273,12 @@ namespace Multitask.EditorTools
             return material;
         }
 
-        private static Sprite LoadSprite(string path)
+        internal static Sprite LoadSprite(string path)
         {
             return AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();
         }
 
-        private static void EnsureFolder(string parent, string name)
+        internal static void EnsureFolder(string parent, string name)
         {
             if (!AssetDatabase.IsValidFolder($"{parent}/{name}"))
             {

@@ -410,31 +410,58 @@ namespace Multitask.Tests.EditMode
                 "Bar should keep drifting in the last pressed direction until countered.");
         }
 
-        [Test]
-        public void Catch_AllItemsAreCollectibleAndOnlyMissesCauseDamage()
+        private CatchMinigameModule CreateCatchModule(bool vertical, out CatchStageView stage, Action<float> onDamage = null,
+            DifficultyDefinition difficulty = null)
         {
-            var root = Track(new GameObject("CatchRulesTest"));
-            PoolService pool = root.AddComponent<PoolService>();
-            RectTransform area = CreateRect("CatchArea", new Vector2(400f, 300f));
-            // 놀이터보다 큰 바구니는 UpdateCatcher의 클램프에 밀려 한쪽으로 치우친다.
-            // 그러면 반대편에 생성된 아이템을 못 받아 무작위로 실패한다. 놀이터 크기에 맞춘다.
-            RectTransform catcher = CreateRect("Catcher", new Vector2(400f, 300f));
-            GameObject template = Track(new GameObject("CatchItem", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
-            int damage = 0;
+            RectTransform area = CreateRect(vertical ? "CatchVArea" : "CatchHArea", new Vector2(400f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.white);
+            stage = CatchStageView.BuildDefault(host.Root, null);
             CatchMinigameModule module = Track(new GameObject("CatchModule")).AddComponent<CatchMinigameModule>();
-            module.ConfigureView(area, catcher, template, null, UnityEngine.InputSystem.Key.LeftArrow, UnityEngine.InputSystem.Key.RightArrow, false, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, amount => damage += Mathf.RoundToInt(amount)));
+            module.ConfigureStage(host, stage,
+                vertical ? UnityEngine.InputSystem.Key.S : UnityEngine.InputSystem.Key.LeftArrow,
+                vertical ? UnityEngine.InputSystem.Key.W : UnityEngine.InputSystem.Key.RightArrow, vertical, null);
+            module.Initialize(new MinigameContext(0, difficulty, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, onDamage ?? (_ => { })));
+            return module;
+        }
+
+        private static Transform FindFruit(CatchStageView stage)
+        {
+            return stage.transform.Cast<Transform>().First(child => child.name == "Fruit" && child.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void Catch_AllFruitIsCollectibleAndOnlyMissesCauseDamage()
+        {
+            int damage = 0;
+            CatchMinigameModule module = CreateCatchModule(false, out CatchStageView stage, amount => damage += Mathf.RoundToInt(amount));
             module.StartGame();
             module.TickGame(0.5f, 0f);
+            Assert.That(module.ActiveItemCount, Is.EqualTo(1));
+
+            // A fruit dropped into the bowl is caught.
+            FindFruit(stage).localPosition = stage.Catcher.transform.localPosition + new Vector3(0f, 0.2f, 0f);
+            module.TickGame(0.01f, 0f);
             Assert.That(module.CaughtCount, Is.EqualTo(1));
             Assert.That(damage, Is.Zero);
 
-            catcher.sizeDelta = new Vector2(20f, 20f);
+            // A fruit that reaches the floor away from the bowl is a miss.
             module.ResetGame();
             module.StartGame();
-            module.TickGame(5f, 0f);
+            module.TickGame(0.5f, 0f);
+            Vector3 floor = new Vector3(1.5f, -1.45f, 0f);
+            FindFruit(stage).localPosition = floor;
+            module.TickGame(0.01f, 0f);
+            Assert.That(module.CaughtCount, Is.Zero);
             Assert.That(damage, Is.InRange(4, 6));
+        }
+
+        [Test]
+        public void Catch_FruitAndBowlUseCircleColliders()
+        {
+            CreateCatchModule(false, out CatchStageView stage);
+
+            Assert.That(stage.CatcherShape, Is.InstanceOf<CircleCollider2D>());
+            Assert.That(stage.FruitTemplate.GetComponent<Collider2D>(), Is.InstanceOf<CircleCollider2D>());
         }
 
         [Test]
@@ -1177,32 +1204,20 @@ namespace Multitask.Tests.EditMode
 
         private void AssertCatcherHome(bool vertical, bool expectRightEdge)
         {
-            var root = Track(new GameObject(vertical ? "CatchHomeV" : "CatchHomeH"));
-            PoolService pool = root.AddComponent<PoolService>();
-            RectTransform area = CreateRect(vertical ? "CatchHomeVArea" : "CatchHomeHArea", new Vector2(400f, 300f));
-            RectTransform catcher = CreateRect(vertical ? "CatcherHomeV" : "CatcherHomeH", new Vector2(76f, 48f));
-            GameObject template = Track(new GameObject(vertical ? "CatchHomeItemV" : "CatchHomeItemH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
-            CatchMinigameModule module = Track(new GameObject(vertical ? "CatchHomeModuleV" : "CatchHomeModuleH")).AddComponent<CatchMinigameModule>();
-            module.ConfigureView(area, catcher, template, null,
-                vertical ? UnityEngine.InputSystem.Key.S : UnityEngine.InputSystem.Key.LeftArrow,
-                vertical ? UnityEngine.InputSystem.Key.W : UnityEngine.InputSystem.Key.RightArrow,
-                vertical, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            CatchMinigameModule module = CreateCatchModule(vertical, out CatchStageView stage);
             module.StartGame();
             module.TickGame(0.05f, 0f);
             Vector2 pos = module.CatcherPosition;
+            float z = stage.Catcher.transform.localEulerAngles.z;
             if (expectRightEdge)
             {
-                Assert.That(pos.x, Is.GreaterThan(area.rect.xMax * 0.5f), "WS/↑↓ basket should sit on the right.");
-                float z = catcher.localEulerAngles.z;
-                Assert.That(Mathf.Abs(Mathf.DeltaAngle(z, 90f)), Is.LessThan(0.5f), "Side basket should open left (+90° Z).");
+                Assert.That(pos.x, Is.GreaterThan(module.BoundsPx.xMax * 0.5f), "WS/↑↓ bowl should sit on the right.");
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(z, 90f)), Is.LessThan(0.5f), "Side bowl should open left (+90° Z).");
             }
             else
             {
-                Assert.That(pos.y, Is.LessThan(area.rect.yMin + 80f), "AD/←→ basket should sit on the bottom.");
-                float z = catcher.localEulerAngles.z;
-                Assert.That(Mathf.Abs(Mathf.DeltaAngle(z, 0f)), Is.LessThan(0.5f), "Bottom basket should open upward.");
+                Assert.That(pos.y, Is.LessThan(module.BoundsPx.yMin + 80f), "AD/←→ bowl should sit on the bottom.");
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(z, 0f)), Is.LessThan(0.5f), "Bottom bowl should open upward.");
             }
         }
 
@@ -1234,18 +1249,7 @@ namespace Multitask.Tests.EditMode
 
         private void AssertCatchTravelAxis(bool vertical, bool expectHorizontalTravel)
         {
-            var root = Track(new GameObject(vertical ? "CatchVerticalAxis" : "CatchHorizontalAxis"));
-            PoolService pool = root.AddComponent<PoolService>();
-            RectTransform area = CreateRect(vertical ? "CatchVArea" : "CatchHArea", new Vector2(400f, 300f));
-            RectTransform catcher = CreateRect(vertical ? "CatcherV" : "CatcherH", new Vector2(8f, 8f));
-            GameObject template = Track(new GameObject(vertical ? "CatchItemV" : "CatchItemH", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
-            CatchMinigameModule module = Track(new GameObject(vertical ? "CatchModuleV" : "CatchModuleH")).AddComponent<CatchMinigameModule>();
-            module.ConfigureView(area, catcher, template, null,
-                vertical ? UnityEngine.InputSystem.Key.S : UnityEngine.InputSystem.Key.LeftArrow,
-                vertical ? UnityEngine.InputSystem.Key.W : UnityEngine.InputSystem.Key.RightArrow,
-                vertical, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            CatchMinigameModule module = CreateCatchModule(vertical, out _);
             module.StartGame();
             module.TickGame(0.41f, 0f);
             Assert.That(module.UsesVerticalPlayAxis, Is.EqualTo(vertical));
@@ -1278,15 +1282,7 @@ namespace Multitask.Tests.EditMode
 
         private float CatchTravelOver(float seconds, DifficultyDefinition difficulty)
         {
-            var root = Track(new GameObject("CatchPace"));
-            PoolService pool = root.AddComponent<PoolService>();
-            RectTransform area = CreateRect("CatchPaceArea", new Vector2(400f, 300f));
-            RectTransform catcher = CreateRect("CatchPaceCatcher", new Vector2(8f, 8f));
-            GameObject template = Track(new GameObject("CatchPaceItem", typeof(RectTransform), typeof(UnityEngine.UI.Image)));
-            template.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
-            CatchMinigameModule module = Track(new GameObject("CatchPaceModule")).AddComponent<CatchMinigameModule>();
-            module.ConfigureView(area, catcher, template, null, UnityEngine.InputSystem.Key.LeftArrow, UnityEngine.InputSystem.Key.RightArrow, false, null);
-            module.Initialize(new MinigameContext(0, difficulty, null, new GameEventBus(), new ScratchCoordinateAdapter(), pool, _ => { }));
+            CatchMinigameModule module = CreateCatchModule(false, out _, null, difficulty);
             module.StartGame();
             module.TickGame(0.41f, 0f);
             Assert.That(module.TryGetFirstItemPosition(out Vector2 before), Is.True);
@@ -1360,8 +1356,10 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.FlightFlapClip, Is.Not.Null);
                 Assert.That(audio.FlightPlaneClip, Is.Not.Null);
                 Assert.That(audio.FlightHitClip, Is.Not.Null);
-                // 24 original clips plus the three bird-and-airplane effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(30));
+                Assert.That(audio.FruitSpawnClip, Is.Not.Null);
+                Assert.That(audio.FruitCatchClip, Is.Not.Null);
+                // 24 original clips plus the three bird-and-airplane effects and the two fruit effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(32));
             }
             finally
             {

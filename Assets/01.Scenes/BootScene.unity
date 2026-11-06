@@ -257,6 +257,8 @@ MonoBehaviour:
   flightFlapClip: {fileID: 8300000, guid: 1432c42d143027241b6e41b200120c81, type: 3}
   flightPlaneClip: {fileID: 8300000, guid: 23f89cecf50f90846bc455720d951f2f, type: 3}
   flightHitClip: {fileID: 8300000, guid: a21daaaaa5346cb42ad9963368e6abf0, type: 3}
+  fruitSpawnClip: {fileID: 8300000, guid: 1d21c15554ce881489de4d5658674d3a, type: 3}
+  fruitCatchClip: {fileID: 8300000, guid: 71db4224952549e478a8fe712b6342ba, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

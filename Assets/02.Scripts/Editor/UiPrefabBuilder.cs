@@ -245,8 +245,8 @@ namespace Multitask.EditorTools
                 ((RectTransform)owner.transform).sizeDelta = new Vector2(911f, 482f);
                 foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
                 {
-                    // Flight is a world stage (FlightStage.prefab), not a UI view.
-                    if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight) continue;
+                    // Flight and Catch are world stages (Stage/*.prefab), not UI views.
+                    if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch) continue;
                     MinigameViewLayout view = factory.BuildDefaultView(kind, (RectTransform)owner.transform);
                     view.name = $"{kind}View";
                     StripNonAssetReferences(view.gameObject);
