@@ -16,7 +16,8 @@ namespace Multitask.UI
         internal static readonly Color Panel = Hex(0x151D34FF);
         internal static readonly Color PanelLight = Hex(0x202B49FF);
         internal static readonly Color ButtonSecondary = Hex(0x3A4D78FF);
-        internal static readonly Color SlotTitle = Color.black;
+        /// <summary>Slot titles lie on top of the game picture: white with a dark outline (see SlotTitleStyle).</summary>
+        internal static readonly Color SlotTitle = Color.white;
         internal static readonly Color MenuInk = Hex(0x16324CFF);
         internal static readonly Color MenuTitle = Hex(0x0A5C8CFF);
         internal static readonly Color Cyan = Hex(0x58E1FFFF);
@@ -45,6 +46,17 @@ namespace Multitask.UI
             }
 
             return uiWhiteSprite;
+        }
+
+        /// <summary>Translucent dark pill behind a slot title (see SlotTitleStyle); the title stays above it.</summary>
+        private static void AttachTitleBacking(TMP_Text title)
+        {
+            GameObject pill = CreatePanel("TitleBacking", title.transform.parent, Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.55f), 10f);
+            pill.GetComponent<Image>().raycastTarget = false;
+            var style = title.gameObject.AddComponent<SlotTitleStyle>();
+            style.SetBacking((RectTransform)pill.transform);
+            pill.transform.SetSiblingIndex(title.transform.GetSiblingIndex());
+            title.transform.SetAsLastSibling();
         }
 
         public static RectTransform CreateStretchRect(string name, Transform parent)
@@ -172,14 +184,15 @@ namespace Multitask.UI
                 GameObject slot = CreatePanel($"Slot{index + 1}", grid.transform, slotMin, slotMax, slotColors[index], 0f);
                 view.SlotPanels[index] = slot.GetComponent<Image>();
                 view.SlotBaseColors[index] = slotColors[index];
-                view.SlotAreas[index] = CreateRect("PlayArea", slot.transform, new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.84f));
+                view.SlotAreas[index] = CreateRect("PlayArea", slot.transform, Vector2.zero, Vector2.one);
                 Image playAreaFill = view.SlotAreas[index].gameObject.AddComponent<Image>();
                 playAreaFill.sprite = GetUiWhiteSprite();
                 playAreaFill.color = slotColors[index];
                 playAreaFill.raycastTarget = false;
                 view.SlotTitles[index] = CreateText("Title", slot.transform, $"SLOT {index + 1}", 23, FontStyle.Bold, TextAnchor.MiddleLeft,
-                    new Vector2(0.035f, 0.87f), new Vector2(0.965f, 0.98f), SlotTitle);
+                    new Vector2(0.025f, 0.88f), new Vector2(0.975f, 0.985f), SlotTitle);
                 view.SlotTitles[index].raycastTarget = false;
+                AttachTitleBacking(view.SlotTitles[index]);
                 view.SlotTitles[index].transform.SetAsLastSibling();
                 view.SlotCovers[index] = CreatePanel($"SlotCover{index + 1}", slot.transform,
                     new Vector2(-0.014f, -0.014f), new Vector2(1.014f, 1.014f), Hex(0x000000FF), 0f);
@@ -225,14 +238,15 @@ namespace Multitask.UI
             Vector2 center = new(0.5f, (SessionScreenLayout.GridMin.y + SessionScreenLayout.GridMax.y) * 0.5f);
             GameObject slot = CreatePanel("PracticeSlot", screen, center - halfSize, center + halfSize, Hex(0x17243CFF), 0f);
             view.PracticeSlotPanel = slot.GetComponent<Image>();
-            view.PracticeArea = CreateRect("PlayArea", slot.transform, new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.84f));
+            view.PracticeArea = CreateRect("PlayArea", slot.transform, Vector2.zero, Vector2.one);
             Image playAreaFill = view.PracticeArea.gameObject.AddComponent<Image>();
             playAreaFill.sprite = GetUiWhiteSprite();
             playAreaFill.color = view.PracticeSlotPanel.color;
             playAreaFill.raycastTarget = false;
             TMP_Text slotTitle = CreateText("Title", slot.transform, "연습", 23, FontStyle.Bold, TextAnchor.MiddleLeft,
-                new Vector2(0.035f, 0.87f), new Vector2(0.965f, 0.98f), SlotTitle);
+                new Vector2(0.025f, 0.88f), new Vector2(0.975f, 0.985f), SlotTitle);
             slotTitle.transform.SetAsLastSibling();
+            AttachTitleBacking(slotTitle);
             view.PracticeFlash = slot.AddComponent<SlotPanelFlash>();
             view.PracticeFlash.Configure(PracticeOptions.SlotIndex, view.PracticeSlotPanel, playAreaFill, slotTitle, view.PracticeSlotPanel.color);
 

@@ -241,8 +241,8 @@ namespace Multitask.EditorTools
             var entries = new List<MinigameViewSet.Entry>();
             try
             {
-                // Same size as a session play area (1920x1080 reference, quarter slot minus padding).
-                ((RectTransform)owner.transform).sizeDelta = new Vector2(820f, 335f);
+                // Same size as a session play area: a whole slot (1920x1080 reference, no padding or title strip).
+                ((RectTransform)owner.transform).sizeDelta = new Vector2(911f, 482f);
                 foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
                 {
                     // Flight is a world stage (FlightStage.prefab), not a UI view.
