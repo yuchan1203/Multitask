@@ -166,7 +166,7 @@ namespace Multitask.Gameplay
             if (texture != null)
             {
                 texture.Release();
-                DestroyObject(texture);
+                DestroyStageObject(texture);
                 texture = null;
             }
         }
@@ -182,7 +182,7 @@ namespace Multitask.Gameplay
             ReleaseTexture();
             if (Root != null)
             {
-                DestroyObject(Root.gameObject);
+                DestroyStageObject(Root.gameObject);
             }
 
             if (slot >= 0)
@@ -192,7 +192,7 @@ namespace Multitask.Gameplay
             }
         }
 
-        private static void DestroyObject(Object target)
+        private static void DestroyStageObject(Object target)
         {
             if (Application.isPlaying)
             {

@@ -83,6 +83,7 @@ namespace Multitask.Audio
         private bool timerWarningPlayed;
         private bool introTailActive;
         private bool introTailHeard;
+        private bool destroyed;
 
         public AudioClip MainMusic => mainMusic;
         public AudioClip VeryEasyMusic => veryEasyMusic;
@@ -161,6 +162,7 @@ namespace Multitask.Audio
 
         private void OnDestroy()
         {
+            destroyed = true;
             if (settingsHooked && Settings != null) Settings.Changed -= RefreshMusicLevel;
             Unbind();
         }
@@ -246,7 +248,7 @@ namespace Multitask.Audio
                 return;
             }
 
-            EnsureSources();
+            if (!EnsureSources()) return;
             if (chargeSource == null)
             {
                 chargeSource = gameObject.AddComponent<AudioSource>();
@@ -273,7 +275,7 @@ namespace Multitask.Audio
                 return;
             }
 
-            EnsureSources();
+            if (!EnsureSources()) return;
             if (rollSource == null)
             {
                 rollSource = gameObject.AddComponent<AudioSource>();
@@ -329,7 +331,7 @@ namespace Multitask.Audio
 
         public void StopOutcome()
         {
-            EnsureSources();
+            if (!EnsureSources()) return;
             outcomeSource.Stop();
             outcomeSource.clip = null;
         }
@@ -369,7 +371,7 @@ namespace Multitask.Audio
         /// </summary>
         private void BeginIntroTail()
         {
-            EnsureSources();
+            if (!EnsureSources()) return;
             CancelMusicFade();
             if (hiddenMusic == null || introTailStartSeconds >= hiddenMusic.length)
             {
@@ -506,7 +508,7 @@ namespace Multitask.Audio
         /// <summary>Starts the intro (symbol) music from the top, in step with the intro video. It does not loop.</summary>
         public void PlayIntroMusic()
         {
-            EnsureSources();
+            if (!EnsureSources()) return;
             CancelMusicFade();
             musicSource.Stop();
             musicSource.clip = null;
@@ -516,7 +518,7 @@ namespace Multitask.Audio
 
         private void PlayMusic(AudioClip clip)
         {
-            EnsureSources();
+            if (!EnsureSources()) return;
             CancelMusicFade();
             if (clip == null)
             {
@@ -547,7 +549,7 @@ namespace Multitask.Audio
 
         private void FadeOutAndPauseMusic(AudioClip clip)
         {
-            EnsureSources();
+            if (!EnsureSources()) return;
             CancelMusicFade();
             if (clip == null)
             {
@@ -579,7 +581,7 @@ namespace Multitask.Audio
 
         private void ResumeMusicWithFade(AudioClip clip)
         {
-            EnsureSources();
+            if (!EnsureSources()) return;
             CancelMusicFade();
             if (clip == null)
             {
@@ -637,7 +639,7 @@ namespace Multitask.Audio
 
         private void StopMusic()
         {
-            EnsureSources();
+            if (!EnsureSources()) return;
             CancelMusicFade();
             musicSource.Stop();
             musicSource.clip = null;
@@ -663,7 +665,7 @@ namespace Multitask.Audio
                 return;
             }
 
-            EnsureSources();
+            if (!EnsureSources()) return;
             effectsSource.pitch = Mathf.Clamp(pitch, 0.5f, 2f);
             effectsSource.PlayOneShot(clip, EffectsLevel * Mathf.Clamp01(volumeScale));
             effectsSource.pitch = 1f;
@@ -676,7 +678,7 @@ namespace Multitask.Audio
                 return;
             }
 
-            EnsureSources();
+            if (!EnsureSources()) return;
             outcomeSource.Stop();
             outcomeSource.clip = clip;
             outcomeSource.pitch = 1f;
@@ -708,12 +710,20 @@ namespace Multitask.Audio
             }
         }
 
-        private void EnsureSources()
+        /// <summary>False once this component was destroyed: late callers (finished modules, event handlers) must not touch it.</summary>
+        private bool EnsureSources()
         {
+            if (destroyed)
+            {
+                return false;
+            }
+
             if (effectsSource == null || musicSource == null || outcomeSource == null)
             {
                 Awake();
             }
+
+            return true;
         }
 
         private static void ConfigureSource(AudioSource source, bool loop, float volume)

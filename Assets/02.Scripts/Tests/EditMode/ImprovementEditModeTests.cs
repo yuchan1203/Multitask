@@ -277,7 +277,7 @@ namespace Multitask.Tests.EditMode
         public void ResultPresentation_FailureSummaryShowsRunAndRecord()
         {
             Assert.That(ResultPresentation.FailureSummary(23.44f, 3, 40f, newBest: false),
-                Is.EqualTo("버틴 시간 23.4초 · 게임 3/4\n최고 40.0초"));
+                Is.EqualTo("버틴 시간 23.4초 - 게임 3/4\n최고 40.0초"));
             Assert.That(ResultPresentation.FailureSummary(41f, 4, 41f, newBest: true), Does.Contain("새 기록!"));
         }
 
