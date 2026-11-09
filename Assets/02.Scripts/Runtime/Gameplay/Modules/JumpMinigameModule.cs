@@ -26,6 +26,8 @@ namespace Multitask.Gameplay
         private const float RunFrameSeconds = 0.04f;
         private const float DustSeconds = 0.4f;
         private const float CoinChance = 0.45f;
+        /// <summary>How far the spike sinks into the ground so its base is hidden behind the grass.</summary>
+        private const float SpikeSinkPx = 8f;
         private const float CoinHealth = 1f;
         private const float CoinHeightMinPx = 100f;
         private const float CoinHeightMaxPx = 120f;
@@ -39,7 +41,6 @@ namespace Multitask.Gameplay
         {
             public StageSprite Sprite;
             public float Speed;
-            public bool Cleared;
         }
 
         private sealed class CoinState
@@ -75,6 +76,8 @@ namespace Multitask.Gameplay
         private Key jumpKey = Key.Numpad0;
         private Sprite normalPlayerSprite;
         private float spawnTimer;
+        /// <summary>Seconds until the next coin appears, or below zero when none is planned; always set halfway between two spikes.</summary>
+        private float coinTimer = -1f;
         private float damageFlash;
         private float runTimer;
         private float previousHeight;
@@ -139,7 +142,7 @@ namespace Multitask.Gameplay
                 throw new System.InvalidOperationException("Jump stage is not configured.");
             }
 
-            SpawnObstacle(allowCoin: false);
+            SpawnObstacle();
         }
 
         /// <summary>Puts a coin at the player's x, <paramref name="heightAboveFeetPx"/> above the feet (tests).</summary>
@@ -190,8 +193,18 @@ namespace Multitask.Gameplay
             spawnTimer -= deltaTime;
             if (spawnTimer <= 0f)
             {
-                SpawnObstacle(allowCoin: true);
+                SpawnObstacle();
                 spawnTimer = Random.Range(4f, 6f) * SpawnIntervalScale;
+                PlanCoin();
+            }
+
+            if (coinTimer >= 0f)
+            {
+                coinTimer -= deltaTime;
+                if (coinTimer < 0f)
+                {
+                    SpawnCoin(host.BoundsPx.xMin - 50f, Random.Range(CoinHeightMinPx, CoinHeightMaxPx));
+                }
             }
 
             Rect bounds = host.BoundsPx;
@@ -215,12 +228,6 @@ namespace Multitask.Gameplay
                     continue;
                 }
 
-                if (!obstacle.Cleared && obstacle.Sprite.Position.x > stage.Player.Position.x)
-                {
-                    obstacle.Cleared = true;
-                    audioService?.PlayJumpClear();
-                }
-
                 if (obstacle.Sprite.Position.x > bounds.xMax + 80f)
                 {
                     ReturnObstacle(index);
@@ -236,7 +243,8 @@ namespace Multitask.Gameplay
         {
             ResetView();
             spawnTimer = Random.Range(4f, 6f) * SpawnIntervalScale;
-            SpawnObstacle(allowCoin: false);
+            SpawnObstacle();
+            PlanCoin();
         }
 
         protected override void OnGameStopped()
@@ -252,7 +260,16 @@ namespace Multitask.Gameplay
 
         // ---- Spikes and coins -------------------------------------------------------------------------------
 
-        private void SpawnObstacle(bool allowCoin)
+        /// <summary>
+        /// Sometimes plans a coin halfway between this spike and the next, never with a spike: it is there for the player who
+        /// jumps when nothing forces a jump, to get health back.
+        /// </summary>
+        private void PlanCoin()
+        {
+            coinTimer = coinPool != null && Random.value < CoinChance ? spawnTimer * 0.5f : -1f;
+        }
+
+        private void SpawnObstacle()
         {
             if (stage == null || pool == null)
             {
@@ -265,13 +282,9 @@ namespace Multitask.Gameplay
             sprite.RotationZ = 0f;
             Rect bounds = host.BoundsPx;
             float x = bounds.xMin - 50f;
-            sprite.Position = new Vector2(x, bounds.yMin + sprite.SizePx.y * scale * 0.5f + FeetOffsetPx);
+            sprite.Position = new Vector2(x, bounds.yMin + sprite.SizePx.y * scale * 0.5f + FeetOffsetPx - SpikeSinkPx);
             sprite.SetArt(stage.SpawnTemplate.Art, Color.white);
             obstacles.Add(new ObstacleState { Sprite = sprite, Speed = ObstacleSpeed * ObjectSpeedScale });
-            if (allowCoin && coinPool != null && Random.value < CoinChance)
-            {
-                SpawnCoin(x, Random.Range(CoinHeightMinPx, CoinHeightMaxPx));
-            }
         }
 
         private void SpawnCoin(float x, float heightAboveFeetPx)
@@ -579,6 +592,7 @@ namespace Multitask.Gameplay
         {
             ReturnAllObstacles();
             ReturnAllEffects();
+            coinTimer = -1f;
             runTimer = 0f;
             previousHeight = 0f;
             laidOutBounds = default;

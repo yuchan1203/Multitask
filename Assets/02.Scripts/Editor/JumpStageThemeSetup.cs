@@ -46,7 +46,8 @@ namespace Multitask.EditorTools
 
                 stage.SpawnTemplate.name = "JumpObstacleTemplate";
                 stage.SpawnTemplate.SetArt(Load("jump-spike.png"), Color.white);
-                stage.SpawnTemplate.Renderer.sortingOrder = 2;
+                // Behind the ground tiles (-10) and in front of the hills (-70), so a spike grows out of the grass.
+                stage.SpawnTemplate.Renderer.sortingOrder = -20;
 
                 stage.Backdrop.color = Sky;
                 stage.StageCamera.backgroundColor = Sky;
