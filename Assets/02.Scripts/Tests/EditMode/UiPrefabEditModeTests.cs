@@ -138,6 +138,7 @@ namespace Multitask.Tests.EditMode
                 Assert.That(stage, Is.Not.Null, $"{kind} has no stage prefab");
                 Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/{kind}Stage.prefab"));
                 Assert.That(stage.Kind, Is.EqualTo(kind));
+                Assert.That(stage.GetType(), Is.EqualTo(MinigameModuleFactory.StageTypeFor(kind)), $"{kind} stage prefab must carry its own layout script");
                 Assert.That(stage.StageCamera, Is.Not.Null, $"{kind} stage has no camera");
                 Assert.That(stage.Backdrop.sprite, Is.Not.Null, $"{kind} backdrop has no sprite");
                 Assert.That(RequiredRoles(kind).Where(role => RoleValue(stage, role) == null), Is.Empty, $"{kind} stage is missing roles");
@@ -202,6 +203,32 @@ namespace Multitask.Tests.EditMode
             Assert.That(stage.BullseyeBurst, Is.Not.Null);
             Assert.That(stage.RespawnPuff, Is.Not.Null);
             Assert.That(stage.ChargeSparkle, Is.Not.Null);
+        }
+
+        [Test]
+        public void EveryWorldStageRootSharesTheStageViewBase()
+        {
+            Assert.That(typeof(MinigameStageLayout).IsAbstract, Is.True, "The shared layout only holds what every simple family has.");
+            foreach (System.Type type in new[]
+                     {
+                         typeof(MinigameStageLayout), typeof(FlightStageView), typeof(CatchStageView), typeof(ArcheryStageView),
+                         typeof(BalanceStageView), typeof(ShootStageView)
+                     })
+            {
+                Assert.That(typeof(StageViewBase).IsAssignableFrom(type), Is.True, $"{type.Name} derives from StageViewBase");
+            }
+
+            foreach (MinigameModuleKind kind in new[]
+                     {
+                         MinigameModuleKind.Dodge, MinigameModuleKind.LaneDodge, MinigameModuleKind.GridDodge,
+                         MinigameModuleKind.Jump, MinigameModuleKind.EnterTarget, MinigameModuleKind.ClickGauge
+                     })
+            {
+                System.Type layoutType = MinigameModuleFactory.StageTypeFor(kind);
+                Assert.That(layoutType, Is.Not.EqualTo(typeof(MinigameStageLayout)));
+                Assert.That(typeof(MinigameStageLayout).IsAssignableFrom(layoutType), Is.True);
+                Assert.That(layoutType.BaseType, Is.EqualTo(typeof(MinigameStageLayout)), $"{kind} layout derives straight from the shared layout");
+            }
         }
 
         [Test]
@@ -307,7 +334,7 @@ namespace Multitask.Tests.EditMode
 
         private static Object RoleValue(MinigameStageLayout stage, string role)
         {
-            var value = typeof(MinigameStageLayout).GetField(role).GetValue(stage) as Object;
+            var value = stage.GetType().GetField(role).GetValue(stage) as Object;
             return value != null ? value : null;
         }
 

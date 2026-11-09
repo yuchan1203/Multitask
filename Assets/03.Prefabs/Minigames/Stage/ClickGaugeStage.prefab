@@ -153,7 +153,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 653377105334294721}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6b076ece79f108241aec21eff4f5dcc9, type: 3}
+  m_Script: {fileID: 11500000, guid: 2413d41fd3b2486ba66438d99687a2ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Gameplay.MinigameStageLayout
   kind: 2

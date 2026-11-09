@@ -9,7 +9,7 @@ namespace Multitask.Gameplay
 {
     /// <summary>
     /// Enter target: walk into the glowing zone before its countdown runs out. The scene is a world stage
-    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// (<see cref="EnterTargetStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels). The countdown number is a UI label laid over the zone.
     /// </summary>
     public sealed class EnterTargetMinigameModule : MinigameModuleBase
@@ -20,7 +20,7 @@ namespace Multitask.Gameplay
 
         private readonly TwoAxisMovementModel movement = new();
         private WorldStageHost host;
-        private MinigameStageLayout stage;
+        private EnterTargetStageLayout stage;
         private TMP_Text targetTimerText;
         private GameAudioService audioService;
         private Key leftKey;
@@ -41,7 +41,7 @@ namespace Multitask.Gameplay
         public Vector2 PlayerPositionPx => stage == null ? Vector2.zero : stage.Player.Position;
         public Vector2 TargetPositionPx => stage == null ? Vector2.zero : stage.Target.Position;
 
-        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key left, Key right, Key down, Key up, GameAudioService audio)
+        public void ConfigureStage(WorldStageHost stageHost, EnterTargetStageLayout layout, Key left, Key right, Key down, Key up, GameAudioService audio)
         {
             host = stageHost;
             stage = layout;

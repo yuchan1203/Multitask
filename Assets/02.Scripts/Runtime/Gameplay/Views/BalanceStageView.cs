@@ -8,7 +8,7 @@ namespace Multitask.Gameplay
     /// <see cref="BalanceMinigameModule"/>. Sizes are in reference UI pixels (1 world unit = 100 pixels).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class BalanceStageView : MonoBehaviour
+    public sealed class BalanceStageView : StageViewBase
     {
         [Header("난이도 (인스펙터에서 조정)")]
         [Tooltip("막대와 공이 움직이는 정도. 1.0이 예전 기준이고 클수록 어렵다(막대가 빨리 기울고 공이 빨리 구른다). 0.5는 절반 속도.")]
@@ -23,8 +23,6 @@ namespace Multitask.Gameplay
         [Min(0f)] public float SpawnXRangePx = 50f;
 
         [Header("무대")]
-        [Tooltip("이 무대를 비추는 카메라. 호스트가 RenderTexture에 연결한다.")]
-        public Camera StageCamera;
         [Tooltip("배경. 카메라 배경색은 렌더 텍스처에서 투명으로 나오므로 큰 사각형으로 색을 깐다.")]
         public SpriteRenderer Backdrop;
 
@@ -37,8 +35,6 @@ namespace Multitask.Gameplay
         public SpriteRenderer Ball;
         [Tooltip("공 크기(참조 픽셀).")]
         public Vector2 BallSizePx = new(48f, 48f);
-        [Tooltip("스프라이트 머티리얼(없으면 기본).")]
-        public Material SpriteMaterial;
 
         [Header("이펙트")]
         [Tooltip("공이 빠르게 구를 때 바닥에서 일어나는 먼지.")]

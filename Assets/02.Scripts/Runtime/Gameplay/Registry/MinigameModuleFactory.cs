@@ -112,6 +112,12 @@ namespace Multitask.Gameplay
 
             WorldStageHost host = WorldStageHost.Create(area, MinigameThemeColors.SlotBackground(kind));
             MinigameStageLayout prefab = viewSet != null ? viewSet.StageFor(kind) : null;
+            if (prefab != null && !StageTypeFor(kind).IsInstanceOfType(prefab))
+            {
+                // A prefab that still carries another family's layout script is not usable; fall back to the code default.
+                prefab = null;
+            }
+
             MinigameStageLayout stage = prefab != null
                 ? Object.Instantiate(prefab, host.Root, false)
                 : BuildDefaultStage(kind, host.Root);
@@ -123,7 +129,7 @@ namespace Multitask.Gameplay
                 AxisKeys(definition.ControlScheme, out Key left, out Key right);
                 LaneDodgeMinigameModule module = area.gameObject.AddComponent<LaneDodgeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureStage(host, stage, left, right, MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme), audioService);
+                module.ConfigureStage(host, (LaneDodgeStageLayout)stage, left, right, MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme), audioService);
                 return module;
             }
             case MinigameModuleKind.GridDodge:
@@ -131,14 +137,14 @@ namespace Multitask.Gameplay
                 TwoAxisKeys(definition.ControlScheme, out Key left, out Key right, out Key down, out Key up);
                 GridDodgeMinigameModule module = area.gameObject.AddComponent<GridDodgeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureStage(host, stage, left, right, down, up, audioService);
+                module.ConfigureStage(host, (GridDodgeStageLayout)stage, left, right, down, up, audioService);
                 return module;
             }
             case MinigameModuleKind.Jump:
             {
                 JumpMinigameModule module = area.gameObject.AddComponent<JumpMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureStage(host, stage, ActionKey(definition.ControlScheme), audioService);
+                module.ConfigureStage(host, (JumpStageLayout)stage, ActionKey(definition.ControlScheme), audioService);
                 return module;
             }
             case MinigameModuleKind.Dodge:
@@ -147,14 +153,14 @@ namespace Multitask.Gameplay
                 AxisKeys(definition.ControlScheme, out Key negative, out Key positive);
                 DodgeMinigameModule module = area.gameObject.AddComponent<DodgeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureStage(host, stage, vertical, audioService, negative, positive);
+                module.ConfigureStage(host, (DodgeStageLayout)stage, vertical, audioService, negative, positive);
                 return module;
             }
             case MinigameModuleKind.ClickGauge:
             {
                 ClickGaugeMinigameModule module = area.gameObject.AddComponent<ClickGaugeMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureStage(host, stage, ActionKey(definition.ControlScheme), audioService);
+                module.ConfigureStage(host, (ClickGaugeStageLayout)stage, ActionKey(definition.ControlScheme), audioService);
                 return module;
             }
             default:
@@ -162,7 +168,7 @@ namespace Multitask.Gameplay
                 TwoAxisKeys(definition.ControlScheme, out Key left, out Key right, out Key down, out Key up);
                 EnterTargetMinigameModule module = area.gameObject.AddComponent<EnterTargetMinigameModule>();
                 module.SetDefinition(definition);
-                module.ConfigureStage(host, stage, left, right, down, up, audioService);
+                module.ConfigureStage(host, (EnterTargetStageLayout)stage, left, right, down, up, audioService);
                 return module;
             }
             }
@@ -253,63 +259,90 @@ namespace Multitask.Gameplay
         /// <summary>The code-defined look of each family (horizontal variant). Also the source for the stage prefabs.</summary>
         public MinigameStageLayout BuildDefaultStage(MinigameModuleKind kind, Transform parent)
         {
-            MinigameStageLayout stage = MinigameStageLayout.CreateRoot(parent, kind, MinigameThemeColors.SlotBackground(kind));
-            Transform root = stage.transform;
+            Color backdrop = MinigameThemeColors.SlotBackground(kind);
             switch (kind)
             {
             case MinigameModuleKind.LaneDodge:
             {
+                var stage = MinigameStageLayout.CreateRoot<LaneDodgeStageLayout>(parent, kind, backdrop);
+                Transform root = stage.transform;
                 Sprite board = spriteLibrary?.LaneBackground ?? laneBoardSprite;
                 stage.Board = StageSprite.Create("LaneBoard", root, board, new Vector2(500f, 125f), -10, new Color(1f, 1f, 1f, 0.28f));
                 stage.Player = StageSprite.Create("Player", root, spriteLibrary?.LanePlayer, new Vector2(88f, 36f), 3, UiFactory.Cyan);
                 stage.PlayerHitSprite = spriteLibrary?.LanePlayerHit;
                 stage.SpawnTemplate = CreateTemplate("LaneHazardTemplate", root, laneHazardSprite, new Vector2(34f, 46f), UiFactory.Magenta);
                 stage.WarningSprite = spriteLibrary?.DodgeWarning;
-                break;
+                return stage;
             }
             case MinigameModuleKind.GridDodge:
             {
+                var stage = MinigameStageLayout.CreateRoot<GridDodgeStageLayout>(parent, kind, backdrop);
+                Transform root = stage.transform;
                 stage.Border = StageSprite.Create("GridBorder", root, null, new Vector2(292f, 292f), -11, new Color(0.34f, 0.88f, 1f, 0.35f));
                 stage.Board = StageSprite.Create("GridBoard", root, spriteLibrary?.GridBackground, new Vector2(280f, 280f), -10, new Color(1f, 1f, 1f, 0.22f));
                 stage.Player = StageSprite.Create("Player", root, gridPlayerSprite, new Vector2(32f, 32f), 3, UiFactory.Lime);
                 stage.SpawnTemplate = CreateTemplate("GridHazardTemplate", root, gridHazardSprite, new Vector2(34f, 46f), UiFactory.Magenta);
-                break;
+                return stage;
             }
             case MinigameModuleKind.Jump:
             {
+                var stage = MinigameStageLayout.CreateRoot<JumpStageLayout>(parent, kind, backdrop);
+                Transform root = stage.transform;
                 stage.Ground = StageSprite.Create("Ground", root, null, new Vector2(700f, 5f), -10, UiFactory.PanelLight);
                 stage.Player = StageSprite.Create("Player", root, jumpPlayerSprite, new Vector2(48f, 48f), 3, Color.white);
                 stage.PlayerHitSprite = spriteLibrary?.JumpPlayerHit;
                 stage.SpawnTemplate = CreateTemplate("JumpObstacleTemplate", root, jumpObstacleSprite, new Vector2(48f, 44f), UiFactory.Orange);
-                break;
+                return stage;
             }
             case MinigameModuleKind.Dodge:
+            {
+                var stage = MinigameStageLayout.CreateRoot<DodgeStageLayout>(parent, kind, backdrop);
+                Transform root = stage.transform;
                 stage.Player = StageSprite.Create("Player", root, dodgePlayerSprite, new Vector2(46f, 46f), 3, UiFactory.Cyan);
                 stage.SpawnTemplate = CreateTemplate("HazardTemplate", root, dodgeProjectileSprite, new Vector2(30f, 42f), UiFactory.Magenta);
                 stage.HeavySprite = dodgeHeavySprite;
                 stage.WarningSprite = spriteLibrary?.DodgeWarning;
-                break;
+                return stage;
+            }
             case MinigameModuleKind.ClickGauge:
             {
+                var stage = MinigameStageLayout.CreateRoot<ClickGaugeStageLayout>(parent, kind, backdrop);
+                Transform root = stage.transform;
                 stage.Button = StageSprite.Create("ClickButton", root, clickButtonSprite, new Vector2(118f, 118f), 3, UiFactory.Orange);
                 stage.Button.Position = new Vector2(0f, 48f);
                 stage.GaugeBack = StageSprite.Create("GaugeBack", root, null, new Vector2(300f, 20f), 1, UiFactory.PanelLight);
                 stage.GaugeFill = StageSprite.Create("GaugeFill", root, null, new Vector2(280f, 12f), 2, UiFactory.Lime);
                 stage.SpawnTemplate = CreateTemplate("ConfettiTemplate", root, null, new Vector2(13f, 22f), UiFactory.Cyan);
-                break;
+                return stage;
             }
             case MinigameModuleKind.EnterTarget:
+            {
+                var stage = MinigameStageLayout.CreateRoot<EnterTargetStageLayout>(parent, kind, backdrop);
+                Transform root = stage.transform;
                 stage.Target = StageSprite.Create("Target", root, spriteLibrary?.EnterTarget, new Vector2(74f, 74f), 2, UiFactory.Lime);
                 stage.Player = StageSprite.Create("Player", root, spriteLibrary?.EnterPlayer, new Vector2(42f, 42f), 3, UiFactory.Cyan);
                 stage.PlayerSprites = spriteLibrary?.EnterPlayers ?? Array.Empty<Sprite>();
                 stage.TargetSprites = spriteLibrary?.EnterTargets ?? Array.Empty<Sprite>();
-                break;
+                return stage;
+            }
             default:
-                Object.DestroyImmediate(stage.gameObject);
                 throw new InvalidOperationException($"No stage is defined for minigame family '{kind}'.");
             }
+        }
 
-            return stage;
+        /// <summary>The layout class each simple family keeps on its stage prefab root.</summary>
+        public static System.Type StageTypeFor(MinigameModuleKind kind)
+        {
+            return kind switch
+            {
+                MinigameModuleKind.LaneDodge => typeof(LaneDodgeStageLayout),
+                MinigameModuleKind.GridDodge => typeof(GridDodgeStageLayout),
+                MinigameModuleKind.Jump => typeof(JumpStageLayout),
+                MinigameModuleKind.Dodge => typeof(DodgeStageLayout),
+                MinigameModuleKind.ClickGauge => typeof(ClickGaugeStageLayout),
+                MinigameModuleKind.EnterTarget => typeof(EnterTargetStageLayout),
+                _ => typeof(MinigameStageLayout)
+            };
         }
 
         public static MaskedFillBar ConfigureProceduralGauge(Transform parent, Vector2 trackSize, Color fillColor, bool horizontal = true)

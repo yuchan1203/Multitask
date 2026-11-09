@@ -178,14 +178,14 @@ namespace Multitask.Tests.EditMode
         }
 
         /// <summary>One arcade family on a code-built world stage (no sprites: every picture is a plain box).</summary>
-        private MinigameStageLayout CreateArcadeStage(MinigameModuleKind kind, out WorldStageHost host, Vector2? size = null)
+        private T CreateArcadeStage<T>(MinigameModuleKind kind, out WorldStageHost host, Vector2? size = null) where T : MinigameStageLayout
         {
             RectTransform area = CreateRect($"{kind}Area", size ?? new Vector2(400f, 300f));
             host = WorldStageHost.Create(area, Color.black);
             var factory = new MinigameModuleFactory(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
             MinigameStageLayout stage = factory.BuildDefaultStage(kind, host.Root);
             Track(host.gameObject);
-            return stage;
+            return (T)stage;
         }
 
         /// <summary>The shoot family on its own code-built world stage (no pictures: every picture is a plain box).</summary>
@@ -202,18 +202,18 @@ namespace Multitask.Tests.EditMode
         private static MinigameContext ArcadeContext(Action<float> onDamage = null) =>
             new(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, onDamage ?? (_ => { }));
 
-        private JumpMinigameModule CreateJumpModule(out WorldStageHost host, out MinigameStageLayout stage)
+        private JumpMinigameModule CreateJumpModule(out WorldStageHost host, out JumpStageLayout stage)
         {
-            stage = CreateArcadeStage(MinigameModuleKind.Jump, out host);
+            stage = CreateArcadeStage<JumpStageLayout>(MinigameModuleKind.Jump, out host);
             JumpMinigameModule module = Track(new GameObject("JumpModule")).AddComponent<JumpMinigameModule>();
             module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.RightShift, null);
             module.Initialize(ArcadeContext());
             return module;
         }
 
-        private LaneDodgeMinigameModule CreateLaneModule(bool vertical, out MinigameStageLayout stage, bool stopOnDamage = false)
+        private LaneDodgeMinigameModule CreateLaneModule(bool vertical, out LaneDodgeStageLayout stage, bool stopOnDamage = false)
         {
-            stage = CreateArcadeStage(MinigameModuleKind.LaneDodge, out WorldStageHost host);
+            stage = CreateArcadeStage<LaneDodgeStageLayout>(MinigameModuleKind.LaneDodge, out WorldStageHost host);
             LaneDodgeMinigameModule module = Track(new GameObject(vertical ? "LaneVerticalModule" : "LaneHorizontalModule")).AddComponent<LaneDodgeMinigameModule>();
             module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.A, UnityEngine.InputSystem.Key.D, vertical, null);
             module.Initialize(ArcadeContext(stopOnDamage ? _ => module.StopGame() : null));
@@ -252,7 +252,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Jump_ObstaclesUse144SpeedAndPlayerFacesLeftOnRight()
         {
-            JumpMinigameModule module = CreateJumpModule(out _, out MinigameStageLayout stage);
+            JumpMinigameModule module = CreateJumpModule(out _, out JumpStageLayout stage);
             module.StartGame();
             Assert.That(stage.Player.transform.localScale.x, Is.LessThan(0f));
             Assert.That(Mathf.Abs(stage.Player.Position.x), Is.LessThan(1f));
@@ -262,7 +262,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Lane_VerticalModeCentersPlayerAndSpawnsOppositeHorizontalArrows()
         {
-            LaneDodgeMinigameModule module = CreateLaneModule(vertical: true, out MinigameStageLayout stage);
+            LaneDodgeMinigameModule module = CreateLaneModule(vertical: true, out LaneDodgeStageLayout stage);
             module.StartGame();
             StageSprite player = stage.Player;
             Assert.That(Mathf.Abs(player.Position.x), Is.LessThan(1f), "WS mode player should stay centered horizontally.");
@@ -288,7 +288,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Lane_HorizontalModeCentersPlayerAndSpawnsOppositeVerticalArrows()
         {
-            LaneDodgeMinigameModule module = CreateLaneModule(vertical: false, out MinigameStageLayout stage);
+            LaneDodgeMinigameModule module = CreateLaneModule(vertical: false, out LaneDodgeStageLayout stage);
             module.StartGame();
             StageSprite player = stage.Player;
             Assert.That(Mathf.Abs(player.Position.y), Is.LessThan(1f), "AD mode player should stay centered vertically.");
@@ -314,7 +314,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Lane_FatalHitDuringTickDoesNotThrowWhenStopClearsHazards()
         {
-            LaneDodgeMinigameModule module = CreateLaneModule(vertical: false, out MinigameStageLayout stage, stopOnDamage: true);
+            LaneDodgeMinigameModule module = CreateLaneModule(vertical: false, out LaneDodgeStageLayout stage, stopOnDamage: true);
             module.StartGame();
             module.SpawnHazardForTest(module.CurrentLane, fromNegativeEdge: true);
             StageSprite hazard = FindLaneHazardByAxis(stage, vertical: false, findMax: true);
@@ -326,13 +326,13 @@ namespace Multitask.Tests.EditMode
             Assert.That(module.ActiveHazardCount, Is.EqualTo(0));
         }
 
-        private JumpMinigameModule CreateJumpMeadow(Action<float> onHeal, out MinigameStageLayout stage,
-            Action<MinigameStageLayout> tweak = null, Action<float> onDamage = null)
+        private JumpMinigameModule CreateJumpMeadow(Action<float> onHeal, out JumpStageLayout stage,
+            Action<JumpStageLayout> tweak = null, Action<float> onDamage = null)
         {
             RectTransform area = CreateRect("JumpMeadowArea", new Vector2(400f, 300f));
             WorldStageHost host = WorldStageHost.Create(area, Color.black);
             Track(host.gameObject);
-            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<MinigameStageLayout>("Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab");
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<JumpStageLayout>("Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab");
             stage = UnityEngine.Object.Instantiate(prefab, host.Root, false);
             stage.transform.localPosition = Vector3.zero;
             tweak?.Invoke(stage);
@@ -370,7 +370,7 @@ namespace Multitask.Tests.EditMode
             for (int start = 0; start < 160; start++)
             {
                 float damage = 0f;
-                JumpMinigameModule module = CreateJumpMeadow(_ => { }, out MinigameStageLayout stage, layout =>
+                JumpMinigameModule module = CreateJumpMeadow(_ => { }, out JumpStageLayout stage, layout =>
                 {
                     layout.JumpSpikeSizeRange = new Vector2(layout.JumpSpikeSizeRange.y, layout.JumpSpikeSizeRange.y);
                     layout.JumpSpikeIntervalSeconds = new Vector2(1000f, 1000f);
@@ -391,7 +391,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Jump_BalanceDefaultsMatchTheRequestedTuning()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<MinigameStageLayout>("Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<JumpStageLayout>("Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab");
             Assert.That(prefab.JumpSpikeScale, Is.EqualTo(1.5f).Within(0.001f));
             Assert.That(prefab.JumpPower, Is.EqualTo(0.75f).Within(0.001f));
             Assert.That(prefab.JumpElementScale, Is.GreaterThan(1f));
@@ -466,7 +466,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Jump_HurdlesSpawnLeftAndSlideRightStayingUpright()
         {
-            JumpMinigameModule module = CreateJumpModule(out _, out MinigameStageLayout stage);
+            JumpMinigameModule module = CreateJumpModule(out _, out JumpStageLayout stage);
             module.StartGame();
             Assert.That(Mathf.Abs(stage.Player.Position.x), Is.LessThan(1f), "Player should stand at the horizontal center.");
             Assert.That(stage.Player.transform.localScale.x, Is.LessThan(0f), "Centered player should still face left toward incoming rocks.");
@@ -483,7 +483,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Enter_SuccessfulEntryKeepsFiveSecondCadenceAndMissDeals14To16()
         {
-            MinigameStageLayout stage = CreateArcadeStage(MinigameModuleKind.EnterTarget, out WorldStageHost host);
+            EnterTargetStageLayout stage = CreateArcadeStage<EnterTargetStageLayout>(MinigameModuleKind.EnterTarget, out WorldStageHost host);
             int damage = 0;
             EnterTargetMinigameModule module = Track(new GameObject("EnterModule")).AddComponent<EnterTargetMinigameModule>();
             module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.A, UnityEngine.InputSystem.Key.D,
@@ -652,7 +652,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Dodge_VerticalHazardsFaceTravelDirectionWithPlus90()
         {
-            MinigameStageLayout stage = CreateArcadeStage(MinigameModuleKind.Dodge, out WorldStageHost host);
+            DodgeStageLayout stage = CreateArcadeStage<DodgeStageLayout>(MinigameModuleKind.Dodge, out WorldStageHost host);
             DodgeMinigameModule module = Track(new GameObject("DodgeOrientModule")).AddComponent<DodgeMinigameModule>();
             module.ConfigureStage(host, stage, true, null);
             module.Initialize(ArcadeContext());
@@ -668,7 +668,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void ClickGauge_FillShrinksWithTheGaugeAndConfettiFliesOnAPress()
         {
-            MinigameStageLayout stage = CreateArcadeStage(MinigameModuleKind.ClickGauge, out WorldStageHost host);
+            ClickGaugeStageLayout stage = CreateArcadeStage<ClickGaugeStageLayout>(MinigameModuleKind.ClickGauge, out WorldStageHost host);
             ClickGaugeMinigameModule module = Track(new GameObject("ClickModule")).AddComponent<ClickGaugeMinigameModule>();
             module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.RightShift, null);
             module.Initialize(ArcadeContext());
@@ -690,7 +690,7 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void GridDodge_HazardsSlideAlongTheirRowAndTheBotCellsMatchTheBoard()
         {
-            MinigameStageLayout stage = CreateArcadeStage(MinigameModuleKind.GridDodge, out WorldStageHost host);
+            GridDodgeStageLayout stage = CreateArcadeStage<GridDodgeStageLayout>(MinigameModuleKind.GridDodge, out WorldStageHost host);
             GridDodgeMinigameModule module = Track(new GameObject("GridModule")).AddComponent<GridDodgeMinigameModule>();
             module.ConfigureStage(host, stage, Key.LeftArrow, Key.RightArrow, Key.DownArrow, Key.UpArrow, null);
             module.Initialize(ArcadeContext());
@@ -1732,7 +1732,7 @@ namespace Multitask.Tests.EditMode
 
         private void AssertDodgePlayerHome(bool vertical, bool expectRightEdge)
         {
-            MinigameStageLayout stage = CreateArcadeStage(MinigameModuleKind.Dodge, out WorldStageHost host);
+            DodgeStageLayout stage = CreateArcadeStage<DodgeStageLayout>(MinigameModuleKind.Dodge, out WorldStageHost host);
             DodgeMinigameModule module = Track(new GameObject(vertical ? "DodgeHomeModuleV" : "DodgeHomeModuleH")).AddComponent<DodgeMinigameModule>();
             module.ConfigureStage(host, stage, vertical, null);
             module.Initialize(ArcadeContext());

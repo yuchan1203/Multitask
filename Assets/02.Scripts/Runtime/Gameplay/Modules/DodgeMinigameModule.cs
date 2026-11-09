@@ -8,7 +8,7 @@ namespace Multitask.Gameplay
 {
     /// <summary>
     /// Dodge: slide the player along one edge and keep out of the way of shots that come across the play area. The
-    /// scene is a world stage (<see cref="MinigameStageLayout"/>) rendered into the slot by a
+    /// scene is a world stage (<see cref="DodgeStageLayout"/>) rendered into the slot by a
     /// <see cref="WorldStageHost"/>; every position is in reference pixels (1 world unit = 100 pixels).
     /// </summary>
     public sealed class DodgeMinigameModule : MinigameModuleBase
@@ -38,7 +38,7 @@ namespace Multitask.Gameplay
         private readonly DodgeMovementModel movement = new();
 
         private WorldStageHost host;
-        private MinigameStageLayout stage;
+        private DodgeStageLayout stage;
         private StageSpritePool pool;
         private GameAudioService audioService;
         private bool verticalMovement;
@@ -53,7 +53,7 @@ namespace Multitask.Gameplay
         public int ActiveHazardCount => hazards.Count;
         public bool UsesVerticalPlayAxis => verticalMovement;
 
-        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, bool movesVertically, GameAudioService audio,
+        public void ConfigureStage(WorldStageHost stageHost, DodgeStageLayout layout, bool movesVertically, GameAudioService audio,
             Key moveNegative = Key.LeftArrow, Key movePositive = Key.RightArrow)
         {
             host = stageHost;

@@ -8,7 +8,7 @@ namespace Multitask.Gameplay
 {
     /// <summary>
     /// Lane dodge: hop between five lanes while arrows cross the board. The scene is a world stage
-    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// (<see cref="LaneDodgeStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels).
     /// </summary>
     public sealed class LaneDodgeMinigameModule : MinigameModuleBase
@@ -42,7 +42,7 @@ namespace Multitask.Gameplay
         private readonly List<HazardState> hazards = new();
         private readonly LaneGridModel lane = new();
         private WorldStageHost host;
-        private MinigameStageLayout stage;
+        private LaneDodgeStageLayout stage;
         private StageSpritePool pool;
         private GameAudioService audioService;
         private Key leftKey = Key.A;
@@ -61,7 +61,7 @@ namespace Multitask.Gameplay
         public Rect BoundsPx => host != null ? host.BoundsPx : default;
         public Vector2 PlayerPositionPx => stage == null ? Vector2.zero : stage.Player.Position;
 
-        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key moveNegative, Key movePositive, bool vertical,
+        public void ConfigureStage(WorldStageHost stageHost, LaneDodgeStageLayout layout, Key moveNegative, Key movePositive, bool vertical,
             GameAudioService audio)
         {
             host = stageHost;

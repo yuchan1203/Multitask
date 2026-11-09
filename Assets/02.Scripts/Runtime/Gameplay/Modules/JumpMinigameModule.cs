@@ -9,7 +9,7 @@ namespace Multitask.Gameplay
     /// <summary>
     /// Jump: a blob runs across a meadow and hops over the spikes that slide in from the left; a coin now and then
     /// floats above a spike and gives one point of health back when the jump catches it. The scene is a world stage
-    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// (<see cref="JumpStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels). The ground tiles and hill layers scroll to the right at
     /// different speeds, so the blob looks like it is running left.
     /// </summary>
@@ -60,7 +60,7 @@ namespace Multitask.Gameplay
         private readonly List<Dust> dusts = new();
         private JumpMotionModel motion = new();
         private WorldStageHost host;
-        private MinigameStageLayout stage;
+        private JumpStageLayout stage;
         private StageSpritePool pool;
         private StageSpritePool coinPool;
         private StageSpritePool groundPool;
@@ -83,7 +83,7 @@ namespace Multitask.Gameplay
         public Rect BoundsPx => host != null ? host.BoundsPx : default;
         public Vector2 PlayerPositionPx => stage == null ? Vector2.zero : stage.Player.Position;
 
-        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key actionKey, GameAudioService audio)
+        public void ConfigureStage(WorldStageHost stageHost, JumpStageLayout layout, Key actionKey, GameAudioService audio)
         {
             host = stageHost;
             stage = layout;

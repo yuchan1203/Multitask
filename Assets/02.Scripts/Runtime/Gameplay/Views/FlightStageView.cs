@@ -9,11 +9,9 @@ namespace Multitask.Gameplay
     /// Sizes below are in reference UI pixels (1 world unit = 100 pixels).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class FlightStageView : MonoBehaviour
+    public sealed class FlightStageView : StageViewBase
     {
         [Header("무대")]
-        [Tooltip("이 무대를 비추는 카메라. 호스트가 RenderTexture에 연결한다.")]
-        public Camera StageCamera;
 
         [Tooltip("하늘. 카메라 배경색은 렌더 텍스처에서 투명으로 나오므로 큰 사각형으로 하늘색을 깐다.")]
         public SpriteRenderer Sky;
@@ -34,8 +32,6 @@ namespace Multitask.Gameplay
         [Header("배경")]
         [Tooltip("하늘에 흐르는 구름. 모듈이 무작위 크기·높이로 흘려 보낸다.")]
         public Sprite[] Clouds = System.Array.Empty<Sprite>();
-        [Tooltip("구름에 쓰는 스프라이트 머티리얼(없으면 기본).")]
-        public Material SpriteMaterial;
 
         [Header("이펙트")]
         public ParticleSystem FlapPuffs;

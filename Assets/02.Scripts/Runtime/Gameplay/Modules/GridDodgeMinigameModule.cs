@@ -8,7 +8,7 @@ namespace Multitask.Gameplay
 {
     /// <summary>
     /// Grid dodge: step around a 5x5 board while arrows slide across its rows and columns. The scene is a world stage
-    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// (<see cref="GridDodgeStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels).
     /// </summary>
     public sealed class GridDodgeMinigameModule : MinigameModuleBase
@@ -31,7 +31,7 @@ namespace Multitask.Gameplay
         private readonly List<HazardState> hazards = new();
         private readonly GridMovementModel grid = new();
         private WorldStageHost host;
-        private MinigameStageLayout stage;
+        private GridDodgeStageLayout stage;
         private StageSpritePool pool;
         private GameAudioService audioService;
         private Key leftKey = Key.LeftArrow;
@@ -47,7 +47,7 @@ namespace Multitask.Gameplay
         public Rect BoundsPx => host != null ? host.BoundsPx : default;
         public Vector2 PlayerPositionPx => stage == null ? Vector2.zero : stage.Player.Position;
 
-        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key left, Key right, Key down, Key up, GameAudioService audio)
+        public void ConfigureStage(WorldStageHost stageHost, GridDodgeStageLayout layout, Key left, Key right, Key down, Key up, GameAudioService audio)
         {
             host = stageHost;
             stage = layout;

@@ -8,11 +8,9 @@ namespace Multitask.Gameplay
     /// prefab; the rules stay in <see cref="ArcheryMinigameModule"/>. Sizes are in reference UI pixels (100 per unit).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class ArcheryStageView : MonoBehaviour
+    public sealed class ArcheryStageView : StageViewBase
     {
         [Header("무대")]
-        [Tooltip("이 무대를 비추는 카메라. 호스트가 RenderTexture에 연결한다.")]
-        public Camera StageCamera;
         [Tooltip("배경. 카메라 배경색은 렌더 텍스처에서 투명으로 나오므로 큰 사각형으로 색을 깐다.")]
         public SpriteRenderer Backdrop;
 
@@ -50,8 +48,6 @@ namespace Multitask.Gameplay
         public SpriteRenderer TargetTemplate;
         [Tooltip("과녁 크기(지름, 참조 픽셀).")]
         public float TargetSizePx = 96f;
-        [Tooltip("스프라이트 머티리얼(없으면 기본).")]
-        public Material SpriteMaterial;
 
         [Header("이펙트")]
         public ParticleSystem HitBurst;

@@ -10,7 +10,7 @@ namespace Multitask.Gameplay
 {
     /// <summary>
     /// Click gauge: tap the action key to keep a draining gauge from running out. The scene is a world stage
-    /// (<see cref="MinigameStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
+    /// (<see cref="ClickGaugeStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels). The percentage is a UI label above the gauge.
     /// </summary>
     public sealed class ClickGaugeMinigameModule : MinigameModuleBase
@@ -33,7 +33,7 @@ namespace Multitask.Gameplay
         private readonly ClickGaugeModel gauge = new();
 
         private WorldStageHost host;
-        private MinigameStageLayout stage;
+        private ClickGaugeStageLayout stage;
         private StageSpritePool confettiPool;
         private TMP_Text status;
         private GameAudioService audioService;
@@ -45,7 +45,7 @@ namespace Multitask.Gameplay
         /// <summary>How full the gauge picture is, 0..1.</summary>
         public float FillNormalized { get; private set; }
 
-        public void ConfigureStage(WorldStageHost stageHost, MinigameStageLayout layout, Key inputKey, GameAudioService audio)
+        public void ConfigureStage(WorldStageHost stageHost, ClickGaugeStageLayout layout, Key inputKey, GameAudioService audio)
         {
             host = stageHost;
             stage = layout;

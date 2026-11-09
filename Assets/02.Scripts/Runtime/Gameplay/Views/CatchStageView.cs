@@ -9,11 +9,9 @@ namespace Multitask.Gameplay
     /// Sizes below are in reference UI pixels (1 world unit = 100 pixels).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CatchStageView : MonoBehaviour
+    public sealed class CatchStageView : StageViewBase
     {
         [Header("무대")]
-        [Tooltip("이 무대를 비추는 카메라. 호스트가 RenderTexture에 연결한다.")]
-        public Camera StageCamera;
         [Tooltip("배경. 카메라 배경색은 렌더 텍스처에서 투명으로 나오므로 큰 사각형으로 색을 깐다.")]
         public SpriteRenderer Backdrop;
 
@@ -31,8 +29,6 @@ namespace Multitask.Gameplay
         public Sprite[] Fruits = System.Array.Empty<Sprite>();
         [Tooltip("과일 기본 크기(가장 긴 변, 참조 픽셀). 생성할 때 0.85~1.15배가 곱해진다.")]
         public float FruitSizePx = 60f;
-        [Tooltip("과일 스프라이트 머티리얼(없으면 기본).")]
-        public Material SpriteMaterial;
 
         [Header("이펙트")]
         [Tooltip("받았을 때 터지는 별 모양 반짝이.")]

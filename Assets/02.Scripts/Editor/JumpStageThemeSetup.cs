@@ -35,7 +35,7 @@ namespace Multitask.EditorTools
             GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
             try
             {
-                var stage = root.GetComponent<MinigameStageLayout>();
+                var stage = root.GetComponent<JumpStageLayout>();
                 Material material = stage.SpriteMaterial;
 
                 var poses = new List<Sprite>(run);
@@ -92,7 +92,7 @@ namespace Multitask.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        private static StageSprite Ensure(MinigameStageLayout stage, StageSprite existing, string name, Sprite sprite, Vector2 size, int order,
+        private static StageSprite Ensure(JumpStageLayout stage, StageSprite existing, string name, Sprite sprite, Vector2 size, int order,
             Color color, Material material)
         {
             StageSprite item = existing != null ? existing : StageSprite.Create(name, stage.transform, sprite, size, order, color);
