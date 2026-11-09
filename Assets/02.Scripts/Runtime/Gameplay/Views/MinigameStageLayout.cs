@@ -34,8 +34,16 @@ namespace Multitask.Gameplay
         [Header("가족별")]
         [Tooltip("칸피하기XY 테두리.")]
         public StageSprite Border;
-        [Tooltip("점프 바닥선.")]
+        [Tooltip("점프 땅 타일 원본(비활성). 모듈이 바닥을 따라 깔고 가시와 같은 속도로 흘린다.")]
         public StageSprite Ground;
+        [Tooltip("점프 언덕 배경 층(뒤에서 앞 순서, 활성). 모듈이 같은 그림 한 장을 더 복제해 이어 붙이며 층마다 다른 속도로 흘린다.")]
+        public StageSprite[] ParallaxLayers = System.Array.Empty<StageSprite>();
+        [Tooltip("점프 언덕 층마다 땅이 흐르는 속도의 몇 배로 흐를지(뒤에서 앞 순서).")]
+        public float[] ParallaxSpeedScale = { 0.08f, 0.2f, 0.4f };
+        [Tooltip("점프 코인 원본(비활성). 가시 위에 가끔 떠서 먹으면 체력 1을 회복한다. 비워도 된다.")]
+        public StageSprite CoinTemplate;
+        [Tooltip("점프 도약·착지·허들 먼지의 원본(비활성). 비워도 된다.")]
+        public StageSprite DustTemplate;
         [Tooltip("들어가기 목표.")]
         public StageSprite Target;
         [Tooltip("클릭 버튼.")]
@@ -48,7 +56,7 @@ namespace Multitask.Gameplay
         public Sprite HeavySprite;
         [Tooltip("탄·화살이 오기 전에 깜빡이는 예고 표시.")]
         public Sprite WarningSprite;
-        [Tooltip("들어가기 플레이어 상태 그림(평소, 실패, 성공).")]
+        [Tooltip("들어가기 플레이어 상태 그림(평소, 실패, 성공). 점프는 달리기 프레임들 다음에 오르는 중, 내려오는 중 순서.")]
         public Sprite[] PlayerSprites = System.Array.Empty<Sprite>();
         [Tooltip("들어가기 목표 카운트다운 그림(남은 초가 많은 것부터).")]
         public Sprite[] TargetSprites = System.Array.Empty<Sprite>();
