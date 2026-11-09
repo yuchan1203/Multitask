@@ -326,8 +326,76 @@ namespace Multitask.Tests.EditMode
             Assert.That(module.ActiveHazardCount, Is.EqualTo(0));
         }
 
+        private JumpMinigameModule CreateJumpMeadow(Action<float> onHeal, out MinigameStageLayout stage)
+        {
+            RectTransform area = CreateRect("JumpMeadowArea", new Vector2(400f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.black);
+            Track(host.gameObject);
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<MinigameStageLayout>("Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab");
+            stage = UnityEngine.Object.Instantiate(prefab, host.Root, false);
+            stage.transform.localPosition = Vector3.zero;
+            JumpMinigameModule module = Track(new GameObject("JumpMeadowModule")).AddComponent<JumpMinigameModule>();
+            module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.RightShift, null);
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, _ => { }, onHeal));
+            module.StartGame();
+            return module;
+        }
+
         [Test]
-        public void Jump_ObstaclesSpawnLeftRollRightWithRotation()
+        public void Jump_ACoinAboveTheGroundGivesOneHealthOnlyToAJumpThatCatchesIt()
+        {
+            float healed = 0f;
+            JumpMinigameModule module = CreateJumpMeadow(amount => healed += amount, out _);
+            module.SpawnCoinForTest(110f);
+            for (int index = 0; index < 50; index++) module.TickGame(0.02f, false);
+            Assert.That(healed, Is.Zero, "Running underneath a coin does not catch it.");
+            for (int index = 0; index < 100; index++) module.TickGame(0.02f, false);
+            Assert.That(module.ActiveCoinCount, Is.Zero, "The missed coin slides off the stage.");
+
+            healed = 0f;
+            module.SpawnCoinForTest(110f);
+            module.TickGame(0.02f, true);
+            for (int index = 0; index < 12; index++) module.TickGame(0.02f, false);
+            Assert.That(healed, Is.EqualTo(1f), "A jump that reaches the coin heals exactly one point.");
+            Assert.That(module.ActiveCoinCount, Is.Zero);
+        }
+
+        [Test]
+        public void RunSession_HealGivesHealthBackButNeverAboveTheStartingHealth()
+        {
+            var session = new RunSession(new GameEventBus());
+            session.Configure(CreateDifficulty(10f, 2f), CreateDefinitions());
+            session.BeginStageIntroduction();
+            session.StartNextStage();
+            session.ApplyHeal(1f, 0);
+            Assert.That(session.Health, Is.EqualTo(10f), "Full health stays full.");
+            session.ApplyDamage(4f);
+            session.ApplyHeal(1f, 0);
+            Assert.That(session.Health, Is.EqualTo(7f));
+            session.ApplyHeal(100f, 0);
+            Assert.That(session.Health, Is.EqualTo(10f));
+        }
+
+        [Test]
+        public void Jump_MotionFollowsRealGravityAsAParabola()
+        {
+            var jump = new JumpMotionModel();
+            Assert.That(JumpMotionModel.GravityMetersPerSecondSquared, Is.EqualTo(9.81f).Within(0.0001f));
+            jump.Step(0f, true);
+            float rise = jump.Step(0.3f, false);
+            float apex = jump.Step(0.3f, false);
+            float fall = jump.Step(0.3f, false);
+            Assert.That(apex, Is.EqualTo(jump.PeakHeight).Within(0.01f), "The apex sits at half the hang time.");
+            Assert.That(rise, Is.EqualTo(fall).Within(0.01f), "Rise and fall are mirror images under constant gravity.");
+            Assert.That(rise, Is.EqualTo(apex * 0.75f).Within(0.01f), "Height follows h = v*t - g*t*t/2.");
+            Assert.That(jump.IsGrounded, Is.False);
+            jump.Step(0.4f, false);
+            Assert.That(jump.IsGrounded, Is.True);
+            Assert.That(jump.Height, Is.Zero);
+        }
+
+        [Test]
+        public void Jump_HurdlesSpawnLeftAndSlideRightStayingUpright()
         {
             JumpMinigameModule module = CreateJumpModule(out _, out MinigameStageLayout stage);
             module.StartGame();
@@ -337,12 +405,10 @@ namespace Multitask.Tests.EditMode
 
             StageSprite rock = FindActiveClone(stage, "JumpObstacleTemplate", sprite => sprite.Position.x, findMax: true);
             float startX = rock.Position.x;
-            float startAngle = rock.RotationZ;
             Assert.That(startX, Is.LessThan(stage.Player.Position.x - 20f), "Rocks should spawn left of the player.");
             module.TickGame(0.5f, false);
             Assert.That(rock.Position.x, Is.GreaterThan(startX), "Rocks should roll toward the right.");
-            Assert.That(Mathf.Abs(Mathf.DeltaAngle(rock.RotationZ, startAngle)), Is.GreaterThan(20f),
-                "Rolling rocks should rotate as they move.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(rock.RotationZ, 0f)), Is.LessThan(0.5f), "Hurdles stay upright as they slide in.");
         }
 
         [Test]
@@ -1266,7 +1332,7 @@ namespace Multitask.Tests.EditMode
             bar.SetNormalized(0.5f);
             Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
             Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(74));
+            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(76));
         }
 
         [Test]
@@ -1710,7 +1776,7 @@ namespace Multitask.Tests.EditMode
                 Assert.That(controller.GetComponent<GameSettingsService>(), Is.Not.Null);
                 GameAudioService audio = controller.GetComponent<GameAudioService>();
                 Assert.That(audio.AssignedMusicCount, Is.EqualTo(7));
-                Assert.That(audio.AssignedEffectCount, Is.EqualTo(17));
+                Assert.That(audio.AssignedEffectCount, Is.EqualTo(16));
                 Assert.That(audio.TimerWarningClip, Is.EqualTo(
                     AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Session/timer-warning.wav")));
                 Assert.That(audio.BindFailClip, Is.EqualTo(
@@ -1744,8 +1810,13 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.ShootGroundImpactClip, Is.Not.Null);
                 Assert.That(audio.ShootTurretDeployClip, Is.Not.Null);
                 Assert.That(audio.ShootMeteorWhooshClip, Is.Not.Null);
-                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4) and shoot (10) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(51));
+                Assert.That(audio.JumpTakeoffClip, Is.Not.Null);
+                Assert.That(audio.JumpLandClip, Is.Not.Null);
+                Assert.That(audio.JumpHurdleHitClip, Is.Not.Null);
+                Assert.That(audio.JumpClearClip, Is.Not.Null);
+                Assert.That(audio.JumpCoinClip, Is.Not.Null);
+                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4), shoot (10) and jump (4) effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(55));
             }
             finally
             {
@@ -1760,7 +1831,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(74), "63 from the Scratch source, the redrawn archery target and the ten vector pictures of the shoot defence stage.");
+            Assert.That(svgPaths, Has.Length.EqualTo(76), "63 from the Scratch source, the redrawn archery target and the ten vector pictures of the shoot defence stage, the big meteor and the jump stage's dust.");
 
             foreach (string svgPath in svgPaths)
             {

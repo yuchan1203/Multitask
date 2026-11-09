@@ -24,7 +24,6 @@ namespace Multitask.Audio
 
         [Header("Gameplay Effects")]
         [SerializeField] private AudioClip avoidObjectSpawnClip;
-        [SerializeField] private AudioClip jumpRockRollClip;
         [SerializeField] private AudioClip avoidObjectHitClip;
         [SerializeField] private AudioClip targetObjectSpawnClip;
         [SerializeField] private AudioClip targetObjectHitClip;
@@ -67,6 +66,13 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip shootTurretDeployClip;
         [SerializeField] private AudioClip shootMeteorWhooshClip;
 
+        [Header("Jump Effects")]
+        [SerializeField] private AudioClip jumpTakeoffClip;
+        [SerializeField] private AudioClip jumpLandClip;
+        [SerializeField] private AudioClip jumpHurdleHitClip;
+        [SerializeField] private AudioClip jumpClearClip;
+        [SerializeField] private AudioClip jumpCoinClip;
+
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
@@ -103,7 +109,6 @@ namespace Multitask.Audio
         public AudioClip VeryHardMusic => veryHardMusic;
         public AudioClip HiddenMusic => hiddenMusic;
         public AudioClip AvoidObjectSpawnClip => avoidObjectSpawnClip;
-        public AudioClip JumpRockRollClip => jumpRockRollClip;
         public AudioClip AvoidObjectHitClip => avoidObjectHitClip;
         public AudioClip TargetObjectSpawnClip => targetObjectSpawnClip;
         public AudioClip TargetObjectHitClip => targetObjectHitClip;
@@ -140,6 +145,11 @@ namespace Multitask.Audio
         public AudioClip ShootGroundImpactClip => shootGroundImpactClip;
         public AudioClip ShootTurretDeployClip => shootTurretDeployClip;
         public AudioClip ShootMeteorWhooshClip => shootMeteorWhooshClip;
+        public AudioClip JumpTakeoffClip => jumpTakeoffClip;
+        public AudioClip JumpLandClip => jumpLandClip;
+        public AudioClip JumpHurdleHitClip => jumpHurdleHitClip;
+        public AudioClip JumpClearClip => jumpClearClip;
+        public AudioClip JumpCoinClip => jumpCoinClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -156,7 +166,7 @@ namespace Multitask.Audio
         public int AssignedMusicCount => CountAssigned(
             mainMusic, veryEasyMusic, easyMusic, normalMusic, hardMusic, veryHardMusic, hiddenMusic);
         public int AssignedEffectCount => CountAssigned(
-            avoidObjectSpawnClip, jumpRockRollClip, avoidObjectHitClip, targetObjectSpawnClip, targetObjectHitClip,
+            avoidObjectSpawnClip, avoidObjectHitClip, targetObjectSpawnClip, targetObjectHitClip,
             targetObjectPlayerHitClip, missionSuccessClip, stageClearClip, stageFailClip,
             catalogPageClip, screenTransitionClip, buttonClickClip, playerActionClip,
             timerWarningClip, bindFailClip, catchRewardClip, shootLaserClip);
@@ -238,7 +248,6 @@ namespace Multitask.Audio
         }
 
         public void PlayAvoidObjectSpawn() => PlayEffect(avoidObjectSpawnClip, 0.34f);
-        public void PlayJumpRockRoll() => PlayEffect(jumpRockRollClip, 0.42f);
         public void PlayAvoidObjectHit() => PlayEffect(avoidObjectHitClip, 0.48f);
         public void PlayTargetObjectSpawn() => PlayEffect(targetObjectSpawnClip, 0.42f);
         public void PlayTargetObjectHit() => PlayEffect(targetObjectHitClip, 0.75f);
@@ -339,6 +348,11 @@ namespace Multitask.Audio
         public void PlayShootDeploy() => PlayEffect(shootTurretDeployClip, 0.45f);
         /// <summary>The meteor starts to fall. No fallback: the warning cue already used the older spawn clip.</summary>
         public void PlayShootMeteorWhoosh() => PlayEffect(shootMeteorWhooshClip, 0.4f);
+        public void PlayJumpTakeoff() => PlayEffect(jumpTakeoffClip != null ? jumpTakeoffClip : playerActionClip, 0.5f);
+        public void PlayJumpLand() => PlayEffect(jumpLandClip, 0.45f);
+        public void PlayJumpHurdleHit() => PlayEffect(jumpHurdleHitClip != null ? jumpHurdleHitClip : avoidObjectHitClip, 0.6f);
+        public void PlayJumpClear() => PlayEffect(jumpClearClip, 0.4f);
+        public void PlayJumpCoin() => PlayEffect(jumpCoinClip != null ? jumpCoinClip : catchRewardClip, 0.6f);
 
         /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
         public void PlayShootMeteorBreak(int combo)
