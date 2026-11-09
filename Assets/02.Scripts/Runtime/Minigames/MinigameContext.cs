@@ -17,7 +17,8 @@ namespace Multitask.Minigames
             GameEventBus events,
             ScratchCoordinateAdapter coordinates,
             PoolService pool,
-            Action<float> applyDamage)
+            Action<float> applyDamage,
+            Action<float> applyHeal = null)
         {
             SlotIndex = slotIndex;
             Difficulty = difficulty;
@@ -26,9 +27,11 @@ namespace Multitask.Minigames
             Coordinates = coordinates;
             Pool = pool;
             this.applyDamage = applyDamage ?? throw new ArgumentNullException(nameof(applyDamage));
+            this.applyHeal = applyHeal;
         }
 
         private readonly Action<float> applyDamage;
+        private readonly Action<float> applyHeal;
 
         public int SlotIndex { get; }
         public DifficultyDefinition Difficulty { get; }
@@ -36,6 +39,12 @@ namespace Multitask.Minigames
         public GameEventBus Events { get; }
         public ScratchCoordinateAdapter Coordinates { get; }
         public PoolService Pool { get; }
+
+        /// <summary>Gives shared health back. Does nothing where healing is not wired (tests, catalog videos).</summary>
+        public void ApplyHeal(float amount)
+        {
+            applyHeal?.Invoke(amount);
+        }
 
         public void ApplyDamage(float amount)
         {

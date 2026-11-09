@@ -83,7 +83,7 @@ namespace Multitask.Bootstrap
                 }
 
                 module.Initialize(new MinigameContext(index, difficulty, Input, Events, Coordinates, Pool,
-                    amount => Session.ApplyDamage(amount, index)));
+                    amount => Session.ApplyDamage(amount, index), amount => Session.ApplyHeal(amount, index)));
                 modules.Add(module);
             }
 

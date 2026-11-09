@@ -10,6 +10,7 @@ namespace Multitask.Events
         DamageApplied,
         SessionSucceeded,
         SessionFailed,
-        SessionReset
+        SessionReset,
+        HealApplied
     }
 }

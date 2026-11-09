@@ -143,6 +143,24 @@ namespace Multitask.Session
             }
         }
 
+        /// <summary>Gives health back (a jump-stage coin), never above the difficulty's starting health.</summary>
+        public void ApplyHeal(float amount, int slotIndex)
+        {
+            if (Phase != RunPhase.StageRunning || amount <= 0f || Difficulty == null)
+            {
+                return;
+            }
+
+            float healed = Mathf.Min(Difficulty.StartingHealth, Health + amount);
+            if (healed <= Health)
+            {
+                return;
+            }
+
+            Health = healed;
+            events.Publish(new GameEventMessage(GameEventType.HealApplied, slotIndex, amount, this));
+        }
+
         public void Stop()
         {
             if (Phase == RunPhase.Unconfigured)

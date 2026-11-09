@@ -96,69 +96,59 @@ namespace Multitask.Gameplay
         }
     }
 
+    /// <summary>
+    /// A jump under real gravity: 9.81 m/s² pulls the runner down and the take-off speed is what the jump needs to hang in
+    /// the air for 1.2 s. The stage is drawn at 88.3453 px per metre, which makes the peak 156 px, the same as the old
+    /// frame-by-frame table, so the difficulty did not change; only the arc is now a true parabola.
+    /// </summary>
     public sealed class JumpMotionModel
     {
-        private const float FrameDuration = 1.2f / 28f;
-        private static readonly float[] FrameDisplacements =
-        {
-            33f, 33f, 16.5f, 16.5f, 16.5f, 16.5f,
-            3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f,
-            -3f, -3f, -3f, -3f, -3f, -3f, -3f, -3f,
-            -16.5f, -16.5f, -16.5f, -16.5f, -33f, -33f
-        };
-        private float accumulator;
-        private int frameIndex = FrameDisplacements.Length;
+        public const float GravityMetersPerSecondSquared = 9.81f;
+        public const float PixelsPerMeter = 88.3453f;
+        private const float HangSeconds = 1.2f;
+        private const float LandingEpsilon = 1e-4f;
+        private const float TakeoffMetersPerSecond = GravityMetersPerSecondSquared * HangSeconds * 0.5f;
 
-        public float PeakHeight
-        {
-            get
-            {
-                float peak = 0f;
-                float height = 0f;
-                for (int index = 0; index < FrameDisplacements.Length; index++)
-                {
-                    height += FrameDisplacements[index];
-                    peak = Mathf.Max(peak, height);
-                }
+        private float elapsed;
+        private bool airborne;
 
-                return peak;
-            }
-        }
+        public float PeakHeight => TakeoffMetersPerSecond * TakeoffMetersPerSecond / (2f * GravityMetersPerSecondSquared) * PixelsPerMeter;
 
-        public float AirtimeSeconds => FrameDisplacements.Length * FrameDuration;
+        public float AirtimeSeconds => HangSeconds;
 
         public float Height { get; private set; }
-        public bool IsGrounded => frameIndex >= FrameDisplacements.Length;
+        public bool IsGrounded => !airborne;
 
         public float Step(float deltaTime, bool jumpPressed)
         {
             if (jumpPressed && IsGrounded)
             {
-                frameIndex = 0;
-                accumulator = 0f;
+                airborne = true;
+                elapsed = 0f;
             }
 
-            if (deltaTime <= 0f)
+            if (deltaTime <= 0f || !airborne)
             {
                 return Height;
             }
 
-            accumulator += deltaTime;
-            while (accumulator >= FrameDuration && !IsGrounded)
+            elapsed += deltaTime;
+            if (elapsed >= HangSeconds - LandingEpsilon)
             {
-                accumulator -= FrameDuration;
-                Height += FrameDisplacements[frameIndex++];
-                if (IsGrounded) Height = 0f;
+                Reset();
+                return Height;
             }
 
+            float meters = TakeoffMetersPerSecond * elapsed - 0.5f * GravityMetersPerSecondSquared * elapsed * elapsed;
+            Height = Mathf.Max(0f, meters * PixelsPerMeter);
             return Height;
         }
 
         public void Reset()
         {
             Height = 0f;
-            accumulator = 0f;
-            frameIndex = FrameDisplacements.Length;
+            elapsed = 0f;
+            airborne = false;
         }
     }
 }

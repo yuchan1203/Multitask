@@ -163,6 +163,17 @@ namespace Multitask.UI
             }
         }
 
+        public void ApplyHeal(float amount)
+        {
+            if (!IsPlaying || amount <= 0f)
+            {
+                return;
+            }
+
+            Health = Mathf.Min(PracticeOptions.StartingHealth, Health + amount);
+            RefreshHud();
+        }
+
         private void StartRound()
         {
             Teardown();
@@ -188,7 +199,7 @@ namespace Multitask.UI
             Canvas.ForceUpdateCanvases();
             module = moduleRegistry.Create(0, view.PracticeArea, Definition);
             module.Initialize(new MinigameContext(PracticeOptions.SlotIndex, practiceDifficulty, bootstrap.Input, bootstrap.Events,
-                bootstrap.Coordinates, bootstrap.Pool, ApplyDamage));
+                bootstrap.Coordinates, bootstrap.Pool, ApplyDamage, ApplyHeal));
             module.StartGame();
             RefreshHud();
         }
