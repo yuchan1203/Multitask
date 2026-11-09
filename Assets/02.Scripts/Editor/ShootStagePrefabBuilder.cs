@@ -64,6 +64,7 @@ namespace Multitask.EditorTools
             {
                 stage.SpriteMaterial = spriteMaterial;
                 stage.MeteorSprites = meteors;
+                stage.BigMeteorSprite = Load("meteor-big");
                 stage.Barrel.SetArt(barrel, Color.white);
                 stage.Skyline.SetArt(Load("skyline"), Color.white);
                 stage.Skyline.Stretch = true;

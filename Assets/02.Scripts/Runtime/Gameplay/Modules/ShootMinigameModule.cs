@@ -61,6 +61,7 @@ namespace Multitask.Gameplay
             public float TelegraphRemaining;
             public StageSprite Guide;
             public float TrailTimer;
+            public bool IsBig;
         }
 
         private readonly List<MovingObject> shots = new();
@@ -212,7 +213,8 @@ namespace Multitask.Gameplay
                     : new Vector2(Random.Range(bounds.xMin + MeteorSpawnOffset, bounds.xMax - MeteorSpawnOffset), bounds.yMax + MeteorSpawnOffset);
                 Vector2 velocity = (verticalControl ? Vector2.right : Vector2.down) * (MeteorSpeed * ObjectSpeedScale);
                 float meteorRotation = verticalControl ? MeteorVerticalZDegrees : BeamUpZDegrees;
-                SpawnMeteor(spawn, velocity, meteorRotation, bounds);
+                bool big = stage.BigMeteorSprite != null && Random.value < stage.BigMeteorChance;
+                SpawnMeteor(spawn, velocity, meteorRotation, bounds, big);
                 targetTimer = Random.Range(2f, 4f) * SpawnIntervalScale;
                 audioService?.PlayShootWarning();
             }
@@ -228,9 +230,17 @@ namespace Multitask.Gameplay
                 {
                     if (!StageSprite.Overlaps(target.Sprite, shots[shotIndex].Sprite, 0.75f)) continue;
                     Vector2 impact = target.Sprite.Position;
+                    bool wasBig = target.IsBig;
+                    Vector2 targetVelocity = target.Velocity;
+                    float targetRotation = target.Sprite.RotationZ;
                     ReturnShot(shotIndex);
                     ReleaseTarget(targetIndex);
                     OnMeteorBroken(impact);
+                    if (wasBig)
+                    {
+                        SplitMeteor(impact, targetVelocity, targetRotation, bounds);
+                    }
+
                     destroyed = true;
                     break;
                 }
@@ -324,23 +334,40 @@ namespace Multitask.Gameplay
             });
         }
 
-        private void SpawnMeteor(Vector2 position, Vector2 velocity, float rotationZ, Rect bounds)
+        /// <summary>Splits a broken big meteor into two basic ones that keep falling the same way, a little apart.</summary>
+        private void SplitMeteor(Vector2 position, Vector2 velocity, float rotationZ, Rect bounds)
+        {
+            Vector2 sideways = new(-velocity.y, velocity.x);
+            sideways = sideways.sqrMagnitude > 0.01f ? sideways.normalized : Vector2.right;
+            const float splitOffset = 22f;
+            SpawnMeteor(position + sideways * splitOffset, velocity, rotationZ, bounds, big: false, telegraph: false);
+            SpawnMeteor(position - sideways * splitOffset, velocity, rotationZ, bounds, big: false, telegraph: false);
+        }
+
+        private void SpawnMeteor(Vector2 position, Vector2 velocity, float rotationZ, Rect bounds, bool big = false, bool telegraph = true)
         {
             if (targetPool == null) return;
             StageSprite sprite = targetPool.Rent();
             Sprite[] variants = stage.MeteorSprites;
-            if (variants != null && variants.Length > 0)
+            Sprite chosen = big ? stage.BigMeteorSprite : null;
+            if (chosen == null && variants != null && variants.Length > 0)
             {
-                Sprite variant = variants[Random.Range(0, variants.Length)];
-                if (variant != null)
-                {
-                    sprite.Renderer.sprite = variant;
-                    sprite.Refit();
-                }
+                chosen = variants[Random.Range(0, variants.Length)];
+            }
+
+            if (chosen != null)
+            {
+                sprite.Renderer.sprite = chosen;
+                sprite.Refit();
+            }
+
+            if (big)
+            {
+                sprite.SizePx *= stage.BigMeteorScale;
             }
 
             Sprite telegraphSprite = stage.WarningSprite;
-            bool telegraph = telegraphSprite != null && MeteorTelegraphSeconds > 0f;
+            telegraph &= telegraphSprite != null && MeteorTelegraphSeconds > 0f;
             Vector2 telegraphPosition = position;
             if (telegraph)
             {
@@ -386,8 +413,13 @@ namespace Multitask.Gameplay
                 ActiveStartPosition = position,
                 ActiveRotationZ = rotationZ,
                 TelegraphRemaining = telegraph ? MeteorTelegraphSeconds : 0f,
-                Guide = guide
+                Guide = guide,
+                IsBig = big
             });
+            if (!telegraph)
+            {
+                sprite.Color = new Color(1f, 0.31f, 0.64f);
+            }
         }
 
         // ---- Movement ---------------------------------------------------------------------------------------

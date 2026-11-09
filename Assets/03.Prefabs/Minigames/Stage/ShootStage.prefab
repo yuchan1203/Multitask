@@ -59328,6 +59328,9 @@ MonoBehaviour:
   - {fileID: 3286163911610860551, guid: c7e13f0f765443d77c540a1041d0d608, type: 3}
   - {fileID: 3286163911610860551, guid: 3d680f6e07e15eddd88e279f9fbcc17b, type: 3}
   - {fileID: 3286163911610860551, guid: db6105410f5c2d7107408412d7d1c250, type: 3}
+  BigMeteorSprite: {fileID: 3286163911610860551, guid: 5b2f8c1d7a4e4f09b6d3a1e8c7f20b94, type: 3}
+  BigMeteorChance: 0.2
+  BigMeteorScale: 1.6
   WarningSprite: {fileID: 3286163911610860551, guid: c27bfdc166f1e444a9a570a02d670d7a, type: 3}
   GuideTemplate: {fileID: 1675628961100115574}
   HitStopSeconds: 0.035

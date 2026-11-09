@@ -58,6 +58,12 @@ namespace Multitask.Gameplay
         public StageSprite SpawnTemplate;
         [Tooltip("운석 그림 여러 종류. 비우면 SpawnTemplate의 그림 하나만 쓴다. 크기·판정은 같다.")]
         public Sprite[] MeteorSprites = System.Array.Empty<Sprite>();
+        [Tooltip("큰 운석 그림. 맞으면 기본 운석 2개로 나뉜다. 비우면 큰 운석은 나오지 않는다.")]
+        public Sprite BigMeteorSprite;
+        [Tooltip("큰 운석이 나올 확률(0~1). 기본 운석보다 드물게 나온다.")]
+        [Range(0f, 1f)] public float BigMeteorChance = 0.2f;
+        [Tooltip("큰 운석 크기 배율. 낙하 속도와 피해는 기본 운석과 같다.")]
+        [Min(1f)] public float BigMeteorScale = 1.6f;
         [Tooltip("운석이 오기 전에 가장자리에서 깜빡이는 예고 표시.")]
         public Sprite WarningSprite;
         [Tooltip("운석이 지나갈 줄을 옅게 보여 주는 길잡이 선의 원본(비활성, 늘어나는 상자).")]
