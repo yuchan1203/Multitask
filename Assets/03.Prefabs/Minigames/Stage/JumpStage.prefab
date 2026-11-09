@@ -420,6 +420,18 @@ MonoBehaviour:
   - {fileID: -586669542882899460, guid: 24a684d5d0ecd8d41bdf0fc922bcf761, type: 3}
   TargetSprites: []
   SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
+  JumpElementScale: 1.4
+  JumpSpikeScale: 1.5
+  JumpSpikeSizeRange: {x: 0.85, y: 1.2}
+  JumpPower: 0.75
+  JumpScrollSpeedPx: 144
+  JumpSpikeIntervalSeconds: {x: 2.67, y: 4}
+  JumpSpikeHitForgiveness: 0.5
+  JumpSpikeDamage: {x: 4, y: 6}
+  JumpCoinChance: 0.45
+  JumpCoinHealth: 1
+  JumpCoinHeightPx: {x: 100, y: 120}
+  JumpCoinForgiveness: 1
   VerticalBoardSizePx: {x: 380, y: 95}
   VerticalPlayerSizePx: {x: 28, y: 68}
 --- !u!1 &2995265591511494109

@@ -97,24 +97,33 @@ namespace Multitask.Gameplay
     }
 
     /// <summary>
-    /// A jump under real gravity: 9.81 m/s² pulls the runner down and the take-off speed is what the jump needs to hang in
-    /// the air for 1.2 s. The stage is drawn at 88.3453 px per metre, which makes the peak 156 px, the same as the old
-    /// frame-by-frame table, so the difficulty did not change; only the arc is now a true parabola.
+    /// A jump under real gravity: 9.81 m/s² pulls the runner down. At full power the take-off speed makes the runner hang
+    /// in the air for 1.2 s, and the stage is drawn at 88.3453 px per metre, so the peak is 156 px, the same as the old
+    /// frame-by-frame table. <paramref name="power"/> scales the take-off speed (0.75 = a quarter slower, so a lower and
+    /// shorter jump under the same gravity) and <paramref name="pixelScale"/> zooms the picture (bigger sprites jump
+    /// proportionally higher).
     /// </summary>
     public sealed class JumpMotionModel
     {
         public const float GravityMetersPerSecondSquared = 9.81f;
         public const float PixelsPerMeter = 88.3453f;
-        private const float HangSeconds = 1.2f;
+        private const float FullPowerHangSeconds = 1.2f;
         private const float LandingEpsilon = 1e-4f;
-        private const float TakeoffMetersPerSecond = GravityMetersPerSecondSquared * HangSeconds * 0.5f;
 
+        private readonly float takeoffMetersPerSecond;
+        private readonly float pixelsPerMeter;
         private float elapsed;
         private bool airborne;
 
-        public float PeakHeight => TakeoffMetersPerSecond * TakeoffMetersPerSecond / (2f * GravityMetersPerSecondSquared) * PixelsPerMeter;
+        public JumpMotionModel(float power = 1f, float pixelScale = 1f)
+        {
+            takeoffMetersPerSecond = GravityMetersPerSecondSquared * FullPowerHangSeconds * 0.5f * Mathf.Max(0.05f, power);
+            pixelsPerMeter = PixelsPerMeter * Mathf.Max(0.05f, pixelScale);
+        }
 
-        public float AirtimeSeconds => HangSeconds;
+        public float PeakHeight => takeoffMetersPerSecond * takeoffMetersPerSecond / (2f * GravityMetersPerSecondSquared) * pixelsPerMeter;
+
+        public float AirtimeSeconds => 2f * takeoffMetersPerSecond / GravityMetersPerSecondSquared;
 
         public float Height { get; private set; }
         public bool IsGrounded => !airborne;
@@ -133,14 +142,14 @@ namespace Multitask.Gameplay
             }
 
             elapsed += deltaTime;
-            if (elapsed >= HangSeconds - LandingEpsilon)
+            if (elapsed >= AirtimeSeconds - LandingEpsilon)
             {
                 Reset();
                 return Height;
             }
 
-            float meters = TakeoffMetersPerSecond * elapsed - 0.5f * GravityMetersPerSecondSquared * elapsed * elapsed;
-            Height = Mathf.Max(0f, meters * PixelsPerMeter);
+            float meters = takeoffMetersPerSecond * elapsed - 0.5f * GravityMetersPerSecondSquared * elapsed * elapsed;
+            Height = Mathf.Max(0f, meters * pixelsPerMeter);
             return Height;
         }
 

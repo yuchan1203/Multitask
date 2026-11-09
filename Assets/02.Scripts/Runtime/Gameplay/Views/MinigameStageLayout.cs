@@ -63,6 +63,32 @@ namespace Multitask.Gameplay
         [Tooltip("스프라이트 머티리얼(없으면 기본).")]
         public Material SpriteMaterial;
 
+        [Header("점프 밸런스 (프리팹 인스펙터에서 바로 조절)")]
+        [Tooltip("배경을 뺀 모든 요소(선수·가시·코인·땅)의 확대 배율. 점프 높이와 달리는 속도도 같이 커져서, 난이도는 그대로고 화면에서 크게만 보인다.")]
+        [Min(0.5f)] public float JumpElementScale = 1.4f;
+        [Tooltip("가시 크기 배율. 클수록 가시가 크고 넘기 어렵다.")]
+        [Min(0.2f)] public float JumpSpikeScale = 1.5f;
+        [Tooltip("가시마다 무작위로 곱하는 크기 범위(최소, 최대). 위 배율에 더해진다.")]
+        public Vector2 JumpSpikeSizeRange = new(0.85f, 1.2f);
+        [Tooltip("점프 힘(도약 속도 배율). 1이면 체공 1.2초·정점 156px, 0.75면 체공 0.9초·정점 약 88px. 중력은 실제 값 9.81 m/s²로 고정이다.")]
+        [Range(0.3f, 1.5f)] public float JumpPower = 0.75f;
+        [Tooltip("가시와 땅이 흘러오는 속도(참조 픽셀/초). 난이도 배율이 곱해진다.")]
+        [Min(10f)] public float JumpScrollSpeedPx = 144f;
+        [Tooltip("다음 가시가 나오기까지의 시간 범위(초, 최소·최대). 난이도 배율이 곱해진다. 기본은 예전(4~6초)의 1.5배 빠른 값.")]
+        public Vector2 JumpSpikeIntervalSeconds = new(2.67f, 4f);
+        [Tooltip("가시 판정 크기 비율(그림 크기 대비). 작을수록 너그럽다. 0.5는 그림의 절반 크기에 닿아야 맞는다.")]
+        [Range(0.2f, 1f)] public float JumpSpikeHitForgiveness = 0.5f;
+        [Tooltip("가시에 맞았을 때 피해량 범위(최소, 최대, 정수).")]
+        public Vector2Int JumpSpikeDamage = new(4, 6);
+        [Tooltip("가시 사이 중간 시점에 코인이 나올 확률.")]
+        [Range(0f, 1f)] public float JumpCoinChance = 0.45f;
+        [Tooltip("코인 하나가 회복하는 체력.")]
+        [Min(0f)] public float JumpCoinHealth = 1f;
+        [Tooltip("코인이 뜨는 발 위 높이 범위(최소, 최대, 확대 전 참조 픽셀).")]
+        public Vector2 JumpCoinHeightPx = new(100f, 120f);
+        [Tooltip("코인 판정 크기 비율. 1이면 그림 크기 그대로.")]
+        [Range(0.3f, 1.5f)] public float JumpCoinForgiveness = 1f;
+
         [Header("세로 변형 (칸피하기 W/S·↑↓)")]
         [Tooltip("세로 변형일 때 보드 크기. 보드는 90도 돌아간다.")]
         public Vector2 VerticalBoardSizePx = new(380f, 95f);

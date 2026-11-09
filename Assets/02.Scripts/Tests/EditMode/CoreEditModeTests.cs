@@ -326,7 +326,8 @@ namespace Multitask.Tests.EditMode
             Assert.That(module.ActiveHazardCount, Is.EqualTo(0));
         }
 
-        private JumpMinigameModule CreateJumpMeadow(Action<float> onHeal, out MinigameStageLayout stage)
+        private JumpMinigameModule CreateJumpMeadow(Action<float> onHeal, out MinigameStageLayout stage,
+            Action<MinigameStageLayout> tweak = null, Action<float> onDamage = null)
         {
             RectTransform area = CreateRect("JumpMeadowArea", new Vector2(400f, 300f));
             WorldStageHost host = WorldStageHost.Create(area, Color.black);
@@ -334,9 +335,10 @@ namespace Multitask.Tests.EditMode
             var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<MinigameStageLayout>("Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab");
             stage = UnityEngine.Object.Instantiate(prefab, host.Root, false);
             stage.transform.localPosition = Vector3.zero;
+            tweak?.Invoke(stage);
             JumpMinigameModule module = Track(new GameObject("JumpMeadowModule")).AddComponent<JumpMinigameModule>();
             module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.RightShift, null);
-            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, _ => { }, onHeal));
+            module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, onDamage ?? (_ => { }), onHeal));
             module.StartGame();
             return module;
         }
@@ -345,20 +347,58 @@ namespace Multitask.Tests.EditMode
         public void Jump_ACoinAboveTheGroundGivesOneHealthOnlyToAJumpThatCatchesIt()
         {
             float healed = 0f;
-            JumpMinigameModule module = CreateJumpMeadow(amount => healed += amount, out _);
+            // No natural coins: only the ones this test places.
+            JumpMinigameModule module = CreateJumpMeadow(amount => healed += amount, out _, layout => layout.JumpCoinChance = 0f);
             module.SpawnCoinForTest(110f);
             for (int index = 0; index < 50; index++) module.TickGame(0.02f, false);
             Assert.That(healed, Is.Zero, "Running underneath a coin does not catch it.");
             for (int index = 0; index < 100; index++) module.TickGame(0.02f, false);
-            var coinsLeft = new List<StageObjectSnapshot>();
-            module.CopyCoins(coinsLeft);
-            Assert.That(coinsLeft.Any(coin => coin.Position.x > -50f), Is.False, "The missed coin slides off the stage.");
+            Assert.That(module.ActiveCoinCount, Is.Zero, "The missed coin slides off the stage.");
 
             healed = 0f;
             module.SpawnCoinForTest(110f);
             module.TickGame(0.02f, true);
             for (int index = 0; index < 12; index++) module.TickGame(0.02f, false);
             Assert.That(healed, Is.EqualTo(1f), "A jump that reaches the coin heals exactly one point.");
+        }
+
+        [Test]
+        public void Jump_TheBiggestSpikeCanStillBeClearedWithAComfortableTimingWindow()
+        {
+            // Largest spike, one spike only: count how many jump moments (every 0.02 s) get over it without a scratch.
+            int clearingStarts = 0;
+            for (int start = 0; start < 160; start++)
+            {
+                float damage = 0f;
+                JumpMinigameModule module = CreateJumpMeadow(_ => { }, out MinigameStageLayout stage, layout =>
+                {
+                    layout.JumpSpikeSizeRange = new Vector2(layout.JumpSpikeSizeRange.y, layout.JumpSpikeSizeRange.y);
+                    layout.JumpSpikeIntervalSeconds = new Vector2(1000f, 1000f);
+                    layout.JumpCoinChance = 0f;
+                }, amount => damage += amount);
+                for (int tick = 0; tick < 400; tick++)
+                {
+                    module.TickGame(0.02f, tick == start);
+                }
+
+                if (damage <= 0f) clearingStarts++;
+                UnityEngine.Object.DestroyImmediate(stage.transform.root.gameObject);
+            }
+
+            Assert.That(clearingStarts, Is.GreaterThanOrEqualTo(6), "The jump has to leave at least ~0.12 s of timing room over the biggest spike.");
+        }
+
+        [Test]
+        public void Jump_BalanceDefaultsMatchTheRequestedTuning()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<MinigameStageLayout>("Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab");
+            Assert.That(prefab.JumpSpikeScale, Is.EqualTo(1.5f).Within(0.001f));
+            Assert.That(prefab.JumpPower, Is.EqualTo(0.75f).Within(0.001f));
+            Assert.That(prefab.JumpElementScale, Is.GreaterThan(1f));
+            Assert.That(prefab.JumpSpikeIntervalSeconds.y, Is.EqualTo(6f / 1.5f).Within(0.01f), "Spikes come 1.5x as often as the old 4 to 6 seconds.");
+            var weak = new JumpMotionModel(0.75f);
+            Assert.That(weak.AirtimeSeconds, Is.EqualTo(0.9f).Within(0.001f));
+            Assert.That(weak.PeakHeight, Is.EqualTo(156f * 0.75f * 0.75f).Within(0.01f));
         }
 
         [Test]

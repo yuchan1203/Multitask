@@ -18,20 +18,13 @@ namespace Multitask.Gameplay
         private const float ObstacleSpeed = 144f;
         private const float PlayerHomeScaleX = -1f;
         private const float PlayerAirLeanZ = -6f;
-        /// <summary>Height of the ground surface above the bottom edge.</summary>
-        private const float GroundSurfacePx = 44f;
-        private const float GroundTilePx = 56f;
-        /// <summary>Feet height above the bottom edge: a few pixels below the surface so the blob stands in the grass.</summary>
-        private const float FeetOffsetPx = GroundSurfacePx - 3f;
+        private const float BaseGroundSurfacePx = 44f;
+        private const float BaseGroundTilePx = 56f;
+        private const float BaseFeetSinkPx = 3f;
+        /// <summary>How far the spike sinks into the ground so its base is hidden behind the grass (before the zoom).</summary>
+        private const float BaseSpikeSinkPx = 8f;
         private const float RunFrameSeconds = 0.04f;
         private const float DustSeconds = 0.4f;
-        private const float CoinChance = 0.45f;
-        /// <summary>How far the spike sinks into the ground so its base is hidden behind the grass.</summary>
-        private const float SpikeSinkPx = 8f;
-        private const float CoinHealth = 1f;
-        private const float CoinHeightMinPx = 100f;
-        private const float CoinHeightMaxPx = 120f;
-        private const float CoinForgiveness = 1f;
         private static readonly Color DustColor = new(1f, 1f, 1f, 0.8f);
         private static readonly Color CoinDustColor = new(1f, 0.85f, 0.25f, 0.95f);
 
@@ -65,7 +58,7 @@ namespace Multitask.Gameplay
         private readonly List<StageSprite> layerCopies = new();
         private readonly List<float> layerOffsets = new();
         private readonly List<Dust> dusts = new();
-        private readonly JumpMotionModel motion = new();
+        private JumpMotionModel motion = new();
         private WorldStageHost host;
         private MinigameStageLayout stage;
         private StageSpritePool pool;
@@ -94,6 +87,12 @@ namespace Multitask.Gameplay
         {
             host = stageHost;
             stage = layout;
+            // Zoom everything but the hills; the base sizes live in the prefab.
+            float zoom = Zoom;
+            stage.Player.SizePx *= zoom;
+            stage.SpawnTemplate.SizePx *= zoom;
+            if (stage.CoinTemplate != null) stage.CoinTemplate.SizePx *= zoom;
+            motion = new JumpMotionModel(stage.JumpPower, zoom);
             pool = new StageSpritePool(stage.SpawnTemplate, stage.transform);
             coinPool = stage.CoinTemplate != null ? new StageSpritePool(stage.CoinTemplate, stage.transform) : null;
             groundPool = stage.Ground != null ? new StageSpritePool(stage.Ground, stage.transform) : null;
@@ -194,7 +193,7 @@ namespace Multitask.Gameplay
             if (spawnTimer <= 0f)
             {
                 SpawnObstacle();
-                spawnTimer = Random.Range(4f, 6f) * SpawnIntervalScale;
+                spawnTimer = NextSpikeInterval();
                 PlanCoin();
             }
 
@@ -203,7 +202,7 @@ namespace Multitask.Gameplay
                 coinTimer -= deltaTime;
                 if (coinTimer < 0f)
                 {
-                    SpawnCoin(host.BoundsPx.xMin - 50f, Random.Range(CoinHeightMinPx, CoinHeightMaxPx));
+                    SpawnCoin(host.BoundsPx.xMin - 50f * Zoom, Random.Range(stage.JumpCoinHeightPx.x, stage.JumpCoinHeightPx.y) * Zoom);
                 }
             }
 
@@ -213,13 +212,13 @@ namespace Multitask.Gameplay
                 ObstacleState obstacle = obstacles[index];
                 float deltaX = obstacle.Speed * deltaTime;
                 obstacle.Sprite.Position += Vector2.right * deltaX;
-                if (StageSprite.Overlaps(stage.Player, obstacle.Sprite, 0.78f))
+                if (StageSprite.Overlaps(stage.Player, obstacle.Sprite, stage.JumpSpikeHitForgiveness))
                 {
                     BurstDust(obstacle.Sprite.Position, 7, 1.4f, DustColor);
                     ReturnObstacle(index);
                     audioService?.PlayJumpHurdleHit();
                     damageFlash = 0.2f;
-                    Context.ApplyDamage(Random.Range(4, 7));
+                    Context.ApplyDamage(Random.Range(stage.JumpSpikeDamage.x, stage.JumpSpikeDamage.y + 1));
                     if (!IsRunning)
                     {
                         return;
@@ -242,7 +241,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStarted()
         {
             ResetView();
-            spawnTimer = Random.Range(4f, 6f) * SpawnIntervalScale;
+            spawnTimer = NextSpikeInterval();
             SpawnObstacle();
             PlanCoin();
         }
@@ -266,7 +265,7 @@ namespace Multitask.Gameplay
         /// </summary>
         private void PlanCoin()
         {
-            coinTimer = coinPool != null && Random.value < CoinChance ? spawnTimer * 0.5f : -1f;
+            coinTimer = coinPool != null && Random.value < stage.JumpCoinChance ? spawnTimer * 0.5f : -1f;
         }
 
         private void SpawnObstacle()
@@ -277,14 +276,14 @@ namespace Multitask.Gameplay
             }
 
             StageSprite sprite = pool.Rent();
-            float scale = Random.Range(0.85f, 1.2f);
+            float scale = Random.Range(stage.JumpSpikeSizeRange.x, stage.JumpSpikeSizeRange.y) * stage.JumpSpikeScale;
             sprite.Scale = Vector2.one * scale;
             sprite.RotationZ = 0f;
             Rect bounds = host.BoundsPx;
-            float x = bounds.xMin - 50f;
-            sprite.Position = new Vector2(x, bounds.yMin + sprite.SizePx.y * scale * 0.5f + FeetOffsetPx - SpikeSinkPx);
+            float x = bounds.xMin - 50f * Zoom;
+            sprite.Position = new Vector2(x, bounds.yMin + sprite.SizePx.y * scale * 0.5f + FeetOffsetPx - BaseSpikeSinkPx * Zoom);
             sprite.SetArt(stage.SpawnTemplate.Art, Color.white);
-            obstacles.Add(new ObstacleState { Sprite = sprite, Speed = ObstacleSpeed * ObjectSpeedScale });
+            obstacles.Add(new ObstacleState { Sprite = sprite, Speed = TrackSpeed });
         }
 
         private void SpawnCoin(float x, float heightAboveFeetPx)
@@ -307,12 +306,12 @@ namespace Multitask.Gameplay
                 position.y = coin.BaseY + Mathf.Sin(coin.Age * 4f) * 3f;
                 coin.Sprite.Position = position;
                 coin.Sprite.Scale = new Vector2(0.6f + 0.4f * Mathf.Abs(Mathf.Cos(coin.Age * 3.5f)), 1f);
-                if (StageSprite.Overlaps(stage.Player, coin.Sprite, CoinForgiveness))
+                if (StageSprite.Overlaps(stage.Player, coin.Sprite, stage.JumpCoinForgiveness))
                 {
                     BurstDust(position, 6, 0.9f, CoinDustColor);
                     ReturnCoin(index);
                     audioService?.PlayJumpCoin();
-                    Context.ApplyHeal(CoinHealth);
+                    Context.ApplyHeal(stage.JumpCoinHealth);
                     continue;
                 }
 
@@ -390,7 +389,17 @@ namespace Multitask.Gameplay
 
         // ---- Scenery ----------------------------------------------------------------------------------------
 
-        private float TrackSpeed => ObstacleSpeed * ObjectSpeedScale;
+        private float Zoom => stage != null ? Mathf.Max(0.1f, stage.JumpElementScale) : 1f;
+        private float GroundSurfacePx => BaseGroundSurfacePx * Zoom;
+        private float GroundTilePx => BaseGroundTilePx * Zoom;
+        /// <summary>Feet height above the bottom edge: a few pixels below the surface so the blob stands in the grass.</summary>
+        private float FeetOffsetPx => GroundSurfacePx - BaseFeetSinkPx * Zoom;
+        private float TrackSpeed => stage.JumpScrollSpeedPx * Zoom * ObjectSpeedScale;
+
+        private float NextSpikeInterval()
+        {
+            return Random.Range(stage.JumpSpikeIntervalSeconds.x, stage.JumpSpikeIntervalSeconds.y) * SpawnIntervalScale;
+        }
 
         private StageSprite[] Layers()
         {
@@ -454,7 +463,7 @@ namespace Multitask.Gameplay
                 for (int index = 0; index < count; index++)
                 {
                     StageSprite tile = groundPool.Rent();
-                    tile.SizePx = new Vector2(GroundTilePx, GroundTilePx);
+                    tile.SizePx = new Vector2(GroundTilePx + 1f, GroundTilePx);
                     tile.Position = new Vector2(bounds.xMin - GroundTilePx + index * GroundTilePx, bounds.yMin + GroundSurfacePx - GroundTilePx * 0.5f);
                     groundTiles.Add(tile);
                 }
@@ -519,14 +528,14 @@ namespace Multitask.Gameplay
             for (int index = 0; index < count; index++)
             {
                 StageSprite sprite = dustPool.Rent();
-                float size = Random.Range(10f, 18f) * strength;
+                float size = Random.Range(10f, 18f) * strength * Zoom;
                 sprite.SizePx = new Vector2(size, size);
                 sprite.Position = origin + new Vector2(Random.Range(-8f, 8f), Random.Range(0f, 4f));
                 sprite.Color = color;
                 dusts.Add(new Dust
                 {
                     Sprite = sprite,
-                    Velocity = new Vector2(Random.Range(-60f, 60f), Random.Range(14f, 46f)) * strength,
+                    Velocity = new Vector2(Random.Range(-60f, 60f), Random.Range(14f, 46f)) * strength * Zoom,
                     StartSizePx = size,
                     Color = color
                 });
