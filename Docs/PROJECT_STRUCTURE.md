@@ -23,7 +23,10 @@ Assets/
 │  └─ <미니게임>/States/  피격·경고·단계 같은 상태별 그림 (`SpriteLibrary`가 연결)
 ├─ 06.Sounds/
 │  ├─ BGM/               배경음
-│  └─ SFX/               효과음. UI/(버튼·도감·화면 전환·bind-fail), Session/(스테이지·세션 결과·reward·timer-warning), Minigame/(플레이 중 효과음)
+│  ├─ UI/                버튼·도감·화면 전환·bind-fail
+│  ├─ Session/           스테이지·세션 결과·reward·timer-warning
+│  ├─ M_<미니게임>/      한 미니게임에서만 쓰는 효과음 (`<게임><이름>Clip` 형식)
+│  └─ Lagacy/            여러 미니게임이 함께 쓰거나 미사용인 효과음. 나중에 정리·삭제 예정
 ├─ 07.Datas/              (이하 `Data/`)
 │  ├─ Catalog/Catalog.asset  도감 11페이지 설명 (에디터에서 수정)
 │  ├─ Visuals/           MinigameThemePalette(슬롯 배경색, Inspector HEX), SpriteLibrary, MinigameViews
@@ -65,7 +68,7 @@ Assets/
 - 개별 게임 규칙: `Runtime/Gameplay/Modules`
 - 세션 시간·체력·진행: `Runtime/Session`
 - 입력 매핑: `Runtime/Input`
-- 효과음·BGM 교체: `Assets/06.Sounds/BGM`, `Assets/06.Sounds/SFX`
+- 효과음·BGM 교체: `Assets/06.Sounds` (BGM, UI, Session, M_*)
 - 게임 Sprite 교체: `Assets/04.Sprites/<미니게임>`, `Data/Visuals/SpriteLibrary.asset`
 
 이식판의 기본 게임 입력은 WASD, 방향키, 넘버패드 0, Space다. Space와 동작 A(논리 `RightShiftAction`)는 별도 변형이다. 상세 규칙은 `Docs/GAME_DESIGN_SPEC.md`를 따른다.

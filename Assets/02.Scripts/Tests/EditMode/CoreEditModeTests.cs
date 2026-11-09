@@ -1712,15 +1712,15 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.AssignedMusicCount, Is.EqualTo(7));
                 Assert.That(audio.AssignedEffectCount, Is.EqualTo(17));
                 Assert.That(audio.TimerWarningClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Session/timer-warning.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Session/timer-warning.wav")));
                 Assert.That(audio.BindFailClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/UI/bind-fail.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/UI/bind-fail.wav")));
                 Assert.That(audio.StageClearClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Session/session-clear.mp3")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Session/session-clear.mp3")));
                 Assert.That(audio.CatchRewardClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Session/reward.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Session/reward.wav")));
                 Assert.That(audio.ShootLaserClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/SFX/Minigame/shoot.wav")));
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Lagacy/shoot.wav")));
                 // Last, so a checkout without the LFS audio still runs every other check above.
                 Assert.That(audio.FlightFlapClip, Is.Not.Null);
                 Assert.That(audio.FlightPlaneClip, Is.Not.Null);
