@@ -104,7 +104,7 @@ Assets/
 
 ### 미니게임 프리팹
 
-`Assets/03.Prefabs/Minigames/Stage/{가족}Stage.prefab` 11개(모두 월드 무대). 피하기·클릭·칸피하기·칸피하기XY·점프·들어가기 6개는 루트의 `MinigameStageLayout`이 역할(플레이어, 생성 원본, 배경 등)을 `StageSprite`로 참조하고, 날기·받기·양궁·균형·쏘기는 각자의 `*StageView`를 쓴다(쏘기는 `ShootStageView`, 그림은 `04.Sprites/Shoot/Defense/`, 빌더는 `Multitask/Stage/Rebuild Shoot Stage Prefab`). 각 칸의 툴팁에 어떤 가족이 쓰는지 적혀 있다.
+`Assets/03.Prefabs/Minigames/Stage/{가족}Stage.prefab` 11개(모두 월드 무대). 피하기·클릭·칸피하기·칸피하기XY·점프·들어가기 6개는 루트에 가족별 레이아웃(`DodgeStageLayout`, `LaneDodgeStageLayout`, `GridDodgeStageLayout`, `JumpStageLayout`, `EnterTargetStageLayout`, `ClickGaugeStageLayout`)을 두고, 이들은 공통 `MinigameStageLayout`(배경·플레이어·생성 원본)을 상속한다. 날기·받기·양궁·균형·쏘기는 각자의 `*StageView`를 쓰며, 11개 모두 최상위 `StageViewBase`(카메라·머티리얼)를 상속한다. 밸런스 값은 각 루트 컴포넌트의 인스펙터에서 바꾼다(쏘기는 `ShootStageView`, 그림은 `04.Sprites/Shoot/Defense/`, 빌더는 `Multitask/Stage/Rebuild Shoot Stage Prefab`). 각 칸의 툴팁에 어떤 가족이 쓰는지 적혀 있다.
 
 - 위치·크기·그림·색은 프리팹에서 바꾼다. 플레이어 기본 그림과 장애물 원본 그림도 프리팹의 Image가 기준이다.
 - 피격 그림, 받기 음식 7종, 양궁 활 단계 같은 상태별 그림은 `Data/Visuals/SpriteLibrary.asset`에서 바꾼다.
