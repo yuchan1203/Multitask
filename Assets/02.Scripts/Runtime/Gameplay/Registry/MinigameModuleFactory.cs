@@ -92,15 +92,20 @@ namespace Multitask.Gameplay
                 return CreateBalance(area, definition);
             }
 
+            if (definition.ModuleKind == MinigameModuleKind.Shoot)
+            {
+                return CreateShoot(area, definition);
+            }
+
             return CreateArcade(area, definition);
         }
 
-        /// <summary>Dodge, lane dodge, grid dodge, jump, shoot, enter target and click gauge: one world stage each.</summary>
+        /// <summary>Dodge, lane dodge, grid dodge, jump, enter target and click gauge: one shared-layout world stage each.</summary>
         private IMinigameModule CreateArcade(RectTransform area, MinigameDefinition definition)
         {
             MinigameModuleKind kind = definition.ModuleKind;
             if (kind is not (MinigameModuleKind.LaneDodge or MinigameModuleKind.GridDodge or MinigameModuleKind.Jump or
-                MinigameModuleKind.Dodge or MinigameModuleKind.ClickGauge or MinigameModuleKind.Shoot or MinigameModuleKind.EnterTarget))
+                MinigameModuleKind.Dodge or MinigameModuleKind.ClickGauge or MinigameModuleKind.EnterTarget))
             {
                 throw new InvalidOperationException($"No runtime module is registered for minigame '{definition.Id}'.");
             }
@@ -152,15 +157,6 @@ namespace Multitask.Gameplay
                 module.ConfigureStage(host, stage, ActionKey(definition.ControlScheme), audioService);
                 return module;
             }
-            case MinigameModuleKind.Shoot:
-            {
-                bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
-                AxisKeys(definition.ControlScheme, out Key left, out Key right);
-                ShootMinigameModule module = area.gameObject.AddComponent<ShootMinigameModule>();
-                module.SetDefinition(definition);
-                module.ConfigureStage(host, stage, left, right, vertical, audioService);
-                return module;
-            }
             default:
             {
                 TwoAxisKeys(definition.ControlScheme, out Key left, out Key right, out Key down, out Key up);
@@ -170,6 +166,29 @@ namespace Multitask.Gameplay
                 return module;
             }
             }
+        }
+
+        private IMinigameModule CreateShoot(RectTransform area, MinigameDefinition definition)
+        {
+            WorldStageHost host = WorldStageHost.Create(area, MinigameThemeColors.SlotBackground(MinigameModuleKind.Shoot));
+            ShootStageView prefab = viewSet != null ? viewSet.ShootStage : null;
+            ShootStageView stage = prefab != null
+                ? Object.Instantiate(prefab, host.Root, false)
+                : BuildDefaultShootStage(host.Root);
+            stage.transform.localPosition = Vector3.zero;
+            bool vertical = MinigameControlUtility.UsesVerticalPlayAxis(definition.ControlScheme);
+            AxisKeys(definition.ControlScheme, out Key left, out Key right);
+            ShootMinigameModule module = area.gameObject.AddComponent<ShootMinigameModule>();
+            module.SetDefinition(definition);
+            module.ConfigureStage(host, stage, left, right, vertical, audioService);
+            return module;
+        }
+
+        /// <summary>The code-defined shoot stage (horizontal variant). Also the source for ShootStage.prefab.</summary>
+        public ShootStageView BuildDefaultShootStage(Transform parent)
+        {
+            return ShootStageView.BuildDefault(parent, spriteLibrary?.ShootPlayer, spriteLibrary?.ShootPlayerHit,
+                spriteLibrary?.ShootProjectile, spriteLibrary?.ShootTarget, spriteLibrary?.ShootWarning);
         }
 
         private IMinigameModule CreateBalance(RectTransform area, MinigameDefinition definition)
@@ -279,13 +298,6 @@ namespace Multitask.Gameplay
                 stage.SpawnTemplate = CreateTemplate("ConfettiTemplate", root, null, new Vector2(13f, 22f), UiFactory.Cyan);
                 break;
             }
-            case MinigameModuleKind.Shoot:
-                stage.Player = StageSprite.Create("Player", root, spriteLibrary?.ShootPlayer, new Vector2(58f, 58f), 3, UiFactory.Cyan);
-                stage.PlayerHitSprite = spriteLibrary?.ShootPlayerHit;
-                stage.ShotTemplate = CreateTemplate("ShotTemplate", root, spriteLibrary?.ShootProjectile, new Vector2(12f, 42f), UiFactory.Cyan);
-                stage.SpawnTemplate = CreateTemplate("TargetTemplate", root, spriteLibrary?.ShootTarget, new Vector2(58f, 58f), UiFactory.Magenta);
-                stage.WarningSprite = spriteLibrary?.ShootWarning;
-                break;
             case MinigameModuleKind.EnterTarget:
                 stage.Target = StageSprite.Create("Target", root, spriteLibrary?.EnterTarget, new Vector2(74f, 74f), 2, UiFactory.Lime);
                 stage.Player = StageSprite.Create("Player", root, spriteLibrary?.EnterPlayer, new Vector2(42f, 42f), 3, UiFactory.Cyan);

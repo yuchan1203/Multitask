@@ -558,7 +558,7 @@ namespace Multitask.Tests.PlayMode
             controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
             controller.CompleteIntro();
 
-            string[] families = { "dodge", "click", "lane-dodge", "xy-dodge", "jump", "shoot", "enter" };
+            string[] families = { "dodge", "click", "lane-dodge", "xy-dodge", "jump", "enter" };
             foreach (string familyId in families)
             {
                 controller.OpenCatalog();
@@ -633,6 +633,56 @@ namespace Multitask.Tests.PlayMode
             Assert.That(stage.MotionScale, Is.EqualTo(0.5f));
             BalanceMinigameModule module = controller.View.PracticeArea.GetComponent<BalanceMinigameModule>();
             Assert.That(module.MotionScale, Is.EqualTo(0.5f));
+
+            controller.QuitPractice();
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            Assert.That(host == null, Is.True, "Leaving practice destroys the stage with the play area.");
+            controller.AccountStore.IsolateInMemory();
+            yield return PlayModeBoot.Unload(controller);
+        }
+
+        [UnityTest]
+        public IEnumerator Practice_ShootShowsAWorldStageWithTheTurretMeteorsAndDefenceLine()
+        {
+            GameController controller = null;
+            yield return PlayModeBoot.Load(value => controller = value);
+            controller.ConfigureSeedPolicyForTests(useFixedSeed: true, seed: 1);
+
+            controller.CompleteIntro();
+            controller.OpenCatalog();
+            yield return PlayModeBoot.Wait(controller);
+            int shootPage = -1;
+            for (int index = 0; index < controller.Catalog.PageCount; index++)
+            {
+                if (controller.Catalog.GetFamilyId(index) == "shoot") shootPage = index;
+            }
+
+            Assert.That(shootPage, Is.GreaterThanOrEqualTo(0), "The catalog lists the shoot family.");
+            controller.SelectCatalogPage(shootPage);
+            controller.OpenPracticeSetup();
+            controller.StartPractice(0);
+            yield return PlayModeBoot.Wait(controller);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();
+
+            Assert.That(controller.Practice.Definition.FamilyId, Is.EqualTo("shoot"));
+            WorldStageHost host = controller.View.PracticeArea.GetComponentInChildren<WorldStageHost>();
+            Assert.That(host, Is.Not.Null, "Shoot is drawn by a world stage inside the practice area.");
+            Assert.That(host.StageCamera.enabled, Is.True);
+            Assert.That(host.StageCamera.targetTexture.depth, Is.GreaterThan(0));
+            ShootStageView stage = host.Root.GetComponentInChildren<ShootStageView>();
+            Assert.That(stage, Is.Not.Null, "The shoot stage prefab has its own view component.");
+            Assert.That(stage.MeteorSprites.Length, Is.EqualTo(3));
+            Assert.That(stage.StarsFar, Is.Not.Null);
+            Assert.That(stage.Player.HasArt, Is.True);
+            ShootMinigameModule module = controller.View.PracticeArea.GetComponent<ShootMinigameModule>();
+            Assert.That(module.IsRunning, Is.True);
+
+            // The sky is seeded with stars on the first frame, and the module keeps the turret on the defence line.
+            Assert.That(stage.StarsFar.particleCount, Is.GreaterThan(0));
+            Assert.That(stage.Ground.SizePx.x, Is.GreaterThan(0f));
 
             controller.QuitPractice();
             yield return PlayModeBoot.Wait(controller);

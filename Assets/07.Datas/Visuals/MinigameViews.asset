@@ -23,11 +23,10 @@ MonoBehaviour:
     Prefab: {fileID: 3034809735156905832, guid: 638cb475f0c168044bb7a4b34b2ee2c8, type: 3}
   - Kind: 6
     Prefab: {fileID: 7412750667961475231, guid: e8f33d99a5794fc4bac5654543bc7b55, type: 3}
-  - Kind: 7
-    Prefab: {fileID: 6019705014661251747, guid: f02edebd2a33cec4787c1bcdeecf304d, type: 3}
   - Kind: 11
     Prefab: {fileID: 4543718442428249295, guid: 51c0920de0b826c408e2ca44775c4568, type: 3}
   flightStage: {fileID: 2343150056832971617, guid: 4a0ef5c416236ad468129ae2ee98b708, type: 3}
   catchStage: {fileID: 6144337622410642404, guid: 794d3368e7ca4b24184fc4724b19845f, type: 3}
   archeryStage: {fileID: 6358720611021779102, guid: 525de4fa4b24d674aa0f1ebba40d864e, type: 3}
   balanceStage: {fileID: 7560790637679129829, guid: f5011235b507a7245845ccd521dd26fe, type: 3}
+  shootStage: {fileID: 8433579780753424958, guid: f02edebd2a33cec4787c1bcdeecf304d, type: 3}

@@ -188,6 +188,17 @@ namespace Multitask.Tests.EditMode
             return stage;
         }
 
+        /// <summary>The shoot family on its own code-built world stage (no pictures: every picture is a plain box).</summary>
+        private ShootStageView CreateShootStage(out WorldStageHost host, Vector2? size = null)
+        {
+            RectTransform area = CreateRect("ShootArea", size ?? new Vector2(400f, 300f));
+            host = WorldStageHost.Create(area, Color.black);
+            var factory = new MinigameModuleFactory(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            ShootStageView stage = factory.BuildDefaultShootStage(host.Root);
+            Track(host.gameObject);
+            return stage;
+        }
+
         private static MinigameContext ArcadeContext(Action<float> onDamage = null) =>
             new(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, onDamage ?? (_ => { }));
 
@@ -210,7 +221,7 @@ namespace Multitask.Tests.EditMode
         }
 
         /// <summary>The active spawned sprite (a clone of the template) that is furthest along one axis.</summary>
-        private static StageSprite FindActiveClone(MinigameStageLayout stage, string templateName, Func<StageSprite, float> axis, bool findMax)
+        private static StageSprite FindActiveClone(Component stage, string templateName, Func<StageSprite, float> axis, bool findMax)
         {
             StageSprite best = null;
             float bestValue = findMax ? float.MinValue : float.MaxValue;
@@ -370,16 +381,137 @@ namespace Multitask.Tests.EditMode
         [Test]
         public void Shoot_VerticalMeteorsFaceTravelWithPlus90WhileMovingRight()
         {
-            MinigameStageLayout stage = CreateArcadeStage(MinigameModuleKind.Shoot, out WorldStageHost host);
+            ShootStageView stage = CreateShootStage(out WorldStageHost host);
             ShootMinigameModule module = Track(new GameObject("ShootMeteorModule")).AddComponent<ShootMinigameModule>();
             module.ConfigureStage(host, stage, Key.S, Key.W, true, null);
             module.Initialize(ArcadeContext());
             module.StartGame();
-            module.TickGame(2.5f, 0f);
+            // The first meteor appears after 2s and has fallen for the whole step; 2s of travel (180px) from the
+            // left edge (-212px) is still left of the centre.
+            module.TickGame(2f, 0f);
             StageSprite meteor = FindActiveClone(stage, "TargetTemplate", sprite => sprite.Position.x, findMax: false);
             Assert.That(Mathf.Abs(Mathf.DeltaAngle(meteor.RotationZ, 90f)), Is.LessThan(0.5f),
                 "WS meteors should face left→right travel with +90° Z.");
             Assert.That(meteor.Position.x, Is.LessThan(0f), "WS meteors should spawn from the left edge.");
+        }
+
+        private ShootMinigameModule CreateShootModule(bool vertical, out ShootStageView stage, Action<float> onDamage = null)
+        {
+            stage = CreateShootStage(out WorldStageHost host);
+            ShootMinigameModule module = Track(new GameObject("ShootModule")).AddComponent<ShootMinigameModule>();
+            module.ConfigureStage(host, stage, vertical ? Key.S : Key.LeftArrow, vertical ? Key.W : Key.RightArrow, vertical, null);
+            module.Initialize(ArcadeContext(onDamage));
+            module.StartGame();
+            return module;
+        }
+
+        [Test]
+        public void Shoot_BreakingAMeteorCountsAComboFreezesBrieflyAndShakesTheScreen()
+        {
+            ShootMinigameModule module = CreateShootModule(false, out ShootStageView stage);
+            module.TickGame(2f, 0f);
+            StageSprite meteor = FindActiveClone(stage, "TargetTemplate", sprite => sprite.Position.y, findMax: false);
+            meteor.Position = new Vector2(module.PlayerPosition.x, module.PlayerPosition.y + 200f);
+            for (int step = 0; step < 80 && module.DestroyedTargets == 0; step++)
+            {
+                module.TickGame(0.02f, 0f);
+            }
+
+            Assert.That(module.DestroyedTargets, Is.EqualTo(1), "The turret's own shot should break a meteor straight above it.");
+            Assert.That(module.Combo, Is.EqualTo(1));
+            Assert.That(module.IsHitStopActive, Is.True);
+            Assert.That(module.CameraShakeStrengthPx, Is.GreaterThan(0f));
+
+            // While frozen, the turret does not slide even with a key held.
+            Vector2 before = module.PlayerPosition;
+            module.TickGame(0.01f, 1f);
+            Assert.That(module.PlayerPosition, Is.EqualTo(before));
+            for (int step = 0; step < 6; step++)
+            {
+                module.TickGame(0.02f, 0f);
+            }
+
+            Assert.That(module.IsHitStopActive, Is.False, "The freeze is only a few frames long.");
+        }
+
+        [Test]
+        public void Shoot_AMeteorReachingTheDefenceLineHurtsTheBaseAtItsGroundEdge()
+        {
+            foreach (bool vertical in new[] { false, true })
+            {
+                int damage = 0;
+                ShootMinigameModule module = CreateShootModule(vertical, out ShootStageView stage, amount => damage += Mathf.RoundToInt(amount));
+                module.TickGame(2f, 0f);
+                StageSprite meteor = FindActiveClone(stage, "TargetTemplate", sprite => sprite.Position.y, findMax: false);
+                Rect bounds = module.BoundsPx;
+                // One pixel above the line (the top of the ground band), away from the turret.
+                meteor.Position = vertical
+                    ? new Vector2(bounds.xMax - stage.GroundThicknessPx - 1f, 110f)
+                    : new Vector2(110f, bounds.yMin + stage.GroundThicknessPx + 1f);
+                Assert.That(damage, Is.Zero);
+                module.TickGame(0.05f, 0f);
+                Assert.That(damage, Is.InRange(9, 11), vertical ? "Up/down variant: the right edge is the line." : "Left/right variant: the bottom edge is the line.");
+                Assert.That(module.ActiveTargetCount, Is.Zero);
+                Assert.That(module.CameraShakeStrengthPx, Is.GreaterThan(0f));
+                module.StopGame();
+            }
+        }
+
+        [Test]
+        public void Shoot_ATelegraphedMeteorShowsAFaintLaneUntilItStartsToFall()
+        {
+            ShootStageView stage = CreateShootStage(out WorldStageHost host);
+            stage.WarningSprite = Track(Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f)));
+            ShootMinigameModule module = Track(new GameObject("ShootLaneModule")).AddComponent<ShootMinigameModule>();
+            module.ConfigureStage(host, stage, Key.LeftArrow, Key.RightArrow, false, null);
+            module.Initialize(ArcadeContext());
+            module.StartGame();
+            module.TickGame(1.99f, 0f);
+            module.TickGame(0.02f, 0f);
+            Assert.That(module.ActiveTargetCount, Is.EqualTo(1));
+            Assert.That(stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == "GuideTemplate"), Is.EqualTo(1),
+                "The warning lane is on while the meteor blinks at the edge.");
+
+            module.TickGame(0.8f, 0f);
+            Assert.That(stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == "GuideTemplate"), Is.Zero,
+                "The lane goes away once the meteor falls.");
+        }
+
+        [Test]
+        public void Shoot_MeteorsPickOneOfTheStagesPictures()
+        {
+            ShootStageView stage = CreateShootStage(out WorldStageHost host);
+            Sprite first = Track(Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f)));
+            Sprite second = Track(Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f)));
+            stage.MeteorSprites = new[] { first, second };
+            ShootMinigameModule module = Track(new GameObject("ShootVariantModule")).AddComponent<ShootMinigameModule>();
+            module.ConfigureStage(host, stage, Key.LeftArrow, Key.RightArrow, false, null);
+            module.Initialize(ArcadeContext());
+            module.StartGame();
+            module.TickGame(2f, 0f);
+            StageSprite meteor = FindActiveClone(stage, "TargetTemplate", sprite => sprite.Position.y, findMax: false);
+            Assert.That(new[] { first, second }, Does.Contain(meteor.Renderer.sprite));
+        }
+
+        [Test]
+        public void StageCameraShake_FadesOutAndANewWeakerKickDoesNotCutAStrongOne()
+        {
+            var shake = new StageCameraShake();
+            var cameraObject = Track(new GameObject("ShakeCamera", typeof(Camera)));
+            Camera camera = cameraObject.GetComponent<Camera>();
+            shake.Kick(0.1f, 5f);
+            shake.Kick(0.1f, 1f);
+            Assert.That(shake.CurrentStrengthPx, Is.EqualTo(5f).Within(0.001f));
+
+            shake.Apply(camera, 0.05f);
+            Vector3 offset = camera.transform.localPosition - new Vector3(0f, 0f, -10f);
+            Assert.That(Mathf.Abs(offset.x), Is.LessThanOrEqualTo(0.05f));
+            Assert.That(Mathf.Abs(offset.y), Is.LessThanOrEqualTo(0.05f));
+
+            shake.Apply(camera, 1f);
+            shake.Apply(camera, 0.01f);
+            Assert.That(shake.IsShaking, Is.False);
+            Assert.That(camera.transform.localPosition, Is.EqualTo(new Vector3(0f, 0f, -10f)));
         }
 
         [Test]
@@ -1134,7 +1266,7 @@ namespace Multitask.Tests.EditMode
             bar.SetNormalized(0.5f);
             Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
             Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(64));
+            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(74));
         }
 
         [Test]
@@ -1604,8 +1736,16 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.BalanceFallClip, Is.Not.Null);
                 Assert.That(audio.BalanceRespawnClip, Is.Not.Null);
                 Assert.That(audio.BalanceStableClip, Is.Not.Null);
-                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5) and balance (4) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(41));
+                Assert.That(audio.ShootCannonClip, Is.Not.Null);
+                Assert.That(audio.ShootWarningClip, Is.Not.Null);
+                Assert.That(audio.ShootMeteorBreakClips.Count, Is.EqualTo(4), "Four break variants.");
+                Assert.That(audio.ShootMeteorBreakClips.All(clip => clip != null), Is.True);
+                Assert.That(audio.ShootTurretHitClip, Is.Not.Null);
+                Assert.That(audio.ShootGroundImpactClip, Is.Not.Null);
+                Assert.That(audio.ShootTurretDeployClip, Is.Not.Null);
+                Assert.That(audio.ShootMeteorWhooshClip, Is.Not.Null);
+                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4) and shoot (10) effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(51));
             }
             finally
             {
@@ -1620,7 +1760,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(64), "63 from the Scratch source plus the redrawn archery target.");
+            Assert.That(svgPaths, Has.Length.EqualTo(74), "63 from the Scratch source, the redrawn archery target and the ten vector pictures of the shoot defence stage.");
 
             foreach (string svgPath in svgPaths)
             {

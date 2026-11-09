@@ -5,7 +5,7 @@ namespace Multitask.Gameplay
 {
     /// <summary>
     /// Root of a world stage prefab for the simple "arcade" families (Assets/03.Prefabs/Minigames/Stage/*Stage.prefab):
-    /// dodge, lane dodge, grid dodge, jump, shoot, enter target and click gauge. It is the world-space successor of the
+    /// dodge, lane dodge, grid dodge, jump, enter target and click gauge (shoot has its own <see cref="ShootStageView"/>). It is the world-space successor of the
     /// UI view layout: a camera, a backdrop and the sprite objects the module drives. Each family uses only the roles it
     /// needs (see the tooltips). Positions, sizes and sprites are free to edit in the prefab; movement rules, keys and
     /// the vertical/horizontal orientation of a variant stay in code. Sizes are in reference UI pixels.
@@ -22,11 +22,11 @@ namespace Multitask.Gameplay
         public SpriteRenderer Backdrop;
 
         [Header("공용")]
-        [Tooltip("플레이어(들어가기·칸피하기XY·점프·쏘기·피하기 포함).")]
+        [Tooltip("플레이어(들어가기·칸피하기XY·점프·피하기 포함).")]
         public StageSprite Player;
-        [Tooltip("플레이어가 맞았을 때의 그림(점프·쏘기·칸피하기). 없으면 붉게 물든다.")]
+        [Tooltip("플레이어가 맞았을 때의 그림(점프·칸피하기). 없으면 붉게 물든다.")]
         public Sprite PlayerHitSprite;
-        [Tooltip("계속 생성되는 오브젝트의 원본(비활성). 피하기 탄, 칸피하기 장애물, 점프 장애물, 쏘기 운석, 클릭 색종이.")]
+        [Tooltip("계속 생성되는 오브젝트의 원본(비활성). 피하기 탄, 칸피하기 장애물, 점프 장애물, 클릭 색종이.")]
         public StageSprite SpawnTemplate;
         [Tooltip("배경 판(칸피하기 보드, 칸피하기XY 격자).")]
         public StageSprite Board;
@@ -36,8 +36,6 @@ namespace Multitask.Gameplay
         public StageSprite Border;
         [Tooltip("점프 바닥선.")]
         public StageSprite Ground;
-        [Tooltip("쏘기 빔 원본(비활성).")]
-        public StageSprite ShotTemplate;
         [Tooltip("들어가기 목표.")]
         public StageSprite Target;
         [Tooltip("클릭 버튼.")]
@@ -48,7 +46,7 @@ namespace Multitask.Gameplay
         public StageSprite GaugeFill;
         [Tooltip("피하기 큰 탄 그림.")]
         public Sprite HeavySprite;
-        [Tooltip("탄·화살·운석이 오기 전에 깜빡이는 예고 표시.")]
+        [Tooltip("탄·화살이 오기 전에 깜빡이는 예고 표시.")]
         public Sprite WarningSprite;
         [Tooltip("들어가기 플레이어 상태 그림(평소, 실패, 성공).")]
         public Sprite[] PlayerSprites = System.Array.Empty<Sprite>();

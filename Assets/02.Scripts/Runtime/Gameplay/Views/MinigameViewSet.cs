@@ -18,7 +18,7 @@ namespace Multitask.Gameplay
             public MinigameStageLayout Prefab;
         }
 
-        [Tooltip("피하기·칸피하기·칸피하기XY·점프·쏘기·들어가기·클릭은 월드 무대(Stage/*Stage.prefab)를 슬롯에 비춰 보여 준다. 비어 있으면 코드 기본 무대.")]
+        [Tooltip("피하기·칸피하기·칸피하기XY·점프·들어가기·클릭은 월드 무대(Stage/*Stage.prefab)를 슬롯에 비춰 보여 준다. 비어 있으면 코드 기본 무대.")]
         [SerializeField] private StageEntry[] stages = Array.Empty<StageEntry>();
         [Tooltip("날기는 월드 무대(FlightStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(새와 비행기만).")]
         [SerializeField] private FlightStageView flightStage;
@@ -28,12 +28,20 @@ namespace Multitask.Gameplay
         [SerializeField] private ArcheryStageView archeryStage;
         [Tooltip("균형도 월드 무대(BalanceStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(막대와 공).")]
         [SerializeField] private BalanceStageView balanceStage;
+        [Tooltip("쏘기도 월드 무대(ShootStage.prefab)를 슬롯에 비춰 보여 준다. 비우면 코드 기본 무대(포탑, 운석, 땅 띠).")]
+        [SerializeField] private ShootStageView shootStage;
 
+        public ShootStageView ShootStage => shootStage;
         public FlightStageView FlightStage => flightStage;
         public CatchStageView CatchStage => catchStage;
         public ArcheryStageView ArcheryStage => archeryStage;
         public BalanceStageView BalanceStage => balanceStage;
         public int StageCount => stages?.Length ?? 0;
+
+        public void SetShootStage(ShootStageView value)
+        {
+            shootStage = value;
+        }
 
         public void SetBalanceStage(BalanceStageView value)
         {
@@ -72,6 +80,26 @@ namespace Multitask.Gameplay
             }
 
             return null;
+        }
+
+        /// <summary>Drops a family from the shared-layout list, once it has a stage view of its own.</summary>
+        public void RemoveStage(MinigameModuleKind kind)
+        {
+            if (stages == null)
+            {
+                return;
+            }
+
+            var kept = new System.Collections.Generic.List<StageEntry>();
+            foreach (StageEntry entry in stages)
+            {
+                if (entry != null && entry.Kind != kind)
+                {
+                    kept.Add(entry);
+                }
+            }
+
+            stages = kept.ToArray();
         }
 
         public void SetStages(StageEntry[] value)

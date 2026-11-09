@@ -233,7 +233,7 @@ namespace Multitask.EditorTools
             }
         }
 
-        /// <summary>Builds the world stage prefabs of the seven simple families and links them into the view set.</summary>
+        /// <summary>Builds the world stage prefabs of the six simple families and links them into the view set.</summary>
         public static MinigameViewSet BuildMinigameViews(GameController controller)
         {
             return ArcadeStagePrefabBuilder.RebuildAll(controller.CreateDefaultViewFactory());

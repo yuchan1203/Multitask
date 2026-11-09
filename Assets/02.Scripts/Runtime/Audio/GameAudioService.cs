@@ -57,6 +57,16 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip balanceRespawnClip;
         [SerializeField] private AudioClip balanceStableClip;
 
+        [Header("Shoot Effects")]
+        [SerializeField] private AudioClip shootCannonClip;
+        [SerializeField] private AudioClip shootWarningClip;
+        [Tooltip("Break sounds of one meteor; one is picked at random each time so the sound does not repeat.")]
+        [SerializeField] private AudioClip[] shootMeteorBreakClips = Array.Empty<AudioClip>();
+        [SerializeField] private AudioClip shootTurretHitClip;
+        [SerializeField] private AudioClip shootGroundImpactClip;
+        [SerializeField] private AudioClip shootTurretDeployClip;
+        [SerializeField] private AudioClip shootMeteorWhooshClip;
+
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
@@ -123,6 +133,13 @@ namespace Multitask.Audio
         public AudioClip BalanceFallClip => balanceFallClip;
         public AudioClip BalanceRespawnClip => balanceRespawnClip;
         public AudioClip BalanceStableClip => balanceStableClip;
+        public AudioClip ShootCannonClip => shootCannonClip;
+        public AudioClip ShootWarningClip => shootWarningClip;
+        public IReadOnlyList<AudioClip> ShootMeteorBreakClips => shootMeteorBreakClips;
+        public AudioClip ShootTurretHitClip => shootTurretHitClip;
+        public AudioClip ShootGroundImpactClip => shootGroundImpactClip;
+        public AudioClip ShootTurretDeployClip => shootTurretDeployClip;
+        public AudioClip ShootMeteorWhooshClip => shootMeteorWhooshClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -313,6 +330,33 @@ namespace Multitask.Audio
         public void PlayFruitCatch() => PlayEffect(fruitCatchClip != null ? fruitCatchClip : catchRewardClip, fruitCatchClip != null ? 0.6f : 0.72f);
         public void PlayFruitSpawn() => PlayEffect(fruitSpawnClip != null ? fruitSpawnClip : targetObjectSpawnClip, fruitSpawnClip != null ? 0.5f : 0.42f);
         public void PlayFlightHit() => PlayEffect(flightHitClip != null ? flightHitClip : avoidObjectHitClip, 0.6f);
+
+        // Shoot: every cue falls back to the older shared clip when its own clip is missing.
+        public void PlayShootCannon() => PlayEffect(shootCannonClip != null ? shootCannonClip : shootLaserClip, shootCannonClip != null ? 0.35f : 0.48f);
+        public void PlayShootWarning() => PlayEffect(shootWarningClip != null ? shootWarningClip : targetObjectSpawnClip, shootWarningClip != null ? 0.5f : 0.42f);
+        public void PlayShootTurretHit() => PlayEffect(shootTurretHitClip != null ? shootTurretHitClip : targetObjectPlayerHitClip, shootTurretHitClip != null ? 0.7f : 0.42f);
+        public void PlayShootGroundImpact() => PlayEffect(shootGroundImpactClip != null ? shootGroundImpactClip : targetObjectPlayerHitClip, shootGroundImpactClip != null ? 0.8f : 0.42f);
+        public void PlayShootDeploy() => PlayEffect(shootTurretDeployClip, 0.45f);
+        /// <summary>The meteor starts to fall. No fallback: the warning cue already used the older spawn clip.</summary>
+        public void PlayShootMeteorWhoosh() => PlayEffect(shootMeteorWhooshClip, 0.4f);
+
+        /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
+        public void PlayShootMeteorBreak(int combo)
+        {
+            AudioClip clip = PickShootBreakClip();
+            float pitch = 1f + Mathf.Clamp(combo - 1, 0, 10) * 0.04f;
+            PlayEffect(clip != null ? clip : targetObjectHitClip, 0.75f, pitch);
+        }
+
+        private AudioClip PickShootBreakClip()
+        {
+            if (shootMeteorBreakClips == null || shootMeteorBreakClips.Length == 0)
+            {
+                return null;
+            }
+
+            return shootMeteorBreakClips[UnityEngine.Random.Range(0, shootMeteorBreakClips.Length)];
+        }
 
         public void TickTimerWarning(float remainingTime)
         {

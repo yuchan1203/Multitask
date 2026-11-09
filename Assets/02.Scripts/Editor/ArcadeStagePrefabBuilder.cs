@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Multitask.EditorTools
 {
     /// <summary>
-    /// Builds the world stage prefabs of the seven simple families (Assets/03.Prefabs/Minigames/Stage/{Kind}Stage.prefab)
+    /// Builds the world stage prefabs of the six simple families (Assets/03.Prefabs/Minigames/Stage/{Kind}Stage.prefab)
     /// from the code-default stages, and links them into the minigame view set. After generation the prefabs are the
     /// source of truth; regenerating overwrites manual edits.
     /// </summary>
@@ -16,12 +16,12 @@ namespace Multitask.EditorTools
         public static readonly MinigameModuleKind[] Kinds =
         {
             MinigameModuleKind.Dodge, MinigameModuleKind.ClickGauge, MinigameModuleKind.LaneDodge, MinigameModuleKind.GridDodge,
-            MinigameModuleKind.Jump, MinigameModuleKind.Shoot, MinigameModuleKind.EnterTarget
+            MinigameModuleKind.Jump, MinigameModuleKind.EnterTarget
         };
 
         public static string PrefabPath(MinigameModuleKind kind) => $"{FlightStagePrefabBuilder.StageFolder}/{kind}Stage.prefab";
 
-        /// <summary>Builds every prefab of the seven families and links them into the view set.</summary>
+        /// <summary>Builds every prefab of the six families and links them into the view set.</summary>
         public static MinigameViewSet RebuildAll(MinigameModuleFactory factory)
         {
             FlightStagePrefabBuilder.EnsureFolder("Assets/03.Prefabs/Minigames", "Stage");

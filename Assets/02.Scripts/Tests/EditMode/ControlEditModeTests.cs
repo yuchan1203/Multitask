@@ -249,7 +249,7 @@ namespace Multitask.Tests.EditMode
             WorldStageHost host = WorldStageHost.Create(area, Color.black);
             Track(host.gameObject);
             var factory = new MinigameModuleFactory(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
-            MinigameStageLayout stage = factory.BuildDefaultStage(MinigameModuleKind.Shoot, host.Root);
+            ShootStageView stage = factory.BuildDefaultShootStage(host.Root);
             ShootMinigameModule module = Track(new GameObject(vertical ? "ShootModuleV" : "ShootModuleH")).AddComponent<ShootMinigameModule>();
             module.ConfigureStage(host, stage, vertical ? Key.S : Key.LeftArrow, vertical ? Key.W : Key.RightArrow, vertical, null);
             module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(), null, _ => { }));

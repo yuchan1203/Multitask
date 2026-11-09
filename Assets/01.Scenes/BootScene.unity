@@ -268,6 +268,17 @@ MonoBehaviour:
   balanceFallClip: {fileID: 8300000, guid: 0a7f3734da1c1ca418611bb46c8effa7, type: 3}
   balanceRespawnClip: {fileID: 8300000, guid: 4469348f6ce050b4bb727b583f4b03f9, type: 3}
   balanceStableClip: {fileID: 8300000, guid: a4508c2b1ce994144bdcb83392bdae4e, type: 3}
+  shootCannonClip: {fileID: 8300000, guid: d8e11db0d338837448171f4bed12698d, type: 3}
+  shootWarningClip: {fileID: 8300000, guid: 36e6a4acb1c80344e8d13284c43f0b27, type: 3}
+  shootMeteorBreakClips:
+  - {fileID: 8300000, guid: 9c9cc0869032eec4da63b15753ced915, type: 3}
+  - {fileID: 8300000, guid: afd7e337d41de56419583362513f6f05, type: 3}
+  - {fileID: 8300000, guid: 63e8f4325c2274641a0eb761f4e7e85f, type: 3}
+  - {fileID: 8300000, guid: e17b394c20f06e04aa199d17edc98cd1, type: 3}
+  shootTurretHitClip: {fileID: 8300000, guid: c17431513a976ec42a8949d4a6f391f2, type: 3}
+  shootGroundImpactClip: {fileID: 8300000, guid: da355171f585a1847a733e586f0a7127, type: 3}
+  shootTurretDeployClip: {fileID: 8300000, guid: 191644021d3b58644b6ba7a603f1de2f, type: 3}
+  shootMeteorWhooshClip: {fileID: 8300000, guid: 9b7e0bd5d7bed39419412bbb69ca3cfc, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

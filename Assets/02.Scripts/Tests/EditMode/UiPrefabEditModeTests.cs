@@ -126,14 +126,14 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void ArcadeStagePrefabs_CoverTheSevenFamiliesWithTheRolesTheModuleNeeds()
+        public void ArcadeStagePrefabs_CoverTheSixFamiliesWithTheRolesTheModuleNeeds()
         {
             MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
             Assert.That(viewSet, Is.Not.Null);
-            Assert.That(viewSet.StageCount, Is.EqualTo(7), "Seven families share the arcade stage layout.");
+            Assert.That(viewSet.StageCount, Is.EqualTo(6), "Six families share the arcade stage layout.");
             foreach (MinigameModuleKind kind in Enum.GetValues(typeof(MinigameModuleKind)))
             {
-                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery || kind == MinigameModuleKind.Balance) continue;
+                if (kind == MinigameModuleKind.Unknown || kind == MinigameModuleKind.Flight || kind == MinigameModuleKind.Catch || kind == MinigameModuleKind.Archery || kind == MinigameModuleKind.Balance || kind == MinigameModuleKind.Shoot) continue;
                 MinigameStageLayout stage = viewSet.StageFor(kind);
                 Assert.That(stage, Is.Not.Null, $"{kind} has no stage prefab");
                 Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/{kind}Stage.prefab"));
@@ -205,6 +205,46 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void ShootStagePrefab_HasTheTurretMeteorsDefenceLineBackdropAndParticles()
+        {
+            MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
+            ShootStageView stage = viewSet.ShootStage;
+            Assert.That(stage, Is.Not.Null, "Shoot uses a world stage prefab of its own.");
+            Assert.That(AssetDatabase.GetAssetPath(stage), Is.EqualTo($"{MinigamePrefabFolder}/Stage/ShootStage.prefab"));
+            Assert.That(viewSet.StageFor(MinigameModuleKind.Shoot), Is.Null, "Shoot is no longer on the shared layout.");
+            Assert.That(stage.StageCamera, Is.Not.Null);
+            Assert.That(stage.Backdrop.sprite, Is.Not.Null);
+            Assert.That(stage.Nebula.sprite, Is.Not.Null);
+            Assert.That(stage.Planet.sprite, Is.Not.Null);
+            foreach (StageSprite sprite in stage.GetComponentsInChildren<StageSprite>(true))
+            {
+                Assert.That(sprite.Renderer.sprite, Is.Not.Null, $"Shoot/{sprite.name} has no sprite");
+                Assert.That(AssetDatabase.Contains(sprite.Renderer.sprite), Is.True, $"Shoot/{sprite.name} uses a sprite that is not an asset");
+            }
+
+            Assert.That(stage.Player.HasArt, Is.True, "The turret base is a picture.");
+            Assert.That(stage.PlayerHitSprite, Is.Not.Null);
+            Assert.That(stage.Barrel.HasArt, Is.True, "The barrel is a picture.");
+            Assert.That(stage.ShotTemplate.HasArt, Is.True);
+            Assert.That(stage.SpawnTemplate.HasArt, Is.True);
+            Assert.That(stage.MeteorSprites.Length, Is.EqualTo(3), "Three meteor pictures.");
+            Assert.That(stage.MeteorSprites.All(sprite => sprite != null && AssetDatabase.Contains(sprite)), Is.True);
+            Assert.That(stage.WarningSprite, Is.Not.Null);
+            Assert.That(stage.GuideTemplate, Is.Not.Null);
+            Assert.That(stage.Skyline.Stretch, Is.True, "The skyline stretches along the defence line.");
+            Assert.That(stage.Ground, Is.Not.Null);
+            Assert.That(stage.ShieldLine, Is.Not.Null);
+            foreach (ParticleSystem system in new[]
+                     {
+                         stage.MuzzleFlash, stage.MuzzleSmoke, stage.MeteorTrail, stage.MeteorBreak, stage.MeteorDebris, stage.MeteorSparks,
+                         stage.ShockRing, stage.TurretHitBurst, stage.TurretSmoke, stage.GroundImpact, stage.DeployPuff, stage.StarsFar, stage.StarsNear
+                     })
+            {
+                Assert.That(system, Is.Not.Null);
+            }
+        }
+
+        [Test]
         public void BalanceStagePrefab_HasTheBarTheBallRigAndParticlesAndAHalfSpeedMotionScale()
         {
             MinigameViewSet viewSet = AssetDatabase.LoadAssetAtPath<MinigameViewSet>(MinigameViewSetPath);
@@ -260,7 +300,6 @@ namespace Multitask.Tests.EditMode
                 MinigameModuleKind.Jump => new[] { "Player", "SpawnTemplate", "Ground" },
                 MinigameModuleKind.Dodge => new[] { "Player", "SpawnTemplate" },
                 MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeBack", "GaugeFill", "SpawnTemplate" },
-                MinigameModuleKind.Shoot => new[] { "Player", "ShotTemplate", "SpawnTemplate" },
                 MinigameModuleKind.EnterTarget => new[] { "Player", "Target" },
                 _ => Array.Empty<string>()
             };
