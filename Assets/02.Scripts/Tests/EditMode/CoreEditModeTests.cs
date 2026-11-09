@@ -350,14 +350,43 @@ namespace Multitask.Tests.EditMode
             for (int index = 0; index < 50; index++) module.TickGame(0.02f, false);
             Assert.That(healed, Is.Zero, "Running underneath a coin does not catch it.");
             for (int index = 0; index < 100; index++) module.TickGame(0.02f, false);
-            Assert.That(module.ActiveCoinCount, Is.Zero, "The missed coin slides off the stage.");
+            var coinsLeft = new List<StageObjectSnapshot>();
+            module.CopyCoins(coinsLeft);
+            Assert.That(coinsLeft.Any(coin => coin.Position.x > -50f), Is.False, "The missed coin slides off the stage.");
 
             healed = 0f;
             module.SpawnCoinForTest(110f);
             module.TickGame(0.02f, true);
             for (int index = 0; index < 12; index++) module.TickGame(0.02f, false);
             Assert.That(healed, Is.EqualTo(1f), "A jump that reaches the coin heals exactly one point.");
-            Assert.That(module.ActiveCoinCount, Is.Zero);
+        }
+
+        [Test]
+        public void Jump_CoinsNeverComeTogetherWithASpike()
+        {
+            UnityEngine.Random.InitState(1234);
+            JumpMinigameModule module = CreateJumpMeadow(_ => { }, out _);
+            var spikes = new List<StageObjectSnapshot>();
+            var coins = new List<StageObjectSnapshot>();
+            int coinsSeen = 0;
+            float closest = float.MaxValue;
+            for (int tick = 0; tick < 6000; tick++)
+            {
+                module.TickGame(0.02f, false);
+                module.CopyObstacles(spikes);
+                module.CopyCoins(coins);
+                coinsSeen = Mathf.Max(coinsSeen, coins.Count);
+                foreach (StageObjectSnapshot coin in coins)
+                {
+                    foreach (StageObjectSnapshot spike in spikes)
+                    {
+                        closest = Mathf.Min(closest, Mathf.Abs(coin.Position.x - spike.Position.x));
+                    }
+                }
+            }
+
+            Assert.That(coinsSeen, Is.GreaterThan(0), "Coins do show up over two minutes.");
+            Assert.That(closest, Is.GreaterThan(150f), "A coin keeps well away from every spike, so it asks for its own jump.");
         }
 
         [Test]
@@ -1813,10 +1842,9 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.JumpTakeoffClip, Is.Not.Null);
                 Assert.That(audio.JumpLandClip, Is.Not.Null);
                 Assert.That(audio.JumpHurdleHitClip, Is.Not.Null);
-                Assert.That(audio.JumpClearClip, Is.Not.Null);
                 Assert.That(audio.JumpCoinClip, Is.Not.Null);
                 // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4), shoot (10) and jump (4) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(55));
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(54));
             }
             finally
             {

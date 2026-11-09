@@ -241,7 +241,6 @@ MonoBehaviour:
   jumpTakeoffClip: {fileID: 8300000, guid: 1e5d5345f1b12b5418790e603da522dc, type: 3}
   jumpLandClip: {fileID: 8300000, guid: 6c44ac46d4c7268449c9a65caea4df17, type: 3}
   jumpHurdleHitClip: {fileID: 8300000, guid: 108e69f99f7f9df48b5261fce13abe0f, type: 3}
-  jumpClearClip: {fileID: 8300000, guid: 69cc07752c949cb40a412d1c5eb9cde9, type: 3}
   jumpCoinClip: {fileID: 8300000, guid: 5226588536bfd184bb081424d99a85f3, type: 3}
   avoidObjectHitClip: {fileID: 8300000, guid: 03ad2080f0d24c1780c4c974e7a4b199, type: 3}
   targetObjectSpawnClip: {fileID: 8300000, guid: 2a97d964ec1542adaeaef89ee83e9707, type: 3}

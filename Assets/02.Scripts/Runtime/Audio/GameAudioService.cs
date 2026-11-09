@@ -70,7 +70,6 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip jumpTakeoffClip;
         [SerializeField] private AudioClip jumpLandClip;
         [SerializeField] private AudioClip jumpHurdleHitClip;
-        [SerializeField] private AudioClip jumpClearClip;
         [SerializeField] private AudioClip jumpCoinClip;
 
         [Header("Mix")]
@@ -148,7 +147,6 @@ namespace Multitask.Audio
         public AudioClip JumpTakeoffClip => jumpTakeoffClip;
         public AudioClip JumpLandClip => jumpLandClip;
         public AudioClip JumpHurdleHitClip => jumpHurdleHitClip;
-        public AudioClip JumpClearClip => jumpClearClip;
         public AudioClip JumpCoinClip => jumpCoinClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
@@ -351,7 +349,6 @@ namespace Multitask.Audio
         public void PlayJumpTakeoff() => PlayEffect(jumpTakeoffClip != null ? jumpTakeoffClip : playerActionClip, 0.5f);
         public void PlayJumpLand() => PlayEffect(jumpLandClip, 0.45f);
         public void PlayJumpHurdleHit() => PlayEffect(jumpHurdleHitClip != null ? jumpHurdleHitClip : avoidObjectHitClip, 0.6f);
-        public void PlayJumpClear() => PlayEffect(jumpClearClip, 0.4f);
         public void PlayJumpCoin() => PlayEffect(jumpCoinClip != null ? jumpCoinClip : catchRewardClip, 0.6f);
 
         /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
