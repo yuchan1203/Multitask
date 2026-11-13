@@ -34219,7 +34219,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.04, y: 0.04}
+  m_Size: {x: 10.24, y: 1.29}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -59217,7 +59217,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.04, y: 0.04}
+  m_Size: {x: 0.92, y: 2.56}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -59306,6 +59306,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Gameplay.ShootStageView
   StageCamera: {fileID: 8330350421261222863}
+  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
   Backdrop: {fileID: 1360040006992149166}
   Nebula: {fileID: 148478599668330552}
   NebulaSizePx: {x: 300, y: 200}
@@ -59347,7 +59348,6 @@ MonoBehaviour:
   DeployPuff: {fileID: 3916573513584689083}
   StarsFar: {fileID: 2905413323322792267}
   StarsNear: {fileID: 3727832012169527848}
-  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
 --- !u!1 &8653009856829967273
 GameObject:
   m_ObjectHideFlags: 0
