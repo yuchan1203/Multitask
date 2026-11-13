@@ -326,7 +326,7 @@ namespace Multitask.Tests.EditMode
                 MinigameModuleKind.GridDodge => new[] { "Player", "SpawnTemplate", "Board", "Border" },
                 MinigameModuleKind.Jump => new[] { "Player", "SpawnTemplate", "Ground" },
                 MinigameModuleKind.Dodge => new[] { "Player", "SpawnTemplate" },
-                MinigameModuleKind.ClickGauge => new[] { "Button", "GaugeBack", "GaugeFill", "SpawnTemplate" },
+                MinigameModuleKind.ClickGauge => new[] { "Bellows", "FlameOuter", "FlameMiddle", "FlameInner", "Hearth", "Forest", "Glow", "Darkness", "Vignette", "StarTemplate", "SmokeTemplate", "WindTemplate", "SpawnTemplate", "DisplayMaterial" },
                 MinigameModuleKind.EnterTarget => new[] { "Player", "Target" },
                 _ => Array.Empty<string>()
             };

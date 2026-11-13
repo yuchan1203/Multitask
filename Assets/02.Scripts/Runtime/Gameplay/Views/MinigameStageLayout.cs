@@ -21,7 +21,7 @@ namespace Multitask.Gameplay
         [Header("공용")]
         [Tooltip("플레이어.")]
         public StageSprite Player;
-        [Tooltip("계속 생성되는 오브젝트의 원본(비활성). 피하기 탄, 칸피하기 장애물, 점프 가시, 클릭 색종이.")]
+        [Tooltip("계속 생성되는 오브젝트의 원본(비활성). 피하기 탄, 칸피하기 장애물, 점프 가시, 클릭 불씨.")]
         public StageSprite SpawnTemplate;
 
         public MinigameModuleKind Kind

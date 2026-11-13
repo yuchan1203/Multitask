@@ -666,7 +666,7 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void ClickGauge_FillShrinksWithTheGaugeAndConfettiFliesOnAPress()
+        public void ClickGauge_FireShrinksAndTheSlotDarkensAsTheGaugeDrainsAndAPressPumpsTheBellows()
         {
             ClickGaugeStageLayout stage = CreateArcadeStage<ClickGaugeStageLayout>(MinigameModuleKind.ClickGauge, out WorldStageHost host);
             ClickGaugeMinigameModule module = Track(new GameObject("ClickModule")).AddComponent<ClickGaugeMinigameModule>();
@@ -674,17 +674,56 @@ namespace Multitask.Tests.EditMode
             module.Initialize(ArcadeContext());
             module.StartGame();
             module.TickGame(0.1f, false);
-            float full = stage.GaugeFill.SizePx.x;
-            Assert.That(full, Is.GreaterThan(stage.GaugeBack.SizePx.x * 0.8f), "A full gauge nearly fills its track.");
-            Assert.That(stage.GaugeFill.Position.y, Is.EqualTo(stage.GaugeBack.Position.y).Within(0.5f), "The fill sits inside the track.");
+            float fullFlame = stage.FlameOuter.SizePx.y;
+            float fullDarkness = module.DarknessAlpha;
+            Assert.That(fullFlame, Is.GreaterThan(stage.FireMaxHeightPx * 0.6f), "A full gauge is a big fire.");
+            Assert.That(stage.FlameInner.SizePx.y, Is.LessThan(stage.FlameMiddle.SizePx.y));
+            Assert.That(stage.FlameMiddle.SizePx.y, Is.LessThan(fullFlame), "The three flame layers nest inside one another.");
+            Assert.That(stage.Hearth.Position.y, Is.LessThan(stage.FlameOuter.Position.y), "The fire stands on the hearth.");
+            Assert.That(stage.Bellows.Position.x, Is.LessThan(stage.Hearth.Position.x), "The bellows blow from the left.");
+            Assert.That(module.IsInDanger, Is.False);
 
-            module.TickGame(1.5f, false);
-            Assert.That(stage.GaugeFill.SizePx.x, Is.LessThan(full), "The fill shrinks as the gauge drains.");
+            module.TickGame(3.2f, false);
+            Assert.That(module.Gauge, Is.LessThan(25f));
+            Assert.That(stage.FlameOuter.SizePx.y, Is.LessThan(fullFlame * 0.6f), "The fire shrinks as the gauge drains.");
+            Assert.That(module.DarknessAlpha, Is.GreaterThan(fullDarkness + 0.2f), "The slot darkens as the fire dies.");
+            Assert.That(module.IsInDanger, Is.True, "Below a quarter the fire is about to go out.");
 
-            int before = stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == "ConfettiTemplate");
+            int embers = module.ActiveEmberCount;
             module.TickGame(0.01f, true);
-            int after = stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == "ConfettiTemplate");
-            Assert.That(after - before, Is.EqualTo(5), "A press throws five pieces of confetti.");
+            Assert.That(module.ActiveEmberCount - embers, Is.EqualTo(stage.EmberBurstCount), "A press throws a burst of embers.");
+            Assert.That(module.ActiveWindCount, Is.EqualTo(2), "A press blows two streaks of air from the bellows.");
+            Assert.That(stage.Bellows.Scale.y, Is.LessThan(0.85f), "The bellows squeeze shut on a press.");
+        }
+
+        [Test]
+        public void ClickGauge_TheFireGoesOutWithSmokeAndLightsAgainWithoutDelayingTheRules()
+        {
+            ClickGaugeStageLayout stage = CreateArcadeStage<ClickGaugeStageLayout>(MinigameModuleKind.ClickGauge, out WorldStageHost host);
+            ClickGaugeMinigameModule module = Track(new GameObject("ClickModule")).AddComponent<ClickGaugeMinigameModule>();
+            module.ConfigureStage(host, stage, UnityEngine.InputSystem.Key.RightShift, null);
+            float damage = 0f;
+            module.Initialize(ArcadeContext(amount => damage += amount));
+            module.StartGame();
+
+            for (int frame = 0; frame < 400 && damage <= 0f; frame++)
+            {
+                module.TickGame(1f / 60f, false);
+            }
+
+            Assert.That(damage, Is.InRange(9f, 11f), "Letting the fire go out costs health.");
+            Assert.That(module.Gauge, Is.EqualTo(100f).Within(0.01f), "The rules refill the gauge at once.");
+            Assert.That(module.IsFireOut, Is.True, "Only the picture stays out for a moment.");
+            Assert.That(module.FillNormalized, Is.LessThan(0.05f));
+            Assert.That(module.ActiveSmokeCount, Is.GreaterThanOrEqualTo(10), "Going out puffs a cloud of smoke.");
+
+            for (int frame = 0; frame < 40; frame++)
+            {
+                module.TickGame(1f / 60f, false);
+            }
+
+            Assert.That(module.IsFireOut, Is.False);
+            Assert.That(module.FillNormalized, Is.GreaterThan(0.8f), "The fire lights again within about half a second.");
         }
 
         [Test]
@@ -1389,19 +1428,15 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
-        public void ClickGauge_UsesMaskedHorizontalBarWithoutFrameSprites()
+        public void ClickGauge_IsDrawnFromVectorCampfireArtWithoutFrameSprites()
         {
-            var parent = Track(new GameObject("GaugeParent", typeof(RectTransform)));
-            MaskedFillBar bar = MinigameModuleFactory.ConfigureProceduralGauge(
-                parent.transform, new Vector2(280f, 28f), Color.green);
+            foreach (string file in new[] { "click-bellows", "click-flame", "click-hearth", "click-forest", "click-wind" })
+            {
+                Assert.That(File.Exists($"Assets/04.Sprites/ClickGauge/{file}.svg"), Is.True, file);
+            }
 
-            Assert.That(bar.Mask.GetComponent<UnityEngine.UI.RectMask2D>(), Is.Not.Null);
-            Assert.That(bar.Fill.sprite, Is.Null);
-            Assert.That(bar.Fill.type, Is.EqualTo(UnityEngine.UI.Image.Type.Simple));
-            bar.SetNormalized(0.5f);
-            Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
-            Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(52));
+            Assert.That(Directory.GetFiles("Assets/04.Sprites/ClickGauge", "*.png"), Has.Length.LessThanOrEqualTo(2),
+                "Only the two generated soft textures (glow, vignette); the 100 original gauge frames stay out.");
         }
 
         [Test]
@@ -1898,7 +1933,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(52), "Vector pictures kept after the 2026-11-13 sprite cleanup; PNG art is not counted.");
+            Assert.That(svgPaths, Has.Length.EqualTo(49), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures; PNG art is not counted.");
 
             foreach (string svgPath in svgPaths)
             {

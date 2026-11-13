@@ -72,6 +72,18 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip jumpHurdleHitClip;
         [SerializeField] private AudioClip jumpCoinClip;
 
+        [Header("Click (Campfire) Effects")]
+        [Tooltip("A short puff of the bellows on every press. Without it the old click sound plays.")]
+        [SerializeField] private AudioClip clickBellowsClip;
+        [Tooltip("Campfire crackle loop; louder and higher while the fire is big.")]
+        [SerializeField] private AudioClip clickFireLoopClip;
+        [Tooltip("Sputtering embers loop, only while the fire is about to go out.")]
+        [SerializeField] private AudioClip clickDyingLoopClip;
+        [SerializeField] private AudioClip clickExtinguishClip;
+        [SerializeField] private AudioClip clickRelightClip;
+        [Tooltip("The fire flaring up when it climbs back into a blaze.")]
+        [SerializeField] private AudioClip clickRoarClip;
+
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
@@ -90,6 +102,8 @@ namespace Multitask.Audio
         private AudioSource outcomeSource;
         private AudioSource chargeSource;
         private AudioSource rollSource;
+        private AudioSource fireSource;
+        private AudioSource dyingSource;
         private MultitaskBootstrap bootstrap;
         private Coroutine musicFadeRoutine;
         private GameSettingsService settings;
@@ -148,6 +162,12 @@ namespace Multitask.Audio
         public AudioClip JumpLandClip => jumpLandClip;
         public AudioClip JumpHurdleHitClip => jumpHurdleHitClip;
         public AudioClip JumpCoinClip => jumpCoinClip;
+        public AudioClip ClickBellowsClip => clickBellowsClip;
+        public AudioClip ClickFireLoopClip => clickFireLoopClip;
+        public AudioClip ClickDyingLoopClip => clickDyingLoopClip;
+        public AudioClip ClickExtinguishClip => clickExtinguishClip;
+        public AudioClip ClickRelightClip => clickRelightClip;
+        public AudioClip ClickRoarClip => clickRoarClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -391,9 +411,59 @@ namespace Multitask.Audio
             outcomeSource.clip = null;
         }
 
-        public void PlayClick(float normalizedGauge)
+        /// <summary>One press of the bellows; slightly higher while the fire is big, never twice exactly alike.</summary>
+        public void PlayClickBellows(float fire01)
         {
-            PlayEffect(playerActionClip, 0.24f, Mathf.Lerp(0.8f, 1.35f, Mathf.Clamp01(normalizedGauge)));
+            if (clickBellowsClip == null)
+            {
+                PlayEffect(playerActionClip, 0.24f, Mathf.Lerp(0.8f, 1.35f, Mathf.Clamp01(fire01)));
+                return;
+            }
+
+            PlayEffect(clickBellowsClip, 0.5f, Mathf.Lerp(0.92f, 1.12f, Mathf.Clamp01(fire01)) * UnityEngine.Random.Range(0.96f, 1.04f));
+        }
+
+        /// <summary>
+        /// The campfire loops: the crackle follows how big the fire is (0 stops it), the sputter how close it is to going
+        /// out (0 stops it). Call with zeros when the game stops.
+        /// </summary>
+        public void SetClickFire(float fire01, float danger01)
+        {
+            fireSource = UpdateLoop(fireSource, clickFireLoopClip, fire01 > 0.02f,
+                Mathf.Lerp(0.25f, 0.7f, Mathf.Clamp01(fire01)), Mathf.Lerp(0.85f, 1.1f, Mathf.Clamp01(fire01)));
+            dyingSource = UpdateLoop(dyingSource, clickDyingLoopClip, danger01 > 0.02f,
+                Mathf.Lerp(0.2f, 0.65f, Mathf.Clamp01(danger01)), 1f);
+        }
+
+        public void PlayClickExtinguish() => PlayEffect(clickExtinguishClip != null ? clickExtinguishClip : targetObjectPlayerHitClip, 0.75f);
+        public void PlayClickRelight() => PlayEffect(clickRelightClip, 0.6f);
+        public void PlayClickRoar() => PlayEffect(clickRoarClip, 0.5f);
+
+        private AudioSource UpdateLoop(AudioSource source, AudioClip clip, bool on, float volume, float pitch)
+        {
+            if (clip == null || (!on && source == null))
+            {
+                return source;
+            }
+
+            if (!EnsureSources()) return source;
+            if (source == null)
+            {
+                source = gameObject.AddComponent<AudioSource>();
+                ConfigureSource(source, true, 0f);
+                source.clip = clip;
+            }
+
+            if (!on)
+            {
+                if (source.isPlaying) source.Stop();
+                return source;
+            }
+
+            if (!source.isPlaying) source.Play();
+            source.pitch = pitch;
+            source.volume = EffectsLevel * volume;
+            return source;
         }
 
         private void HandleStateChanged(AppFlowState previous, AppFlowState current)

@@ -1,0 +1,40 @@
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="240" height="96" viewBox="0 0 240 96">
+  <!-- Campfire base: a bed of coals, two crossed logs, one log in front and a ring of stones. The flame stands behind it. -->
+  <ellipse cx="120" cy="66" rx="70" ry="16" fill="#3a2418"/>
+  <ellipse cx="120" cy="62" rx="48" ry="11" fill="#c2452a"/>
+  <ellipse cx="120" cy="60" rx="30" ry="7" fill="#ff8a3d"/>
+
+  <!-- Back-left log, rising to the right. -->
+  <g transform="rotate(-18 120 52)">
+    <rect x="50" y="42" width="120" height="20" rx="10" fill="#7a4a2b"/>
+    <rect x="50" y="42" width="120" height="8" rx="4" fill="#9c6238"/>
+    <ellipse cx="162" cy="52" rx="8" ry="10" fill="#d9a066"/>
+    <ellipse cx="162" cy="52" rx="4" ry="5" fill="#b87c46"/>
+  </g>
+  <!-- Back-right log, rising to the left. -->
+  <g transform="rotate(18 120 52)">
+    <rect x="70" y="42" width="120" height="20" rx="10" fill="#6e4126"/>
+    <rect x="70" y="42" width="120" height="8" rx="4" fill="#8d5732"/>
+    <ellipse cx="78" cy="52" rx="8" ry="10" fill="#d9a066"/>
+    <ellipse cx="78" cy="52" rx="4" ry="5" fill="#b87c46"/>
+  </g>
+  <!-- Front log, lying across. -->
+  <rect x="66" y="58" width="112" height="20" rx="10" fill="#80502f"/>
+  <rect x="66" y="58" width="112" height="7" rx="3.5" fill="#a56a3e"/>
+  <ellipse cx="172" cy="68" rx="8" ry="10" fill="#e0ab72"/>
+  <ellipse cx="172" cy="68" rx="4" ry="5" fill="#bf8550"/>
+
+  <!-- Stone ring, front half. -->
+  <ellipse cx="26" cy="78" rx="22" ry="14" fill="#6e7383"/>
+  <ellipse cx="24" cy="74" rx="17" ry="9" fill="#8a8f9e"/>
+  <ellipse cx="62" cy="84" rx="24" ry="12" fill="#666b7b"/>
+  <ellipse cx="60" cy="80" rx="19" ry="7" fill="#858a99"/>
+  <ellipse cx="104" cy="87" rx="24" ry="10" fill="#6e7383"/>
+  <ellipse cx="102" cy="84" rx="19" ry="6" fill="#8f94a3"/>
+  <ellipse cx="146" cy="87" rx="23" ry="10" fill="#666b7b"/>
+  <ellipse cx="144" cy="84" rx="18" ry="6" fill="#858a99"/>
+  <ellipse cx="184" cy="84" rx="24" ry="12" fill="#6e7383"/>
+  <ellipse cx="182" cy="80" rx="19" ry="7" fill="#8f94a3"/>
+  <ellipse cx="216" cy="78" rx="22" ry="14" fill="#666b7b"/>
+  <ellipse cx="214" cy="74" rx="17" ry="9" fill="#858a99"/>
+</svg>

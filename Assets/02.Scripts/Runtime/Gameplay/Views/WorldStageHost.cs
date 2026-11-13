@@ -59,6 +59,18 @@ namespace Multitask.Gameplay
             return host;
         }
 
+        /// <summary>
+        /// The material the slot shows the stage texture with; null is the plain UI material. A stage with large
+        /// half-transparent overlays passes an opaque one so the slot colour does not shine through.
+        /// </summary>
+        public void SetDisplayMaterial(Material material)
+        {
+            if (image != null)
+            {
+                image.material = material;
+            }
+        }
+
         /// <summary>Hands the stage camera to the host; it renders into the host's texture from now on.</summary>
         public void AttachCamera(Camera camera)
         {

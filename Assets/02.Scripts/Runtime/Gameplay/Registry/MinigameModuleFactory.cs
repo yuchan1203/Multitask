@@ -306,14 +306,8 @@ namespace Multitask.Gameplay
             }
             case MinigameModuleKind.ClickGauge:
             {
-                var stage = MinigameStageLayout.CreateRoot<ClickGaugeStageLayout>(parent, kind, backdrop);
-                Transform root = stage.transform;
-                stage.Button = StageSprite.Create("ClickButton", root, clickButtonSprite, new Vector2(118f, 118f), 3, UiFactory.Orange);
-                stage.Button.Position = new Vector2(0f, 48f);
-                stage.GaugeBack = StageSprite.Create("GaugeBack", root, null, new Vector2(300f, 20f), 1, UiFactory.PanelLight);
-                stage.GaugeFill = StageSprite.Create("GaugeFill", root, null, new Vector2(280f, 12f), 2, UiFactory.Lime);
-                stage.SpawnTemplate = CreateTemplate("ConfettiTemplate", root, null, new Vector2(13f, 22f), UiFactory.Cyan);
-                return stage;
+                // A campfire at night; the prefab (ClickGaugeStageThemeSetup) carries the rest of the pictures.
+                return ClickGaugeStageLayout.BuildDefault(parent, new ClickGaugeStageLayout.Art { Bellows = clickButtonSprite });
             }
             case MinigameModuleKind.EnterTarget:
             {
@@ -343,13 +337,6 @@ namespace Multitask.Gameplay
                 MinigameModuleKind.EnterTarget => typeof(EnterTargetStageLayout),
                 _ => typeof(MinigameStageLayout)
             };
-        }
-
-        public static MaskedFillBar ConfigureProceduralGauge(Transform parent, Vector2 trackSize, Color fillColor, bool horizontal = true)
-        {
-            return horizontal
-                ? MaskedFillBar.CreateHorizontalGauge(parent, trackSize, fillColor)
-                : MaskedFillBar.CreateVertical(parent, trackSize, fillColor);
         }
 
         private static StageSprite CreateTemplate(string name, Transform parent, Sprite sprite, Vector2 sizePx, Color fallback)
