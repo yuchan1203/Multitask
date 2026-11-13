@@ -10830,7 +10830,7 @@ Canvas:
   m_OverrideSorting: 0
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
-  m_VertexColorAlwaysGammaSpace: 0
+  m_VertexColorAlwaysGammaSpace: 1
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -10905,7 +10905,16 @@ MonoBehaviour:
     SettingsButton: {fileID: 0}
     MainMenu: {fileID: 0}
     DifficultyBackButton: {fileID: 0}
-    DifficultyButtons: []
+    DifficultyStartButton: {fileID: 0}
+    DifficultyRows: []
+    DifficultyRowBorders: []
+    DifficultyRowFills: []
+    DifficultyRowTags: []
+    DifficultyRowNames: []
+    DifficultyHeader: {fileID: 0}
+    DifficultyHeaderTitle: {fileID: 0}
+    DifficultyHeaderInfo: {fileID: 0}
+    DifficultyDetailText: {fileID: 0}
     HealthFill: {fileID: 0}
     HealthBarMask: {fileID: 0}
     HealthText: {fileID: 0}
@@ -10923,6 +10932,7 @@ MonoBehaviour:
     SlotFlashes: []
     SlotBaseColors: []
     SlotTitles: []
+    ResultBand: {fileID: 0}
     ResultTitle: {fileID: 0}
     ResultSummary: {fileID: 0}
     RetryButton: {fileID: 0}
