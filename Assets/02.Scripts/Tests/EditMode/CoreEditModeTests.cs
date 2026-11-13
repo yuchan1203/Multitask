@@ -1401,7 +1401,7 @@ namespace Multitask.Tests.EditMode
             bar.SetNormalized(0.5f);
             Assert.That(bar.Mask.sizeDelta.x, Is.EqualTo(140f).Within(0.01f));
             Assert.That(bar.Fill.rectTransform.sizeDelta.x, Is.EqualTo(280f).Within(0.01f));
-            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(76));
+            Assert.That(Directory.GetFiles("Assets/04.Sprites", "*.svg", SearchOption.AllDirectories), Has.Length.EqualTo(52));
         }
 
         [Test]
@@ -1801,8 +1801,8 @@ namespace Multitask.Tests.EditMode
             Assert.That(AssetDatabase.FindAssets("t:DifficultyDefinition", new[] { DifficultyFolder }), Has.Length.EqualTo(6));
             Assert.That(AssetDatabase.FindAssets("t:MinigameDefinition", new[] { MinigameFolder }), Has.Length.EqualTo(11));
             Assert.That(LoadVariants(), Has.Length.EqualTo(30));
-            // 64 vector sprites (63 from the Scratch source plus the redrawn archery target); the redrawn PNG art (bird, airplane, clouds, ...) adds more.
-            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }).Length, Is.GreaterThanOrEqualTo(63));
+            // The vector sprites kept after the sprite cleanup; the PNG art (bird, airplane, clouds, ...) adds more.
+            Assert.That(AssetDatabase.FindAssets("t:Sprite", new[] { SpriteFolder }).Length, Is.GreaterThanOrEqualTo(52));
             string[] scenePaths =
             {
                 GameController.BootScenePath,
@@ -1816,9 +1816,8 @@ namespace Multitask.Tests.EditMode
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(scenePaths),
                 "BootScene must be first; the content scenes are loaded by path at runtime.");
             GameSpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<GameSpriteLibrary>(SpriteLibraryPath);
-            Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(12));
-            Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(30));
-            Assert.That(spriteLibrary.CatchItems, Has.Length.EqualTo(7));
+            Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(11));
+            Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(21));
             Assert.That(spriteLibrary.ArcheryBows, Has.Length.EqualTo(4));
             Assert.That(spriteLibrary.EnterPlayers, Has.Length.EqualTo(3));
             Assert.That(spriteLibrary.EnterTargets, Has.Length.EqualTo(5));
@@ -1899,7 +1898,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(76), "63 from the Scratch source, the redrawn archery target and the ten vector pictures of the shoot defence stage, the big meteor and the jump stage's dust.");
+            Assert.That(svgPaths, Has.Length.EqualTo(52), "Vector pictures kept after the 2026-11-13 sprite cleanup; PNG art is not counted.");
 
             foreach (string svgPath in svgPaths)
             {

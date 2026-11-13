@@ -242,7 +242,7 @@ namespace Multitask.EditorTools
         public static Sprite[] LoadFlightClouds()
         {
             return new[] { "a", "b", "c", "d" }
-                .Select(letter => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/04.Sprites/Flight/Cloud-{letter}.png"))
+                .Select(letter => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/04.Sprites/Flight/flight-cloud-{letter}.png"))
                 .Where(sprite => sprite != null)
                 .ToArray();
         }

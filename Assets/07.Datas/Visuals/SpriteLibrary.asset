@@ -16,7 +16,6 @@ MonoBehaviour:
   shootProjectile: {fileID: 3286163911610860551, guid: d64006167845a784b8456837f18b3fa8, type: 3}
   shootTarget: {fileID: 3286163911610860551, guid: 61a05628f8bbd1e40b3973c4c4bac57f, type: 3}
   catchPlayer: {fileID: 3286163911610860551, guid: 222d9543a17886649b6d4ff6bba06d0a, type: 3}
-  catchItem: {fileID: 3286163911610860551, guid: a993250b261f7824498a877cc84f16be, type: 3}
   archeryBow: {fileID: 3286163911610860551, guid: 48dc8f799715fdd449d0ee39be463632, type: 3}
   archeryArrow: {fileID: 3286163911610860551, guid: 20654cb405cef8b40911945b38b4cb3a, type: 3}
   archeryTarget: {fileID: 3286163911610860551, guid: 1f2a63dbcc4759c4194113a6d88de077, type: 3}
@@ -24,15 +23,6 @@ MonoBehaviour:
   balanceBar: {fileID: 3286163911610860551, guid: c05c81164f1a9d641bcbe2b30ba4a579, type: 3}
   enterPlayer: {fileID: 3286163911610860551, guid: 6425461e184e831418a4f9d0dd707c04, type: 3}
   enterTarget: {fileID: 3286163911610860551, guid: 1f9925b4be0a9a74da647431cd01ba8e, type: 3}
-  catchItems:
-  - {fileID: 3286163911610860551, guid: a993250b261f7824498a877cc84f16be, type: 3}
-  - {fileID: 3286163911610860551, guid: 0f3e52ebb1dee144cab64c63b02c01f1, type: 3}
-  - {fileID: 3286163911610860551, guid: cab7ceb4fac8a904896921cd8e133005, type: 3}
-  - {fileID: 3286163911610860551, guid: 7f3df9f5f9e59f54e858dc1a7d47f23f, type: 3}
-  - {fileID: 3286163911610860551, guid: e51a7b23570cbae40bb72ce1bddaab21, type: 3}
-  - {fileID: 3286163911610860551, guid: d65747a938470bd439aa5918cec6f734, type: 3}
-  - {fileID: 3286163911610860551, guid: c0d3ed8dc630e3748ada3b16e7762447, type: 3}
-  catchMiss: {fileID: 3286163911610860551, guid: 249b34a2b8baf3b408df032e5443e922, type: 3}
   archeryBows:
   - {fileID: 3286163911610860551, guid: 48dc8f799715fdd449d0ee39be463632, type: 3}
   - {fileID: 3286163911610860551, guid: c212021bcd3b2434a8e2b84f9dadc95c, type: 3}
@@ -50,13 +40,10 @@ MonoBehaviour:
   - {fileID: 3286163911610860551, guid: 01f0f9d2ce3402049a3821388315200c, type: 3}
   shootPlayerHit: {fileID: 3286163911610860551, guid: 6d4bcad6d691d1b4b8668e44cad52604, type: 3}
   shootWarning: {fileID: 3286163911610860551, guid: c27bfdc166f1e444a9a570a02d670d7a, type: 3}
-  flightPlayerHit: {fileID: 3286163911610860551, guid: 16057109e585c1b4a82b0a862b4eba02, type: 3}
   flightWarning: {fileID: 3286163911610860551, guid: 725b938fad58e6b48b7bb702dee1e074, type: 3}
   jumpPlayerHit: {fileID: 3286163911610860551, guid: 70883df6b7c33154a922533c08de616f, type: 3}
   laneBackground: {fileID: 3286163911610860551, guid: f4a8c2e91b3d4657a0e1f2b3c4d5e6f7, type: 3}
   lanePlayer: {fileID: 3286163911610860551, guid: 8c3d2a1b7e6f5049382716ab01234567, type: 3}
   lanePlayerHit: {fileID: 3286163911610860551, guid: 5e7f9a2b4c6d8013fedcba9876543210, type: 3}
-  laneBoards: []
-  laneHitBoards: []
   gridBackground: {fileID: 3286163911610860551, guid: c5fd99122878e774e877d390d8f2ed38, type: 3}
   dodgeWarning: {fileID: 3286163911610860551, guid: 915a5e03b9abdb04e9694371f8d37b2b, type: 3}

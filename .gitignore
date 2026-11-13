@@ -125,6 +125,6 @@ InitTestScene*.unity*
 # Local settings of the Unity editor MCP pipeline package (per machine)
 ProjectSettings/Packages/com.unity.pipeline/
 
-# Downloaded Asset Store pack (Bayat Games free platform assets); only the pictures copied into Assets/04.Sprites/Jump/Platform are tracked
+# Downloaded Asset Store pack (Bayat Games free platform assets); only the pictures copied into Assets/04.Sprites/Jump are tracked
 /Assets/BayatGames/
 /Assets/BayatGames.meta

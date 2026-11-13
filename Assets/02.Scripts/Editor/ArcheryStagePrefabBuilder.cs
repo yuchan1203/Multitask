@@ -8,7 +8,7 @@ namespace Multitask.EditorTools
 {
     /// <summary>
     /// Builds Assets/03.Prefabs/Minigames/Stage/ArcheryStage.prefab: the world stage the archery family is shown on,
-    /// with the bow's four draw pictures, the round target picture (target.png) and the particle systems. After
+    /// with the bow's four draw pictures, the round target picture (archery-target-rings.svg) and the particle systems. After
     /// generation the prefab is the source of truth; regenerating it overwrites manual edits.
     /// </summary>
     public static class ArcheryStagePrefabBuilder
@@ -33,12 +33,12 @@ namespace Multitask.EditorTools
         public static ArcheryStageView Rebuild()
         {
             FlightStagePrefabBuilder.EnsureFolder("Assets/03.Prefabs/Minigames", "Stage");
-            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites/Flight", "Fx");
+            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites", "Common");
 
             Sprite target = EnsureTargetSprite();
             var library = AssetDatabase.LoadAssetAtPath<GameSpriteLibrary>(SpriteLibraryPath);
-            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
-            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/white.png");
+            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/common-puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
+            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/common-white.png");
             Material spriteMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageSprite.mat", null);
             Material puffMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StagePuff.mat", puff);
             Material starMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{FlightStagePrefabBuilder.StageFolder}/StageStar.mat");

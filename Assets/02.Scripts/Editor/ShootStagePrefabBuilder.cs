@@ -14,8 +14,8 @@ namespace Multitask.EditorTools
     public static class ShootStagePrefabBuilder
     {
         public const string PrefabPath = FlightStagePrefabBuilder.StageFolder + "/ShootStage.prefab";
-        public const string SpriteFolder = "Assets/04.Sprites/Shoot/Defense";
-        private const string WarningSpritePath = "Assets/04.Sprites/Shoot/States/shoot-warning.svg";
+        public const string SpriteFolder = "Assets/04.Sprites/Shoot";
+        private const string WarningSpritePath = "Assets/04.Sprites/Shoot/shoot-warning.svg";
 
         [MenuItem("Multitask/Stage/Rebuild Shoot Stage Prefab")]
         public static void RebuildFromMenu()
@@ -33,11 +33,11 @@ namespace Multitask.EditorTools
         public static ShootStageView Rebuild()
         {
             FlightStagePrefabBuilder.EnsureFolder("Assets/03.Prefabs/Minigames", "Stage");
-            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites/Flight", "Fx");
+            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites", "Common");
 
-            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
-            Texture2D shard = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/shard.png", 32, 32, ShardAlpha);
-            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/white.png");
+            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/common-puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
+            Texture2D shard = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/common-shard.png", 32, 32, ShardAlpha);
+            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/common-white.png");
             Material spriteMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageSprite.mat", null);
             Material puffMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StagePuff.mat", puff);
             Material shardMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageShard.mat", shard);
@@ -200,7 +200,7 @@ namespace Multitask.EditorTools
 
         private static Sprite Load(string name)
         {
-            string path = $"{SpriteFolder}/{name}.svg";
+            string path = $"{SpriteFolder}/shoot-{name}.svg";
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             return AssetDatabase.LoadAssetAtPath<Sprite>(path)
                 ?? AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();

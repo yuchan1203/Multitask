@@ -25,8 +25,8 @@ namespace Multitask.EditorTools
         public static MinigameViewSet RebuildAll(MinigameModuleFactory factory)
         {
             FlightStagePrefabBuilder.EnsureFolder("Assets/03.Prefabs/Minigames", "Stage");
-            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites/Flight", "Fx");
-            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/white.png");
+            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites", "Common");
+            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/common-white.png");
             Material spriteMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageSprite.mat", null);
 
             var entries = new List<MinigameViewSet.StageEntry>();

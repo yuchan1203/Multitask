@@ -14,7 +14,7 @@ namespace Multitask.EditorTools
     public static class FlightStagePrefabBuilder
     {
         public const string StageFolder = "Assets/03.Prefabs/Minigames/Stage";
-        public const string FxFolder = "Assets/04.Sprites/Flight/Fx";
+        public const string FxFolder = "Assets/04.Sprites/Common";
         public const string PrefabPath = StageFolder + "/FlightStage.prefab";
         private const string SpriteShader = "Universal Render Pipeline/2D/Sprite-Unlit-Default";
 
@@ -34,17 +34,17 @@ namespace Multitask.EditorTools
         public static FlightStageView Rebuild()
         {
             EnsureFolder("Assets/03.Prefabs/Minigames", "Stage");
-            EnsureFolder("Assets/04.Sprites/Flight", "Fx");
+            EnsureFolder("Assets/04.Sprites", "Common");
 
-            Texture2D puff = EnsureTexture($"{FxFolder}/puff.png", 64, 64, PuffAlpha);
-            Texture2D feather = EnsureTexture($"{FxFolder}/feather.png", 24, 64, FeatherAlpha);
-            Sprite whitePixel = EnsureSolidSprite($"{FxFolder}/white.png");
+            Texture2D puff = EnsureTexture($"{FxFolder}/common-puff.png", 64, 64, PuffAlpha);
+            Texture2D feather = EnsureTexture($"{FxFolder}/common-feather.png", 24, 64, FeatherAlpha);
+            Sprite whitePixel = EnsureSolidSprite($"{FxFolder}/common-white.png");
             Material spriteMaterial = EnsureMaterial($"{StageFolder}/StageSprite.mat", null);
             Material puffMaterial = EnsureMaterial($"{StageFolder}/StagePuff.mat", puff);
             Material featherMaterial = EnsureMaterial($"{StageFolder}/StageFeather.mat", feather);
 
-            FlightStageView stage = FlightStageView.BuildDefault(null, LoadSprite("Assets/04.Sprites/Flight/bird.png"),
-                LoadSprite("Assets/04.Sprites/Flight/airplane.png"), LoadSprite("Assets/04.Sprites/Flight/States/flight-warning.svg"));
+            FlightStageView stage = FlightStageView.BuildDefault(null, LoadSprite("Assets/04.Sprites/Flight/flight-bird.png"),
+                LoadSprite("Assets/04.Sprites/Flight/flight-airplane.png"), LoadSprite("Assets/04.Sprites/Flight/flight-warning.svg"));
             GameObject root = stage.gameObject;
             try
             {

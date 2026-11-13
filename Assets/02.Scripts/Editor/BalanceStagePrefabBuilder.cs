@@ -31,11 +31,11 @@ namespace Multitask.EditorTools
         public static BalanceStageView Rebuild()
         {
             FlightStagePrefabBuilder.EnsureFolder("Assets/03.Prefabs/Minigames", "Stage");
-            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites/Flight", "Fx");
+            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites", "Common");
 
             var library = AssetDatabase.LoadAssetAtPath<GameSpriteLibrary>(SpriteLibraryPath);
-            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
-            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/white.png");
+            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/common-puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
+            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/common-white.png");
             Material spriteMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageSprite.mat", null);
             Material puffMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StagePuff.mat", puff);
             Material starMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{FlightStagePrefabBuilder.StageFolder}/StageStar.mat");

@@ -19,8 +19,8 @@ Assets/
 ├─ 03.Prefabs/
 │  ├─ UI/                화면 씬별 UI 프리팹 4개 (아래 '씬과 프리팹')
 │  └─ Minigames/         미니게임 11가족 오브젝트 프리팹
-├─ 04.Sprites/            게임에서 사용하는 원본 SVG. 미니게임별 폴더(Archery, Balance, Catch, ClickGauge, Dodge, EnterTarget, Flight, GridDodge, Jump, LaneDodge, Shoot)
-│  └─ <미니게임>/States/  피격·경고·단계 같은 상태별 그림 (`SpriteLibrary`가 연결)
+├─ 04.Sprites/            게임에서 사용하는 SVG·PNG. 미니게임별 폴더(Archery, Balance, Catch, ClickGauge, Dodge, EnterTarget, Flight, GridDodge, Jump, LaneDodge, Shoot)와 공용 `Common/`. 폴더 안에 하위 폴더를 두지 않는다
+│  └─ 파일 이름: `<접두사>-<이름>[-변형].확장자`, 소문자 kebab-case. 접두사는 폴더의 미니게임(archery, balance, catch, click, dodge, enter, flight, grid, jump, lane, shoot), 공용은 `common-`
 ├─ 06.Sounds/
 │  ├─ BGM/               배경음
 │  ├─ UI/                버튼·도감·화면 전환·bind-fail

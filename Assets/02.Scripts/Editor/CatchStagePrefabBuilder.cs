@@ -8,13 +8,13 @@ namespace Multitask.EditorTools
 {
     /// <summary>
     /// Builds Assets/03.Prefabs/Minigames/Stage/CatchStage.prefab: the world stage the catch family is shown on, with
-    /// the 40 fruits of Assets/04.Sprites/Catch/fruits.png. After generation the prefab is the source of truth;
+    /// the 40 fruits of Assets/04.Sprites/Catch/catch-fruits.png. After generation the prefab is the source of truth;
     /// regenerating it overwrites manual edits.
     /// </summary>
     public static class CatchStagePrefabBuilder
     {
         public const string PrefabPath = FlightStagePrefabBuilder.StageFolder + "/CatchStage.prefab";
-        public const string FruitSheetPath = "Assets/04.Sprites/Catch/fruits.png";
+        public const string FruitSheetPath = "Assets/04.Sprites/Catch/catch-fruits.png";
 
         // The 40 fruits of the sheet (left, top, right, bottom; pixels from the top-left), row by row. Found once by
         // outlining every fruit on the sheet, so the faint stock-photo watermark between them is left out.
@@ -48,15 +48,15 @@ namespace Multitask.EditorTools
         public static CatchStageView Rebuild()
         {
             FlightStagePrefabBuilder.EnsureFolder("Assets/03.Prefabs/Minigames", "Stage");
-            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites/Flight", "Fx");
+            FlightStagePrefabBuilder.EnsureFolder("Assets/04.Sprites", "Common");
 
             Sprite[] fruits = SliceFruits();
-            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
-            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/white.png");
+            Texture2D puff = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/common-puff.png", 64, 64, FlightStagePrefabBuilder.PuffAlpha);
+            Sprite whitePixel = FlightStagePrefabBuilder.EnsureSolidSprite($"{FlightStagePrefabBuilder.FxFolder}/common-white.png");
             Material spriteMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageSprite.mat", null);
             Material puffMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StagePuff.mat", puff);
-            Texture2D star = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/star.png", 64, 64, StarAlpha);
-            Texture2D ring = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/ring.png", 96, 96, RingAlpha);
+            Texture2D star = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/common-star.png", 64, 64, StarAlpha);
+            Texture2D ring = FlightStagePrefabBuilder.EnsureTexture($"{FlightStagePrefabBuilder.FxFolder}/common-ring.png", 96, 96, RingAlpha);
             Material starMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageStar.mat", star);
             Material ringMaterial = FlightStagePrefabBuilder.EnsureMaterial($"{FlightStagePrefabBuilder.StageFolder}/StageRing.mat", ring);
 
@@ -133,7 +133,7 @@ namespace Multitask.EditorTools
             return system;
         }
 
-        /// <summary>Cuts fruits.png into the 40 sprites (fruit01..fruit40, pivot in the centre) and returns them in order.</summary>
+        /// <summary>Cuts catch-fruits.png into the 40 sprites (fruit01..fruit40, pivot in the centre) and returns them in order.</summary>
         public static Sprite[] SliceFruits()
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(FruitSheetPath);

@@ -99,8 +99,7 @@ namespace Multitask.Tests.PlayMode
             Assert.That(controller.UseFixedSeedForTesting, Is.True);
             Assert.That(controller.CurrentSeed, Is.EqualTo(1));
             Assert.That(controller.View.DifficultyBackButton.GetComponent<ImageWithRoundedCorners>(), Is.Not.Null);
-            Assert.That(controller.GameSprites.AssignedStateSpriteCount, Is.EqualTo(30));
-            Assert.That(controller.GameSprites.CatchItems, Has.Length.EqualTo(7));
+            Assert.That(controller.GameSprites.AssignedStateSpriteCount, Is.EqualTo(21));
             AssertBundledFont(controller.View.Root);
 
             // The intro is the video on black; the old logo screen (logo, subtitle, start button) is gone.

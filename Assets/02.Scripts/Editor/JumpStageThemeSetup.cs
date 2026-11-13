@@ -7,14 +7,14 @@ namespace Multitask.EditorTools
 {
     /// <summary>
     /// Dresses Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab as a meadow run (blob runner, spikes, coin, grass tiles,
-    /// hill layers, dust) from the pictures in Assets/04.Sprites/Jump/Platform, without rebuilding the rest of the prefab.
+    /// hill layers, dust) from the pictures in Assets/04.Sprites/Jump, without rebuilding the rest of the prefab.
     /// Also sets the PNG import settings and slices the two blob sheets. Safe to run again.
     /// Batch: -executeMethod Multitask.EditorTools.JumpStageThemeSetup.Apply
     /// </summary>
     public static class JumpStageThemeSetup
     {
         private const string PrefabPath = "Assets/03.Prefabs/Minigames/Stage/JumpStage.prefab";
-        private const string PlatformFolder = "Assets/04.Sprites/Jump/Platform";
+        private const string PlatformFolder = "Assets/04.Sprites/Jump";
         private const string DustPath = "Assets/04.Sprites/Jump/jump-dust.svg";
         private const int RunFrames = 18;
         private const int AirFrames = 2;
