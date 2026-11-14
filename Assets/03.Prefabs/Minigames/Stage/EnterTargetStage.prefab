@@ -42,7 +42,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.27058825, g: 0.47843137, b: 0.13333334, a: 1}
+  m_BackGroundColor: {r: 0.16862746, g: 0.105882354, b: 0.09019608, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -343,22 +343,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba8871bff7244e43b56eb9e0207d583c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Gameplay.MinigameStageLayout
-  kind: 11
   StageCamera: {fileID: 7969571892701678460}
+  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
+  kind: 11
   Backdrop: {fileID: 674860059369261769}
   Player: {fileID: 9114673831291753933}
-  PlayerHitSprite: {fileID: 0}
   SpawnTemplate: {fileID: 0}
-  Board: {fileID: 0}
-  Border: {fileID: 0}
-  Ground: {fileID: 0}
-  ShotTemplate: {fileID: 0}
   Target: {fileID: 4047273716771489212}
-  Button: {fileID: 0}
-  GaugeBack: {fileID: 0}
-  GaugeFill: {fileID: 0}
-  HeavySprite: {fileID: 0}
-  WarningSprite: {fileID: 0}
   PlayerSprites:
   - {fileID: 3286163911610860551, guid: 6425461e184e831418a4f9d0dd707c04, type: 3}
   - {fileID: 3286163911610860551, guid: e5f9a2b34c6d7e8f90123456789abcde, type: 3}
@@ -369,9 +360,12 @@ MonoBehaviour:
   - {fileID: 3286163911610860551, guid: df8b7df97602e924b9938cc6e34b259f, type: 3}
   - {fileID: 3286163911610860551, guid: f9e94a2051cafda43a5f09914e50a246, type: 3}
   - {fileID: 3286163911610860551, guid: 01f0f9d2ce3402049a3821388315200c, type: 3}
-  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
-  VerticalBoardSizePx: {x: 380, y: 95}
-  VerticalPlayerSizePx: {x: 28, y: 68}
+  CountdownTextColor: {r: 0.22745098, g: 0.15686275, b: 0.078431375, a: 1}
+  FloorSprite: {fileID: 3286163911610860551, guid: 9d4a3f5e2c6b4d81d0f4a5b6c7d8e901, type: 3}
+  CurtainSprite: {fileID: 3286163911610860551, guid: 9d4a3f5e2c6b4d81d0f4a5b6c7d8e902, type: 3}
+  FootlightSprite: {fileID: 3286163911610860551, guid: 9d4a3f5e2c6b4d81d0f4a5b6c7d8e903, type: 3}
+  ConfettiSprite: {fileID: 3286163911610860551, guid: 9d4a3f5e2c6b4d81d0f4a5b6c7d8e904, type: 3}
+  SparkleSprite: {fileID: 3286163911610860551, guid: 9d4a3f5e2c6b4d81d0f4a5b6c7d8e905, type: 3}
 --- !u!1 &9147912083413782767
 GameObject:
   m_ObjectHideFlags: 0
@@ -454,7 +448,7 @@ SpriteRenderer:
   m_SortingOrder: -100
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 320e1ee9957dde74292ceddcca14ad1e, type: 3}
-  m_Color: {r: 0.27058825, g: 0.47843137, b: 0.13333334, a: 1}
+  m_Color: {r: 0.16862746, g: 0.105882354, b: 0.09019608, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

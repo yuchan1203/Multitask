@@ -553,6 +553,39 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void Enter_SpotlightPrefabCarriesTheStagePicturesAndAnEntryThrowsConfetti()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<EnterTargetStageLayout>("Assets/03.Prefabs/Minigames/Stage/EnterTargetStage.prefab");
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.FloorSprite, Is.Not.Null);
+            Assert.That(prefab.CurtainSprite, Is.Not.Null);
+            Assert.That(prefab.FootlightSprite, Is.Not.Null);
+            Assert.That(prefab.ConfettiSprite, Is.Not.Null);
+            Assert.That(prefab.SparkleSprite, Is.Not.Null);
+            Assert.That(prefab.TargetSprites, Has.Length.EqualTo(5), "One spotlight picture per second of the cycle.");
+
+            RectTransform area = CreateRect("EnterStageArea", new Vector2(400f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.black);
+            Track(host.gameObject);
+            EnterTargetStageLayout stage = UnityEngine.Object.Instantiate(prefab, host.Root, false);
+            EnterTargetMinigameModule module = Track(new GameObject("EnterStageModule")).AddComponent<EnterTargetMinigameModule>();
+            module.ConfigureStage(host, stage, Key.A, Key.D, Key.S, Key.W, null);
+            module.Initialize(ArcadeContext());
+            module.StartGame();
+
+            int Count(string spriteName) => stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == spriteName);
+            Assert.That(Count("EnterFloor"), Is.EqualTo(1));
+            Assert.That(Count("EnterCurtain"), Is.EqualTo(2), "A curtain at each side.");
+            Assert.That(Count("EnterFootlights"), Is.EqualTo(1));
+            Assert.That(Count("EnterFx"), Is.EqualTo(1), "The light switching on twinkles once.");
+
+            stage.Player.Position = stage.Target.Position;
+            module.TickGame(0.1f, Vector2.zero);
+            Assert.That(module.EnteredCount, Is.EqualTo(1), "The pictures never change the rules.");
+            Assert.That(Count("EnterFx"), Is.EqualTo(1 + 1 + 16), "The first twinkle, a new one and sixteen pieces of confetti.");
+        }
+
+        [Test]
         public void Shoot_VerticalMeteorsFaceTravelWithPlus90WhileMovingRight()
         {
             ShootStageView stage = CreateShootStage(out WorldStageHost host);
@@ -1996,9 +2029,13 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.LaneNearMissClip, Is.Not.Null);
                 Assert.That(audio.LaneHitClip, Is.Not.Null);
                 Assert.That(audio.LaneArrowStickClip, Is.Not.Null);
+                Assert.That(audio.EnterSpotlightOnClip, Is.Not.Null);
+                Assert.That(audio.EnterApplauseClip, Is.Not.Null);
+                Assert.That(audio.EnterLightsOutClip, Is.Not.Null);
+                Assert.That(audio.EnterFlickerClip, Is.Not.Null);
                 // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4), shoot (10) and jump (4)
-                // effects, the campfire (6), grid pool (4) and lane castle (5) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(69));
+                // effects, the campfire (6), grid pool (4), lane castle (5) and enter spotlight (4) effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(73));
             }
             finally
             {
@@ -2013,7 +2050,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(60), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures, the five grid pool pictures and the six lane castle pictures; PNG art is not counted.");
+            Assert.That(svgPaths, Has.Length.EqualTo(65), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures, the five grid pool pictures, the six lane castle pictures and the five enter stage pictures; PNG art is not counted.");
 
             foreach (string svgPath in svgPaths)
             {

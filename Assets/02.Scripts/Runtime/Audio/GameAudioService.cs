@@ -106,6 +106,16 @@ namespace Multitask.Audio
         [Tooltip("An arrow sticks in the far wall. Optional.")]
         [SerializeField] private AudioClip laneArrowStickClip;
 
+        [Header("Enter Target (Spotlight Stage) Effects")]
+        [Tooltip("The spotlight switching on where the zone appears. Without it the old spawn sound plays.")]
+        [SerializeField] private AudioClip enterSpotlightOnClip;
+        [Tooltip("Applause when the actor steps into the light. Without it the old hit sound plays.")]
+        [SerializeField] private AudioClip enterApplauseClip;
+        [Tooltip("The lights going out when the time runs out. Without it the old miss sound plays.")]
+        [SerializeField] private AudioClip enterLightsOutClip;
+        [Tooltip("The bulb flickering in the last moments. Optional.")]
+        [SerializeField] private AudioClip enterFlickerClip;
+
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
@@ -199,6 +209,10 @@ namespace Multitask.Audio
         public AudioClip LaneNearMissClip => laneNearMissClip;
         public AudioClip LaneHitClip => laneHitClip;
         public AudioClip LaneArrowStickClip => laneArrowStickClip;
+        public AudioClip EnterSpotlightOnClip => enterSpotlightOnClip;
+        public AudioClip EnterApplauseClip => enterApplauseClip;
+        public AudioClip EnterLightsOutClip => enterLightsOutClip;
+        public AudioClip EnterFlickerClip => enterFlickerClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -434,6 +448,11 @@ namespace Multitask.Audio
         public void PlayLaneNearMiss() => PlayEffect(laneNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
         public void PlayLaneHit() => PlayEffect(laneHitClip != null ? laneHitClip : avoidObjectHitClip, 0.55f);
         public void PlayLaneArrowStick() => PlayEffect(laneArrowStickClip, 0.3f, UnityEngine.Random.Range(0.94f, 1.08f));
+
+        public void PlayEnterSpotlightOn() => PlayEffect(enterSpotlightOnClip != null ? enterSpotlightOnClip : targetObjectSpawnClip, 0.42f);
+        public void PlayEnterApplause() => PlayEffect(enterApplauseClip != null ? enterApplauseClip : targetObjectHitClip, 0.75f);
+        public void PlayEnterLightsOut() => PlayEffect(enterLightsOutClip != null ? enterLightsOutClip : targetObjectPlayerHitClip, 0.55f);
+        public void PlayEnterFlicker() => PlayEffect(enterFlickerClip, 0.4f);
 
         /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
         public void PlayShootMeteorBreak(int combo)
