@@ -39,11 +39,42 @@ namespace Multitask.Gameplay
             public Sprite ActiveSprite;
         }
 
+        /// <summary>A short-lived picture (dust, spark, gust, a stuck arrow): grows, drifts, wobbles and fades out. Looks only; never collides.</summary>
+        private sealed class FxState
+        {
+            public StageSprite Sprite;
+            public float Age;
+            public float Life;
+            public Vector2 FromSize;
+            public Vector2 ToSize;
+            public float Alpha;
+            public Vector2 Velocity;
+            public float BaseRotation;
+            public float Wobble;
+            /// <summary>0 fades smoothly from the start; otherwise the share of the life it stays fully visible first.</summary>
+            public float FadeFrom;
+        }
+
+        private const int DustOrder = 1;
+        private const int ArrowOrder = 2;
+        private const int SparkOrder = 4;
+        private const int FloorOrder = -50;
+        private const int WallOrder = -20;
+        private const float WallThicknessPx = 28f;
+        private const float WallStickInsetPx = 12f;
+
         private readonly List<HazardState> hazards = new();
+        private readonly List<FxState> effects = new();
         private readonly LaneGridModel lane = new();
         private WorldStageHost host;
         private LaneDodgeStageLayout stage;
         private StageSpritePool pool;
+        private StageSpritePool fxPool;
+        private StageSprite floorSprite;
+        private StageSprite wallNear;
+        private StageSprite wallFar;
+        private Vector2 decorFittedFor;
+        private float effectClock;
         private GameAudioService audioService;
         private Key leftKey = Key.A;
         private Key rightKey = Key.D;
@@ -67,6 +98,7 @@ namespace Multitask.Gameplay
             host = stageHost;
             stage = layout;
             pool = new StageSpritePool(stage.SpawnTemplate, stage.transform);
+            fxPool = new StageSpritePool(stage.SpawnTemplate, stage.transform);
             leftKey = moveNegative;
             rightKey = movePositive;
             verticalControl = vertical;
@@ -81,6 +113,7 @@ namespace Multitask.Gameplay
             ApplyShape();
             RefreshPlayerVisual();
             RefreshPlayerPosition();
+            CreateDecor();
         }
 
         /// <summary>Where the lane's centre is across the play area (x for the AD variant, y for the WS one), for bots and tests.</summary>
@@ -105,6 +138,7 @@ namespace Multitask.Gameplay
             int direction = Context.Input.WasKeyPressedThisFrame(leftKey) ? -1 :
                 Context.Input.WasKeyPressedThisFrame(rightKey) ? 1 : 0;
             TickGame(Time.deltaTime, direction);
+            TickEffects(Time.deltaTime);
         }
 
         public void TickGame(float deltaTime, int direction)
@@ -115,11 +149,17 @@ namespace Multitask.Gameplay
             }
 
             inputCooldown = Mathf.Max(0f, inputCooldown - deltaTime);
-            if (direction != 0 && inputCooldown <= 0f && lane.Move(direction))
+            if (direction != 0 && inputCooldown <= 0f)
             {
-                inputCooldown = 0.2f;
-                RefreshPlayerPosition();
-                audioService?.PlayPlayerMove();
+                Vector2 previousPosition = stage.Player.Position;
+                if (lane.Move(direction))
+                {
+                    inputCooldown = 0.2f;
+                    RefreshPlayerPosition();
+                    audioService?.PlayLaneMove();
+                    SpawnFx(stage.DustSprite, previousPosition, new Vector2(14f, 14f), new Vector2(38f, 38f), 0.45f, 0.75f, DustOrder,
+                        Vector2.zero, 0f, 0f, 0f);
+                }
             }
 
             spawnTimer -= deltaTime;
@@ -146,11 +186,13 @@ namespace Multitask.Gameplay
                     continue;
                 }
 
+                Vector2 before = hazard.Sprite.Position;
                 hazard.Sprite.Position += hazard.Velocity * deltaTime;
                 if (StageSprite.Overlaps(stage.Player, hazard.Sprite, 0.78f))
                 {
+                    SpawnHitEffects();
                     ReturnHazard(index);
-                    audioService?.PlayAvoidObjectHit();
+                    audioService?.PlayLaneHit();
                     damageFlash = 0.18f;
                     Context.ApplyDamage(Random.Range(4, 7));
                     if (!IsRunning)
@@ -158,6 +200,13 @@ namespace Multitask.Gameplay
                         return;
                     }
 
+                    continue;
+                }
+
+                CheckNearMiss(hazard, before);
+                if (TryStickInWall(hazard, bounds))
+                {
+                    ReturnHazard(index);
                     continue;
                 }
 
@@ -192,6 +241,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStopped()
         {
             ReturnAllHazards();
+            ClearEffects();
         }
 
         protected override void OnGameReset()
@@ -270,7 +320,7 @@ namespace Multitask.Gameplay
                 ActiveRotationZ = rotationZ,
                 ActiveSprite = activeSprite
             });
-            audioService?.PlayAvoidObjectSpawn();
+            audioService?.PlayLaneArrowWarning();
         }
 
         private float LaneAxisPosition(int laneIndex)
@@ -347,12 +397,236 @@ namespace Multitask.Gameplay
         private void ResetView()
         {
             ReturnAllHazards();
+            ClearEffects();
             lane.Reset();
             damageFlash = 0f;
             inputCooldown = 0f;
             ApplyShape();
             RefreshPlayerPosition();
             RefreshPlayerVisual();
+        }
+
+        /// <summary>An arrow that crosses the player's row one lane over is a near miss: a streak of wind and a whoosh, no rule change.</summary>
+        private void CheckNearMiss(HazardState hazard, Vector2 before)
+        {
+            Vector2 now = hazard.Sprite.Position;
+            Vector2 player = stage.Player.Position;
+            float alongBefore = verticalControl ? before.x - player.x : before.y - player.y;
+            float alongNow = verticalControl ? now.x - player.x : now.y - player.y;
+            if (alongBefore * alongNow > 0f || Mathf.Approximately(alongBefore, alongNow))
+            {
+                return;
+            }
+
+            float spacing = Mathf.Abs(LaneAxisPosition(1) - LaneAxisPosition(0));
+            float across = Mathf.Abs(verticalControl ? now.y - player.y : now.x - player.x);
+            if (across < spacing * 0.5f || across > spacing * 1.5f)
+            {
+                return;
+            }
+
+            audioService?.PlayLaneNearMiss();
+            Vector2 at = verticalControl ? new Vector2(player.x, now.y) : new Vector2(now.x, player.y);
+            SpawnFx(stage.GustSprite, at, new Vector2(40f, 16f), new Vector2(52f, 20f), 0.3f, 0.85f, SparkOrder, Vector2.zero,
+                hazard.ActiveRotationZ, 0f, 0f);
+        }
+
+        /// <summary>
+        /// An arrow that reaches the wall it flies towards sticks in it: it is replaced by a still, quivering copy that fades.
+        /// Only the far wall counts, so an arrow just spawned outside the near edge is left alone.
+        /// </summary>
+        private bool TryStickInWall(HazardState hazard, Rect bounds)
+        {
+            if (stage.SpawnTemplate.Art == null)
+            {
+                return false;
+            }
+
+            Vector2 position = hazard.Sprite.Position;
+            Vector2 velocity = hazard.Velocity;
+            bool horizontal = Mathf.Abs(velocity.x) > Mathf.Abs(velocity.y);
+            bool reached = horizontal
+                ? (velocity.x > 0f ? position.x > bounds.xMax - WallStickInsetPx : position.x < bounds.xMin + WallStickInsetPx)
+                : (velocity.y > 0f ? position.y > bounds.yMax - WallStickInsetPx : position.y < bounds.yMin + WallStickInsetPx);
+            if (!reached)
+            {
+                return false;
+            }
+
+            audioService?.PlayLaneArrowStick();
+            SpawnFx(stage.SpawnTemplate.Art, position, HazardSize, HazardSize, 0.9f, 1f, ArrowOrder, Vector2.zero,
+                hazard.ActiveRotationZ, 7f, 0.55f);
+            return true;
+        }
+
+        private void SpawnHitEffects()
+        {
+            Vector2 at = stage.Player.Position;
+            SpawnFx(stage.SparkSprite, at, new Vector2(24f, 24f), new Vector2(68f, 68f), 0.35f, 1f, SparkOrder, Vector2.zero, 0f, 0f, 0f);
+            for (int index = 0; index < 4; index++)
+            {
+                Vector2 offset = new(Random.Range(-14f, 14f), Random.Range(-12f, 12f));
+                float size = Random.Range(10f, 16f);
+                SpawnFx(stage.DustSprite, at + offset, new Vector2(size, size), new Vector2(size * 2.2f, size * 2.2f),
+                    Random.Range(0.4f, 0.65f), 0.7f, DustOrder, new Vector2(Random.Range(-18f, 18f), Random.Range(8f, 26f)), 0f, 0f, 0f);
+            }
+        }
+
+        private void SpawnFx(Sprite art, Vector2 position, Vector2 fromSize, Vector2 toSize, float life, float alpha, int order,
+            Vector2 velocity, float rotation, float wobble, float fadeFrom)
+        {
+            if (art == null || fxPool == null)
+            {
+                return;
+            }
+
+            StageSprite sprite = fxPool.Rent();
+            sprite.name = "LaneFx";
+            sprite.Renderer.sortingOrder = order;
+            sprite.SetArt(art, Color.white);
+            sprite.SizePx = fromSize;
+            sprite.Position = position;
+            sprite.RotationZ = rotation;
+            sprite.Color = new Color(1f, 1f, 1f, alpha);
+            effects.Add(new FxState
+            {
+                Sprite = sprite,
+                Life = Mathf.Max(0.05f, life),
+                FromSize = fromSize,
+                ToSize = toSize,
+                Alpha = alpha,
+                Velocity = velocity,
+                BaseRotation = rotation,
+                Wobble = wobble,
+                FadeFrom = fadeFrom
+            });
+        }
+
+        /// <summary>Everything that is only for looks: dust, sparks, wind and stuck arrows fading, and the floor and walls following the slot size.</summary>
+        private void TickEffects(float deltaTime)
+        {
+            if (stage == null)
+            {
+                return;
+            }
+
+            effectClock += deltaTime;
+            for (int index = effects.Count - 1; index >= 0; index--)
+            {
+                FxState fx = effects[index];
+                fx.Age += deltaTime;
+                float t = fx.Age / fx.Life;
+                if (t >= 1f)
+                {
+                    effects.RemoveAt(index);
+                    fxPool.Return(fx.Sprite);
+                    continue;
+                }
+
+                float eased = 1f - (1f - t) * (1f - t);
+                fx.Sprite.SizePx = Vector2.Lerp(fx.FromSize, fx.ToSize, eased);
+                fx.Sprite.Position += fx.Velocity * deltaTime;
+                if (fx.Wobble > 0f)
+                {
+                    fx.Sprite.RotationZ = fx.BaseRotation + Mathf.Sin(fx.Age * 48f) * fx.Wobble * (1f - t);
+                }
+
+                float fade = fx.FadeFrom > 0f
+                    ? 1f - Mathf.Clamp01((t - fx.FadeFrom) / (1f - fx.FadeFrom))
+                    : (1f - t) * (1f - t * 0.3f);
+                fx.Sprite.Color = new Color(1f, 1f, 1f, fx.Alpha * fade);
+            }
+
+            TickDecor();
+        }
+
+        private void ClearEffects()
+        {
+            for (int index = effects.Count - 1; index >= 0; index--)
+            {
+                fxPool?.Return(effects[index].Sprite);
+            }
+
+            effects.Clear();
+        }
+
+        /// <summary>The stone floor over the whole slot and a wall at each end of the lanes (the sides the arrows come from).</summary>
+        private void CreateDecor()
+        {
+            if (stage == null || fxPool == null)
+            {
+                return;
+            }
+
+            floorSprite = CreateDecorSprite("LaneFloor", stage.FloorSprite, FloorOrder);
+            wallNear = CreateDecorSprite("LaneWall", stage.WallSprite, WallOrder);
+            wallFar = CreateDecorSprite("LaneWall", stage.WallSprite, WallOrder);
+        }
+
+        private StageSprite CreateDecorSprite(string spriteName, Sprite art, int order)
+        {
+            if (art == null)
+            {
+                return null;
+            }
+
+            StageSprite layer = fxPool.Rent();
+            layer.name = spriteName;
+            layer.Renderer.sortingOrder = order;
+            layer.SetArt(art, Color.white);
+            layer.Stretch = true;
+            return layer;
+        }
+
+        /// <summary>The size follows the slot, which may only be laid out after setup. The wall's lit edge always faces the lanes.</summary>
+        private void TickDecor()
+        {
+            if (host == null || (floorSprite == null && wallNear == null))
+            {
+                return;
+            }
+
+            Rect bounds = host.BoundsPx;
+            if (bounds.size.sqrMagnitude < 1f || bounds.size == decorFittedFor)
+            {
+                return;
+            }
+
+            decorFittedFor = bounds.size;
+            if (floorSprite != null)
+            {
+                floorSprite.SizePx = bounds.size * 1.1f;
+                floorSprite.Position = Vector2.zero;
+            }
+
+            if (wallNear == null || wallFar == null)
+            {
+                return;
+            }
+
+            if (verticalControl)
+            {
+                // Arrows fly left and right: the walls are the left and right edges, their lit edge turned towards the middle.
+                Vector2 size = new(bounds.height + 30f, WallThicknessPx);
+                float x = bounds.width * 0.5f - WallThicknessPx * 0.5f;
+                wallNear.SizePx = size;
+                wallFar.SizePx = size;
+                wallNear.Position = new Vector2(-x, 0f);
+                wallFar.Position = new Vector2(x, 0f);
+                wallNear.RotationZ = 270f;
+                wallFar.RotationZ = 90f;
+            }
+            else
+            {
+                Vector2 size = new(bounds.width + 30f, WallThicknessPx);
+                float y = bounds.height * 0.5f - WallThicknessPx * 0.5f;
+                wallNear.SizePx = size;
+                wallFar.SizePx = size;
+                wallNear.Position = new Vector2(0f, -y);
+                wallFar.Position = new Vector2(0f, y);
+                wallNear.RotationZ = 0f;
+                wallFar.RotationZ = 180f;
+            }
         }
 
         private static void ActivateHazard(HazardState hazard)

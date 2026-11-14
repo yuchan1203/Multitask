@@ -47,7 +47,7 @@ ScriptedImporter:
       serializedVersion: 2
       x: 0
       y: 0
-      width: 140
-      height: 256
+      width: 256
+      height: 90
     SpriteID: cc8b59bb75489704daee689427225d89
     PhysicsOutlines: []

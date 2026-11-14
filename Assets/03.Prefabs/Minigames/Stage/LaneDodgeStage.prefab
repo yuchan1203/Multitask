@@ -254,7 +254,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.54901963, g: 0.15294118, b: 0.4, a: 1}
+  m_BackGroundColor: {r: 0.35686275, g: 0.3764706, b: 0.44705883, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -344,25 +344,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bda6f8819dc04dcaa3500ea6ffe6d236, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Gameplay.MinigameStageLayout
-  kind: 3
   StageCamera: {fileID: 182469143810663563}
+  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
+  kind: 3
   Backdrop: {fileID: 6444664583766691596}
   Player: {fileID: 2686853719398695108}
-  PlayerHitSprite: {fileID: 3286163911610860551, guid: 5e7f9a2b4c6d8013fedcba9876543210, type: 3}
   SpawnTemplate: {fileID: 2843614074529243753}
   Board: {fileID: 965435636775898250}
-  Border: {fileID: 0}
-  Ground: {fileID: 0}
-  ShotTemplate: {fileID: 0}
-  Target: {fileID: 0}
-  Button: {fileID: 0}
-  GaugeBack: {fileID: 0}
-  GaugeFill: {fileID: 0}
-  HeavySprite: {fileID: 0}
-  WarningSprite: {fileID: 3286163911610860551, guid: 915a5e03b9abdb04e9694371f8d37b2b, type: 3}
-  PlayerSprites: []
-  TargetSprites: []
-  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
+  PlayerHitSprite: {fileID: 3286163911610860551, guid: 5e7f9a2b4c6d8013fedcba9876543210, type: 3}
+  WarningSprite: {fileID: 3286163911610860551, guid: 8c3f2e4d1b5a4c70c9e3f4a5b6c7d801, type: 3}
+  FloorSprite: {fileID: 3286163911610860551, guid: 8c3f2e4d1b5a4c70c9e3f4a5b6c7d802, type: 3}
+  WallSprite: {fileID: 3286163911610860551, guid: 8c3f2e4d1b5a4c70c9e3f4a5b6c7d803, type: 3}
+  DustSprite: {fileID: 3286163911610860551, guid: 8c3f2e4d1b5a4c70c9e3f4a5b6c7d804, type: 3}
+  SparkSprite: {fileID: 3286163911610860551, guid: 8c3f2e4d1b5a4c70c9e3f4a5b6c7d805, type: 3}
+  GustSprite: {fileID: 3286163911610860551, guid: 8c3f2e4d1b5a4c70c9e3f4a5b6c7d806, type: 3}
   VerticalBoardSizePx: {x: 380, y: 95}
   VerticalPlayerSizePx: {x: 28, y: 68}
 --- !u!1 &8182712287994874308
@@ -553,7 +548,7 @@ SpriteRenderer:
   m_SortingOrder: -100
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 320e1ee9957dde74292ceddcca14ad1e, type: 3}
-  m_Color: {r: 0.54901963, g: 0.15294118, b: 0.4, a: 1}
+  m_Color: {r: 0.35686275, g: 0.3764706, b: 0.44705883, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

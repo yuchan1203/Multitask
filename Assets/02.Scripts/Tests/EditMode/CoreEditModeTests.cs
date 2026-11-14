@@ -326,6 +326,45 @@ namespace Multitask.Tests.EditMode
             Assert.That(module.ActiveHazardCount, Is.EqualTo(0));
         }
 
+        [Test]
+        public void Lane_CastlePrefabCarriesThePicturesAndAnArrowSticksInTheFarWall()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<LaneDodgeStageLayout>("Assets/03.Prefabs/Minigames/Stage/LaneDodgeStage.prefab");
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.WarningSprite, Is.Not.Null);
+            Assert.That(prefab.FloorSprite, Is.Not.Null);
+            Assert.That(prefab.WallSprite, Is.Not.Null);
+            Assert.That(prefab.DustSprite, Is.Not.Null);
+            Assert.That(prefab.SparkSprite, Is.Not.Null);
+            Assert.That(prefab.GustSprite, Is.Not.Null);
+
+            RectTransform area = CreateRect("LaneCastleArea", new Vector2(400f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.black);
+            Track(host.gameObject);
+            LaneDodgeStageLayout stage = UnityEngine.Object.Instantiate(prefab, host.Root, false);
+            LaneDodgeMinigameModule module = Track(new GameObject("LaneCastleModule")).AddComponent<LaneDodgeMinigameModule>();
+            module.ConfigureStage(host, stage, Key.A, Key.D, false, null);
+            module.Initialize(ArcadeContext());
+            module.StartGame();
+
+            int Count(string spriteName) => stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == spriteName);
+            Assert.That(Count("LaneFloor"), Is.EqualTo(1));
+            Assert.That(Count("LaneWall"), Is.EqualTo(2), "A wall at each end of the lanes.");
+            module.TickGame(0.3f, 1);
+            Assert.That(module.CurrentLane, Is.EqualTo(3), "The pictures never change the rules.");
+            Assert.That(Count("LaneFx"), Is.EqualTo(1), "A step kicks up one puff of dust.");
+
+            module.SpawnHazardForTest(0, fromNegativeEdge: true);
+            for (int step = 0; step < 60; step++)
+            {
+                module.TickGame(0.1f, 0);
+            }
+
+            Assert.That(stage.GetComponentsInChildren<StageSprite>(false).Any(sprite =>
+                    sprite.name == "LaneFx" && sprite.Renderer.sprite == stage.SpawnTemplate.Art),
+                Is.True, "An arrow that reached the far wall is left sticking in it.");
+        }
+
         private JumpMinigameModule CreateJumpMeadow(Action<float> onHeal, out JumpStageLayout stage,
             Action<JumpStageLayout> tweak = null, Action<float> onDamage = null)
         {
@@ -1962,7 +2001,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(54), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures and the five grid pool pictures; PNG art is not counted.");
+            Assert.That(svgPaths, Has.Length.EqualTo(60), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures, the five grid pool pictures and the six lane castle pictures; PNG art is not counted.");
 
             foreach (string svgPath in svgPaths)
             {

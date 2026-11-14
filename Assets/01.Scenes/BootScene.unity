@@ -292,6 +292,11 @@ MonoBehaviour:
   gridFinWarningClip: {fileID: 8300000, guid: 65e6ce7ba5675114eb1349fbe0a03185, type: 3}
   gridNearMissClip: {fileID: 8300000, guid: 0070cd3a8c56f54448e5c97e234bbf73, type: 3}
   gridHitClip: {fileID: 8300000, guid: 2b19f92968ea62a46b4785c4d87603e9, type: 3}
+  laneMoveClip: {fileID: 8300000, guid: fffd7bf971c48dc4d86b7439c0a2717f, type: 3}
+  laneArrowWarningClip: {fileID: 8300000, guid: d26c2b6af0841d6478ac5ed36dc8b5e9, type: 3}
+  laneNearMissClip: {fileID: 8300000, guid: 3cee0cd0234ce74468c69e8611b211cb, type: 3}
+  laneHitClip: {fileID: 8300000, guid: 75ac5502cb131a64cba4a18eda55b9f1, type: 3}
+  laneArrowStickClip: {fileID: 8300000, guid: d50ef94df94d86943b5b79843cd9edb2, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

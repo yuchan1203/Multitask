@@ -94,6 +94,18 @@ namespace Multitask.Audio
         [Tooltip("The swim ring is bitten. Without it the old hit sound plays.")]
         [SerializeField] private AudioClip gridHitClip;
 
+        [Header("Lane Dodge (Castle) Effects")]
+        [Tooltip("An armored step to the next lane. Without it the old move click plays.")]
+        [SerializeField] private AudioClip laneMoveClip;
+        [Tooltip("A crossbow being cranked while the loophole blinks red. Without it the old spawn sound plays.")]
+        [SerializeField] private AudioClip laneArrowWarningClip;
+        [Tooltip("An arrow whizzes past the neighbouring lane.")]
+        [SerializeField] private AudioClip laneNearMissClip;
+        [Tooltip("An arrow thunks into the shield. Without it the old hit sound plays.")]
+        [SerializeField] private AudioClip laneHitClip;
+        [Tooltip("An arrow sticks in the far wall. Optional.")]
+        [SerializeField] private AudioClip laneArrowStickClip;
+
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
@@ -182,6 +194,11 @@ namespace Multitask.Audio
         public AudioClip GridFinWarningClip => gridFinWarningClip;
         public AudioClip GridNearMissClip => gridNearMissClip;
         public AudioClip GridHitClip => gridHitClip;
+        public AudioClip LaneMoveClip => laneMoveClip;
+        public AudioClip LaneArrowWarningClip => laneArrowWarningClip;
+        public AudioClip LaneNearMissClip => laneNearMissClip;
+        public AudioClip LaneHitClip => laneHitClip;
+        public AudioClip LaneArrowStickClip => laneArrowStickClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -400,6 +417,23 @@ namespace Multitask.Audio
         public void PlayGridFinWarning() => PlayEffect(gridFinWarningClip != null ? gridFinWarningClip : avoidObjectSpawnClip, 0.34f);
         public void PlayGridNearMiss() => PlayEffect(gridNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
         public void PlayGridHit() => PlayEffect(gridHitClip != null ? gridHitClip : avoidObjectHitClip, 0.55f);
+
+        /// <summary>The soldier steps one lane over; never twice exactly alike.</summary>
+        public void PlayLaneMove()
+        {
+            if (laneMoveClip == null)
+            {
+                PlayPlayerMove();
+                return;
+            }
+
+            PlayEffect(laneMoveClip, 0.5f, UnityEngine.Random.Range(0.94f, 1.08f));
+        }
+
+        public void PlayLaneArrowWarning() => PlayEffect(laneArrowWarningClip != null ? laneArrowWarningClip : avoidObjectSpawnClip, 0.34f);
+        public void PlayLaneNearMiss() => PlayEffect(laneNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
+        public void PlayLaneHit() => PlayEffect(laneHitClip != null ? laneHitClip : avoidObjectHitClip, 0.55f);
+        public void PlayLaneArrowStick() => PlayEffect(laneArrowStickClip, 0.3f, UnityEngine.Random.Range(0.94f, 1.08f));
 
         /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
         public void PlayShootMeteorBreak(int combo)
