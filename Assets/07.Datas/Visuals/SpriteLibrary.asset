@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e8437ddedc1d0384f90592b9d6012fe6, type: 3}
   m_Name: SpriteLibrary
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Data.GameSpriteLibrary
-  shootPlayer: {fileID: 3286163911610860551, guid: 139c652e0cc28b44d9a2d8f6241821e3, type: 3}
-  shootProjectile: {fileID: 3286163911610860551, guid: d64006167845a784b8456837f18b3fa8, type: 3}
-  shootTarget: {fileID: 3286163911610860551, guid: 61a05628f8bbd1e40b3973c4c4bac57f, type: 3}
+  shootPlayer: {fileID: 0}
+  shootProjectile: {fileID: 0}
+  shootTarget: {fileID: 0}
   catchPlayer: {fileID: 3286163911610860551, guid: 222d9543a17886649b6d4ff6bba06d0a, type: 3}
   archeryBow: {fileID: 3286163911610860551, guid: 48dc8f799715fdd449d0ee39be463632, type: 3}
   archeryArrow: {fileID: 3286163911610860551, guid: 20654cb405cef8b40911945b38b4cb3a, type: 3}
@@ -38,10 +38,10 @@ MonoBehaviour:
   - {fileID: 3286163911610860551, guid: df8b7df97602e924b9938cc6e34b259f, type: 3}
   - {fileID: 3286163911610860551, guid: f9e94a2051cafda43a5f09914e50a246, type: 3}
   - {fileID: 3286163911610860551, guid: 01f0f9d2ce3402049a3821388315200c, type: 3}
-  shootPlayerHit: {fileID: 3286163911610860551, guid: 6d4bcad6d691d1b4b8668e44cad52604, type: 3}
+  shootPlayerHit: {fileID: 0}
   shootWarning: {fileID: 3286163911610860551, guid: c27bfdc166f1e444a9a570a02d670d7a, type: 3}
   flightWarning: {fileID: 3286163911610860551, guid: 725b938fad58e6b48b7bb702dee1e074, type: 3}
-  jumpPlayerHit: {fileID: 3286163911610860551, guid: 70883df6b7c33154a922533c08de616f, type: 3}
+  jumpPlayerHit: {fileID: 0}
   laneBackground: {fileID: 3286163911610860551, guid: f4a8c2e91b3d4657a0e1f2b3c4d5e6f7, type: 3}
   lanePlayer: {fileID: 3286163911610860551, guid: 8c3d2a1b7e6f5049382716ab01234567, type: 3}
   lanePlayerHit: {fileID: 3286163911610860551, guid: 5e7f9a2b4c6d8013fedcba9876543210, type: 3}

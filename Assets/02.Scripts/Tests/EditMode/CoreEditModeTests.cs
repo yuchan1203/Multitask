@@ -1919,8 +1919,10 @@ namespace Multitask.Tests.EditMode
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path), Is.EqualTo(scenePaths),
                 "BootScene must be first; the content scenes are loaded by path at runtime.");
             GameSpriteLibrary spriteLibrary = AssetDatabase.LoadAssetAtPath<GameSpriteLibrary>(SpriteLibraryPath);
-            Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(11));
-            Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(21));
+            // The shoot player/projectile/target and the shoot/jump hit pictures were deleted as unused (956927c): shoot and
+            // jump draw from their own stage prefabs now, so the library no longer points at them.
+            Assert.That(spriteLibrary.AssignedSpriteCount, Is.EqualTo(8));
+            Assert.That(spriteLibrary.AssignedStateSpriteCount, Is.EqualTo(19));
             Assert.That(spriteLibrary.ArcheryBows, Has.Length.EqualTo(4));
             Assert.That(spriteLibrary.EnterPlayers, Has.Length.EqualTo(3));
             Assert.That(spriteLibrary.EnterTargets, Has.Length.EqualTo(5));
@@ -1985,8 +1987,18 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.JumpLandClip, Is.Not.Null);
                 Assert.That(audio.JumpHurdleHitClip, Is.Not.Null);
                 Assert.That(audio.JumpCoinClip, Is.Not.Null);
-                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4), shoot (10) and jump (4) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(54));
+                Assert.That(audio.GridMoveClip, Is.Not.Null);
+                Assert.That(audio.GridFinWarningClip, Is.Not.Null);
+                Assert.That(audio.GridNearMissClip, Is.Not.Null);
+                Assert.That(audio.GridHitClip, Is.Not.Null);
+                Assert.That(audio.LaneMoveClip, Is.Not.Null);
+                Assert.That(audio.LaneArrowWarningClip, Is.Not.Null);
+                Assert.That(audio.LaneNearMissClip, Is.Not.Null);
+                Assert.That(audio.LaneHitClip, Is.Not.Null);
+                Assert.That(audio.LaneArrowStickClip, Is.Not.Null);
+                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4), shoot (10) and jump (4)
+                // effects, the campfire (6), grid pool (4) and lane castle (5) effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(69));
             }
             finally
             {
