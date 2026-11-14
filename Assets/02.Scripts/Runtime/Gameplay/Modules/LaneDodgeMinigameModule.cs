@@ -11,7 +11,7 @@ namespace Multitask.Gameplay
     /// (<see cref="LaneDodgeStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels).
     /// </summary>
-    public sealed class LaneDodgeMinigameModule : MinigameModuleBase
+    public sealed class LaneDodgeMinigameModule : MinigameModuleBase, IStageEffectsTicker
     {
         private const float SpawnIntervalMin = 1f;
         private const float SpawnIntervalMax = 2f;
@@ -503,7 +503,7 @@ namespace Multitask.Gameplay
         }
 
         /// <summary>Everything that is only for looks: dust, sparks, wind and stuck arrows fading, and the floor and walls following the slot size.</summary>
-        private void TickEffects(float deltaTime)
+        public void TickEffects(float deltaTime)
         {
             if (stage == null)
             {

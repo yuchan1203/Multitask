@@ -34,6 +34,13 @@ namespace Multitask.EditorTools
 
         public abstract void Step(float deltaTime);
 
+        /// <summary>One frame of play: the bot's move, then the picture-only upkeep a run does in Update.</summary>
+        public void Advance(float deltaTime)
+        {
+            Step(deltaTime);
+            (Module as IStageEffectsTicker)?.TickEffects(deltaTime);
+        }
+
         protected T Field<T>(string name) where T : class
         {
             FieldInfo field = Module.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);

@@ -11,7 +11,7 @@ namespace Multitask.Gameplay
     /// scene is a world stage (<see cref="DodgeStageLayout"/>) rendered into the slot by a
     /// <see cref="WorldStageHost"/>; every position is in reference pixels (1 world unit = 100 pixels).
     /// </summary>
-    public sealed class DodgeMinigameModule : MinigameModuleBase
+    public sealed class DodgeMinigameModule : MinigameModuleBase, IStageEffectsTicker
     {
         private const float ProjectileSpeed = 180f;
         private const float HeavyProjectileSpeed = 135f;
@@ -443,7 +443,7 @@ namespace Multitask.Gameplay
         }
 
         /// <summary>Everything that is only for looks: feathers and bonks fading, the chicken waddling, and the road and sidewalks following the slot size.</summary>
-        private void TickEffects(float deltaTime)
+        public void TickEffects(float deltaTime)
         {
             if (stage == null)
             {

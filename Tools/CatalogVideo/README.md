@@ -26,6 +26,8 @@ python Tools/CatalogVideo/encode_catalog_video.py catch
 
 공통: 놀이 영역(838×376, 슬롯 테마 색 §15)에 그 가족의 월드 무대 프리팹과 모듈을 판과 똑같이 만든다(BootScene GameController의 스프라이트 포함). 자동 입력이 30fps 고정 간격으로 모듈을 진행시키고(`TickGame`), 시드를 고정해 몇 번을 돌려도 같은 영상이 나온다.
 
+월드 무대는 에디터에서 저절로 그려지지 않으므로 녹화 도구가 프레임마다 직접 그린다: 무대 카메라를 호스트의 렌더 텍스처로 먼저 그린 뒤, 그 텍스처를 보여 주는 UI 카메라를 그린다(`CatalogVideoRecorder.RenderRig`). 녹화용 카메라의 크기는 판의 오버레이 캔버스와 같은 배율(영상 폭 ÷ 슬롯 폭)이 되도록 잡는다. 또 판은 `Update`에서 `TickGame` 다음에 `TickEffects`(물결·색종이·바닥·벽처럼 규칙과 상관없는 그림 갱신, `IStageEffectsTicker`)를 부르므로, 봇도 프레임마다 같은 순서로 부른다(`CatalogBot.Advance`). 새 모듈에 이런 그림 전용 갱신을 두면 `IStageEffectsTicker`를 구현해야 영상에 나온다.
+
 **받기**(`CatalogVideoRecorder.cs`, 정확한 이음매): 화면 밖에서 음식이 생기는 프레임을 자르는 지점으로 삼아, 음식 3개 구간 중 처음과 끝의 그릇 위치 차 ≤ 1px·정지 상태이고 그릇이 300px 이상 오가는 구간을 고른다.
 
 **나머지 10개**(`CatalogVideoRecorder.Search.cs`, 범용):

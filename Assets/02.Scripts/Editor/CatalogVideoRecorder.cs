@@ -116,6 +116,8 @@ namespace Multitask.EditorTools
             public Camera Camera;
             public RenderTexture Texture;
             public RectTransform Area;
+            /// <summary>The world stage host under the play area; its camera draws the stage into the texture the area shows.</summary>
+            public WorldStageHost Host;
             public IMinigameModule Module;
             public int Damage;
             private readonly List<Object> owned = new();
@@ -285,14 +287,29 @@ namespace Multitask.EditorTools
 
         private static byte[] Capture(Rig rig, Texture2D readback)
         {
-            Canvas.ForceUpdateCanvases();
-            rig.Camera.Render();
+            RenderRig(rig);
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = rig.Texture;
             readback.ReadPixels(new Rect(0, 0, readback.width, readback.height), 0, 0);
             readback.Apply();
             RenderTexture.active = previous;
             return readback.EncodeToPNG();
+        }
+
+        /// <summary>
+        /// Draws one frame: the stage camera into the host's texture first (a run does this every frame by itself; the
+        /// editor does not), then the UI camera that shows that texture in the play area.
+        /// </summary>
+        private static void RenderRig(Rig rig)
+        {
+            Canvas.ForceUpdateCanvases();
+            if (rig.Host != null && rig.Host.StageCamera != null)
+            {
+                rig.Host.Refresh();
+                rig.Host.StageCamera.Render();
+            }
+
+            rig.Camera.Render();
         }
 
         /// <summary>The loop's first frame at half size, shown while the video loads or when it cannot play.</summary>
@@ -348,6 +365,9 @@ namespace Multitask.EditorTools
             rig.Camera = cameraObject.GetComponent<Camera>();
             rig.Camera.enabled = false;
             rig.Camera.orthographic = true;
+            // A screen-space-camera canvas is scaled to the camera's view; this size gives it the same scale (the video
+            // width over the slot width) a run's overlay canvas has, so the world stage texture is drawn at full size.
+            rig.Camera.orthographicSize = CatalogVideoPlayer.Height * 0.5f;
             rig.Camera.clearFlags = CameraClearFlags.SolidColor;
             rig.Camera.backgroundColor = theme;
             rig.Camera.cullingMask = 1 << UiLayer;
@@ -383,6 +403,7 @@ namespace Multitask.EditorTools
             Random.InitState(seed);
             rig.Module = factory.Create(0, area, definition);
             SetLayer(canvasObject.transform, UiLayer);
+            rig.Host = area.GetComponentInChildren<WorldStageHost>(true);
             rig.Module.Initialize(new MinigameContext(0, null, null, new GameEventBus(), new ScratchCoordinateAdapter(),
                 poolObject.GetComponent<PoolService>(), _ => rig.Damage++));
             rig.Module.StartGame();

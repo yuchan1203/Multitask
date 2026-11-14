@@ -12,7 +12,7 @@ namespace Multitask.Gameplay
     /// (<see cref="EnterTargetStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels). The countdown number is a UI label laid over the zone.
     /// </summary>
-    public sealed class EnterTargetMinigameModule : MinigameModuleBase
+    public sealed class EnterTargetMinigameModule : MinigameModuleBase, IStageEffectsTicker
     {
         private const float CycleSeconds = 5f;
         private const int MissDamageMinInclusive = 14;
@@ -257,7 +257,7 @@ namespace Multitask.Gameplay
         }
 
         /// <summary>Everything that is only for looks: sparkles and confetti, the lights coming back after a miss, and the floor, curtains and footlights following the slot size.</summary>
-        private void TickEffects(float deltaTime)
+        public void TickEffects(float deltaTime)
         {
             if (stage == null)
             {

@@ -74,7 +74,7 @@ namespace Multitask.EditorTools
             {
                 CatalogBot bot = Fresh(prototype);
                 using Rig rig = StartBot(bot, seed, variant, render: false);
-                for (int frame = 0; frame < frames && rig.Damage < best.damage; frame++) bot.Step(frameTime);
+                for (int frame = 0; frame < frames && rig.Damage < best.damage; frame++) bot.Advance(frameTime);
                 if (rig.Damage < best.damage) best = (seed, variant, rig.Damage);
                 if (best.damage == 0) return best;
             }
@@ -96,9 +96,8 @@ namespace Multitask.EditorTools
             {
                 for (int frame = 0; frame < frames; frame++)
                 {
-                    bot.Step(frameTime);
-                    Canvas.ForceUpdateCanvases();
-                    rig.Camera.Render();
+                    bot.Advance(frameTime);
+                    RenderRig(rig);
                     Graphics.Blit(rig.Texture, small);
                     RenderTexture previous = RenderTexture.active;
                     RenderTexture.active = small;
@@ -198,7 +197,7 @@ namespace Multitask.EditorTools
             {
                 for (int frame = 0; frame < start + length; frame++)
                 {
-                    bot.Step(frameTime);
+                    bot.Advance(frameTime);
                     if (frame < start - fadeFrames) continue;
                     Capture(rig, readback);
                     if (frame < start)

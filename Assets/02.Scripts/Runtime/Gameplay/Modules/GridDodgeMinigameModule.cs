@@ -11,7 +11,7 @@ namespace Multitask.Gameplay
     /// (<see cref="GridDodgeStageLayout"/>) rendered into the slot by a <see cref="WorldStageHost"/>; every position is in
     /// reference pixels (1 world unit = 100 pixels).
     /// </summary>
-    public sealed class GridDodgeMinigameModule : MinigameModuleBase
+    public sealed class GridDodgeMinigameModule : MinigameModuleBase, IStageEffectsTicker
     {
         /// <summary>Grid cell centers from grid-background.svg viewBox width 280.</summary>
         private static readonly float[] CellCenterFractions = { 28f / 280f, 84f / 280f, 140f / 280f, 196f / 280f, 252f / 280f };
@@ -319,7 +319,7 @@ namespace Multitask.Gameplay
         }
 
         /// <summary>Everything that is only for looks: the duck bobbing, rings and splashes fading, the light on the water.</summary>
-        private void TickEffects(float deltaTime)
+        public void TickEffects(float deltaTime)
         {
             if (stage == null)
             {
