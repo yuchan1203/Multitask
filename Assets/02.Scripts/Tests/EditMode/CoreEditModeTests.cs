@@ -1203,6 +1203,40 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void Dodge_RoadPrefabCarriesThePicturesAndAHitThrowsFeathers()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<DodgeStageLayout>("Assets/03.Prefabs/Minigames/Stage/DodgeStage.prefab");
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.PlayerHitSprite, Is.Not.Null);
+            Assert.That(prefab.RoadSprite, Is.Not.Null);
+            Assert.That(prefab.SidewalkSprite, Is.Not.Null);
+            Assert.That(prefab.FeatherSprite, Is.Not.Null);
+            Assert.That(prefab.SparkSprite, Is.Not.Null);
+            Assert.That(prefab.GustSprite, Is.Not.Null);
+            Assert.That(prefab.HeavySprite, Is.Not.Null);
+            Assert.That(prefab.WarningSprite, Is.Not.Null);
+
+            RectTransform area = CreateRect("DodgeRoadArea", new Vector2(400f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.black);
+            Track(host.gameObject);
+            DodgeStageLayout stage = UnityEngine.Object.Instantiate(prefab, host.Root, false);
+            DodgeMinigameModule module = Track(new GameObject("DodgeRoadModule")).AddComponent<DodgeMinigameModule>();
+            module.ConfigureStage(host, stage, false, null);
+            module.Initialize(ArcadeContext());
+            module.StartGame();
+
+            int Count(string spriteName) => stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == spriteName);
+            Assert.That(Count("DodgeRoad"), Is.EqualTo(1));
+            Assert.That(Count("DodgeSidewalk"), Is.EqualTo(2), "A pavement at each end of the road.");
+            Assert.That(Count("DodgeFx"), Is.EqualTo(0));
+
+            module.SpawnHazardForTest(stage.Player.Position, Vector2.zero, heavy: false);
+            module.TickGame(0.05f, Vector2.zero);
+            Assert.That(module.ActiveHazardCount, Is.EqualTo(0), "The car that hit the chicken is gone: the pictures never change the rules.");
+            Assert.That(Count("DodgeFx"), Is.EqualTo(1 + 9), "A bonk and nine feathers.");
+        }
+
+        [Test]
         public void Dodge_PlayerSitsOnBottomForHorizontalAndRightForVertical()
         {
             AssertDodgePlayerHome(vertical: false, expectRightEdge: false);
@@ -2050,7 +2084,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(65), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures, the five grid pool pictures, the six lane castle pictures and the five enter stage pictures; PNG art is not counted.");
+            Assert.That(svgPaths, Has.Length.EqualTo(71), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures, the five grid pool pictures, the six lane castle pictures, the five enter stage pictures and the six dodge road pictures; PNG art is not counted.");
 
             foreach (string svgPath in svgPaths)
             {

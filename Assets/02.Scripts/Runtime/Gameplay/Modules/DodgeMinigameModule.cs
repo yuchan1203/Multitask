@@ -34,12 +34,44 @@ namespace Multitask.Gameplay
             public bool IsHeavy;
         }
 
+        /// <summary>A short-lived picture (feather, bonk, wind): grows, drifts, spins and fades out. Looks only; never collides.</summary>
+        private sealed class FxState
+        {
+            public StageSprite Sprite;
+            public float Age;
+            public float Life;
+            public Vector2 FromSize;
+            public Vector2 ToSize;
+            public float Alpha;
+            public Vector2 Velocity;
+            public float Spin;
+        }
+
+        private const int FloorOrder = -50;
+        private const int SidewalkOrder = -20;
+        private const int GustOrder = 1;
+        private const int SparkOrder = 4;
+        private const int FeatherOrder = 5;
+        private const float NearSidewalkPx = 50f;
+        private const float FarSidewalkPx = 16f;
+        /// <summary>How close a vehicle may pass beside the chicken, beyond touching, and still count as a near miss.</summary>
+        private const float NearMissBandPx = 28f;
+
         private readonly List<HazardState> hazards = new();
+        private readonly List<FxState> effects = new();
         private readonly DodgeMovementModel movement = new();
 
         private WorldStageHost host;
         private DodgeStageLayout stage;
         private StageSpritePool pool;
+        private StageSpritePool fxPool;
+        private StageSprite roadSprite;
+        private StageSprite sidewalkNear;
+        private StageSprite sidewalkFar;
+        private Vector2 decorFittedFor;
+        private Sprite playerSprite;
+        private float effectClock;
+        private float lastAxisInput;
         private GameAudioService audioService;
         private bool verticalMovement;
         private float spawnTimer;
@@ -59,6 +91,8 @@ namespace Multitask.Gameplay
             host = stageHost;
             stage = layout;
             pool = new StageSpritePool(stage.SpawnTemplate, stage.transform);
+            fxPool = new StageSpritePool(stage.Player, stage.transform);
+            playerSprite = stage.Player.Art;
             verticalMovement = movesVertically;
             audioService = audio;
             negativeKey = moveNegative;
@@ -69,6 +103,7 @@ namespace Multitask.Gameplay
             }
 
             ApplyOrientation();
+            CreateDecor();
         }
 
         /// <summary>Where the active shots are and how they move, for bots and tests.</summary>
@@ -89,7 +124,9 @@ namespace Multitask.Gameplay
             }
 
             float axis = (Context.Input.IsKeyHeld(positiveKey) ? 1f : 0f) - (Context.Input.IsKeyHeld(negativeKey) ? 1f : 0f);
+            lastAxisInput = axis;
             TickGame(Time.deltaTime, verticalMovement ? new Vector2(0f, axis) : new Vector2(axis, 0f));
+            TickEffects(Time.deltaTime);
         }
 
         public void TickGame(float deltaTime, Vector2 input)
@@ -124,11 +161,13 @@ namespace Multitask.Gameplay
                     continue;
                 }
 
+                Vector2 before = hazard.Sprite.Position;
                 hazard.Sprite.Position += hazard.Velocity * deltaTime;
                 if (StageSprite.Overlaps(stage.Player, hazard.Sprite, 0.82f))
                 {
+                    SpawnHitEffects(hazard.IsHeavy);
                     ReturnHazard(index);
-                    audioService?.PlayAvoidObjectHit();
+                    audioService?.PlayDodgeHit();
                     damageFlash = 0.18f;
                     Context.ApplyDamage(hazard.IsHeavy ? Random.Range(9, 12) : Random.Range(4, 7));
                     if (!IsRunning)
@@ -138,6 +177,8 @@ namespace Multitask.Gameplay
 
                     continue;
                 }
+
+                CheckNearMiss(hazard, before);
 
                 Vector2 position = hazard.Sprite.Position;
                 if (position.x < bounds.xMin - 100f || position.x > bounds.xMax + 100f ||
@@ -165,6 +206,7 @@ namespace Multitask.Gameplay
         protected override void OnGameStopped()
         {
             ReturnAllHazards();
+            ClearEffects();
             movement.Reset();
         }
 
@@ -252,7 +294,14 @@ namespace Multitask.Gameplay
                 ActiveStartPosition = startPosition,
                 IsHeavy = heavy
             });
-            audioService?.PlayAvoidObjectSpawn();
+            if (heavy)
+            {
+                audioService?.PlayDodgeTruckHorn();
+            }
+            else
+            {
+                audioService?.PlayDodgeCarHorn();
+            }
         }
 
         private void ReturnHazard(int index)
@@ -278,6 +327,7 @@ namespace Multitask.Gameplay
         private void ResetView()
         {
             ReturnAllHazards();
+            ClearEffects();
             movement.Reset();
             damageFlash = 0f;
             ApplyOrientation();
@@ -309,7 +359,212 @@ namespace Multitask.Gameplay
                 return;
             }
 
-            stage.Player.Color = damageFlash > 0f ? HitColor : stage.Player.HasArt ? Color.white : PlayerFallback;
+            bool hit = damageFlash > 0f;
+            if (playerSprite != null && stage.PlayerHitSprite != null)
+            {
+                stage.Player.SetArt(hit ? stage.PlayerHitSprite : playerSprite, Color.white);
+                return;
+            }
+
+            stage.Player.Color = hit ? HitColor : stage.Player.HasArt ? Color.white : PlayerFallback;
+        }
+
+        /// <summary>A vehicle that passes the chicken without touching it, but only just, is a near miss: a streak of wind and a whoosh, no rule change.</summary>
+        private void CheckNearMiss(HazardState hazard, Vector2 before)
+        {
+            Vector2 now = hazard.Sprite.Position;
+            Vector2 player = stage.Player.Position;
+            bool horizontalTravel = Mathf.Abs(hazard.Velocity.x) > Mathf.Abs(hazard.Velocity.y);
+            float alongBefore = horizontalTravel ? before.x - player.x : before.y - player.y;
+            float alongNow = horizontalTravel ? now.x - player.x : now.y - player.y;
+            if (alongBefore * alongNow > 0f || Mathf.Approximately(alongBefore, alongNow))
+            {
+                return;
+            }
+
+            Vector2 playerSize = Vector2.Scale(stage.Player.SizePx, new Vector2(Mathf.Abs(stage.Player.Scale.x), Mathf.Abs(stage.Player.Scale.y)));
+            Vector2 hazardSize = Vector2.Scale(hazard.Sprite.SizePx, new Vector2(Mathf.Abs(hazard.Sprite.Scale.x), Mathf.Abs(hazard.Sprite.Scale.y)));
+            float touching = horizontalTravel ? (playerSize.y + hazardSize.y) * 0.5f * 0.82f : (playerSize.x + hazardSize.x) * 0.5f * 0.82f;
+            float across = Mathf.Abs(horizontalTravel ? now.y - player.y : now.x - player.x);
+            float gap = across - touching;
+            if (gap <= 0f || gap > NearMissBandPx)
+            {
+                return;
+            }
+
+            audioService?.PlayDodgeNearMiss();
+            Vector2 at = horizontalTravel ? new Vector2(player.x, now.y) : new Vector2(now.x, player.y);
+            SpawnFx(stage.GustSprite, at, new Vector2(16f, 40f), new Vector2(20f, 52f), 0.3f, 0.8f, GustOrder, Vector2.zero,
+                hazard.Sprite.RotationZ, 0f);
+        }
+
+        private void SpawnHitEffects(bool heavy)
+        {
+            Vector2 at = stage.Player.Position;
+            SpawnFx(stage.SparkSprite, at, new Vector2(24f, 24f), heavy ? new Vector2(86f, 86f) : new Vector2(64f, 64f), 0.35f, 1f, SparkOrder,
+                Vector2.zero, 0f, 0f);
+            int feathers = heavy ? 14 : 9;
+            for (int index = 0; index < feathers; index++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float speed = Random.Range(40f, heavy ? 150f : 110f);
+                float size = Random.Range(10f, 16f);
+                SpawnFx(stage.FeatherSprite, at, new Vector2(size, size), new Vector2(size * 1.1f, size * 1.1f), Random.Range(0.7f, 1.2f), 1f,
+                    FeatherOrder, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed, Random.Range(0f, 360f), Random.Range(-360f, 360f));
+            }
+        }
+
+        private void SpawnFx(Sprite art, Vector2 position, Vector2 fromSize, Vector2 toSize, float life, float alpha, int order,
+            Vector2 velocity, float rotation, float spin)
+        {
+            if (art == null || fxPool == null)
+            {
+                return;
+            }
+
+            StageSprite sprite = fxPool.Rent();
+            sprite.name = "DodgeFx";
+            sprite.Renderer.sortingOrder = order;
+            sprite.SetArt(art, Color.white);
+            sprite.SizePx = fromSize;
+            sprite.Position = position;
+            sprite.RotationZ = rotation;
+            sprite.Color = new Color(1f, 1f, 1f, alpha);
+            effects.Add(new FxState
+            {
+                Sprite = sprite,
+                Life = Mathf.Max(0.05f, life),
+                FromSize = fromSize,
+                ToSize = toSize,
+                Alpha = alpha,
+                Velocity = velocity,
+                Spin = spin
+            });
+        }
+
+        /// <summary>Everything that is only for looks: feathers and bonks fading, the chicken waddling, and the road and sidewalks following the slot size.</summary>
+        private void TickEffects(float deltaTime)
+        {
+            if (stage == null)
+            {
+                return;
+            }
+
+            effectClock += deltaTime;
+            float waddle = Mathf.Abs(lastAxisInput) > 0.01f ? Mathf.Sin(effectClock * 16f) * 6f : 0f;
+            stage.Player.RotationZ = (verticalMovement ? SideTravelZDegrees : 0f) + waddle;
+
+            for (int index = effects.Count - 1; index >= 0; index--)
+            {
+                FxState fx = effects[index];
+                fx.Age += deltaTime;
+                float t = fx.Age / fx.Life;
+                if (t >= 1f)
+                {
+                    effects.RemoveAt(index);
+                    fxPool.Return(fx.Sprite);
+                    continue;
+                }
+
+                float eased = 1f - (1f - t) * (1f - t);
+                fx.Sprite.SizePx = Vector2.Lerp(fx.FromSize, fx.ToSize, eased);
+                fx.Sprite.Position += fx.Velocity * deltaTime;
+                fx.Velocity *= Mathf.Max(0f, 1f - 2.2f * deltaTime);
+                fx.Sprite.RotationZ += fx.Spin * deltaTime;
+                fx.Sprite.Color = new Color(1f, 1f, 1f, fx.Alpha * (1f - t) * (1f - t * 0.3f));
+            }
+
+            TickDecor();
+        }
+
+        private void ClearEffects()
+        {
+            for (int index = effects.Count - 1; index >= 0; index--)
+            {
+                fxPool?.Return(effects[index].Sprite);
+            }
+
+            effects.Clear();
+            lastAxisInput = 0f;
+            if (stage != null)
+            {
+                stage.Player.RotationZ = verticalMovement ? SideTravelZDegrees : 0f;
+            }
+        }
+
+        /// <summary>The road over the whole slot and a pavement at each end of the shots' path; the chicken's side is the wide one.</summary>
+        private void CreateDecor()
+        {
+            if (stage == null || fxPool == null || stage.RoadSprite == null)
+            {
+                return;
+            }
+
+            roadSprite = CreateDecorSprite("DodgeRoad", stage.RoadSprite, FloorOrder);
+            sidewalkNear = CreateDecorSprite("DodgeSidewalk", stage.SidewalkSprite, SidewalkOrder);
+            sidewalkFar = CreateDecorSprite("DodgeSidewalk", stage.SidewalkSprite, SidewalkOrder);
+        }
+
+        private StageSprite CreateDecorSprite(string spriteName, Sprite art, int order)
+        {
+            if (art == null)
+            {
+                return null;
+            }
+
+            StageSprite layer = fxPool.Rent();
+            layer.name = spriteName;
+            layer.Renderer.sortingOrder = order;
+            layer.SetArt(art, Color.white);
+            layer.Stretch = true;
+            return layer;
+        }
+
+        /// <summary>The size follows the slot, which may only be laid out after setup. The kerb always faces the road.</summary>
+        private void TickDecor()
+        {
+            if (host == null || roadSprite == null)
+            {
+                return;
+            }
+
+            Rect bounds = host.BoundsPx;
+            if (bounds.size.sqrMagnitude < 1f || bounds.size == decorFittedFor)
+            {
+                return;
+            }
+
+            decorFittedFor = bounds.size;
+            roadSprite.Position = Vector2.zero;
+            if (verticalMovement)
+            {
+                // The shots drive left to right: the lane dashes lie down and the pavements are the left and right edges.
+                roadSprite.SizePx = new Vector2(bounds.height * 1.1f, bounds.width * 1.1f);
+                roadSprite.RotationZ = 90f;
+                if (sidewalkNear != null && sidewalkFar != null)
+                {
+                    sidewalkNear.SizePx = new Vector2(bounds.height + 30f, NearSidewalkPx);
+                    sidewalkFar.SizePx = new Vector2(bounds.height + 30f, FarSidewalkPx);
+                    sidewalkNear.Position = new Vector2(bounds.xMax - NearSidewalkPx * 0.5f, 0f);
+                    sidewalkFar.Position = new Vector2(bounds.xMin + FarSidewalkPx * 0.5f, 0f);
+                    sidewalkNear.RotationZ = 90f;
+                    sidewalkFar.RotationZ = 270f;
+                }
+            }
+            else
+            {
+                roadSprite.SizePx = bounds.size * 1.1f;
+                roadSprite.RotationZ = 0f;
+                if (sidewalkNear != null && sidewalkFar != null)
+                {
+                    sidewalkNear.SizePx = new Vector2(bounds.width + 30f, NearSidewalkPx);
+                    sidewalkFar.SizePx = new Vector2(bounds.width + 30f, FarSidewalkPx);
+                    sidewalkNear.Position = new Vector2(0f, bounds.yMin + NearSidewalkPx * 0.5f);
+                    sidewalkFar.Position = new Vector2(0f, bounds.yMax - FarSidewalkPx * 0.5f);
+                    sidewalkNear.RotationZ = 0f;
+                    sidewalkFar.RotationZ = 180f;
+                }
+            }
         }
 
         private float MoveAxisHalfExtent()

@@ -42,7 +42,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.10980392, g: 0.3019608, b: 0.6117647, a: 1}
+  m_BackGroundColor: {r: 0.2901961, g: 0.30980393, b: 0.3529412, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -237,27 +237,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6cfc49924c6542759f7fc66092f3fb3c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Multitask.Runtime::Multitask.Gameplay.MinigameStageLayout
-  kind: 1
   StageCamera: {fileID: 6243187771516494172}
+  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
+  kind: 1
   Backdrop: {fileID: 1677523091071514058}
   Player: {fileID: 6635424006521082949}
-  PlayerHitSprite: {fileID: 0}
   SpawnTemplate: {fileID: 4475837191862027039}
-  Board: {fileID: 0}
-  Border: {fileID: 0}
-  Ground: {fileID: 0}
-  ShotTemplate: {fileID: 0}
-  Target: {fileID: 0}
-  Button: {fileID: 0}
-  GaugeBack: {fileID: 0}
-  GaugeFill: {fileID: 0}
   HeavySprite: {fileID: 3286163911610860551, guid: e4c66bf76f0ed9044a9b5532a599ff1d, type: 3}
   WarningSprite: {fileID: 3286163911610860551, guid: 915a5e03b9abdb04e9694371f8d37b2b, type: 3}
-  PlayerSprites: []
-  TargetSprites: []
-  SpriteMaterial: {fileID: 2100000, guid: b417f6715ba71304e959fd2ac349d40a, type: 2}
-  VerticalBoardSizePx: {x: 380, y: 95}
-  VerticalPlayerSizePx: {x: 28, y: 68}
+  PlayerHitSprite: {fileID: 3286163911610860551, guid: a8b5c4d3e2f14a60b9c8d7e6f5a4b301, type: 3}
+  RoadSprite: {fileID: 3286163911610860551, guid: a8b5c4d3e2f14a60b9c8d7e6f5a4b302, type: 3}
+  SidewalkSprite: {fileID: 3286163911610860551, guid: a8b5c4d3e2f14a60b9c8d7e6f5a4b303, type: 3}
+  FeatherSprite: {fileID: 3286163911610860551, guid: a8b5c4d3e2f14a60b9c8d7e6f5a4b304, type: 3}
+  SparkSprite: {fileID: 3286163911610860551, guid: a8b5c4d3e2f14a60b9c8d7e6f5a4b305, type: 3}
+  GustSprite: {fileID: 3286163911610860551, guid: a8b5c4d3e2f14a60b9c8d7e6f5a4b306, type: 3}
 --- !u!1 &5882013308558530966
 GameObject:
   m_ObjectHideFlags: 0
@@ -340,7 +333,7 @@ SpriteRenderer:
   m_SortingOrder: -100
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 320e1ee9957dde74292ceddcca14ad1e, type: 3}
-  m_Color: {r: 0.10980392, g: 0.3019608, b: 0.6117647, a: 1}
+  m_Color: {r: 0.2901961, g: 0.30980393, b: 0.3529412, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

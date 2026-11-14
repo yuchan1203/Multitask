@@ -116,6 +116,16 @@ namespace Multitask.Audio
         [Tooltip("The bulb flickering in the last moments. Optional.")]
         [SerializeField] private AudioClip enterFlickerClip;
 
+        [Header("Dodge (Road) Effects")]
+        [Tooltip("A car honks as its headlights flash. Without it the old spawn sound plays.")]
+        [SerializeField] private AudioClip dodgeCarHornClip;
+        [Tooltip("A truck honks as its headlights flash. Without it the car horn plays.")]
+        [SerializeField] private AudioClip dodgeTruckHornClip;
+        [Tooltip("A vehicle whooshes past close to the chicken.")]
+        [SerializeField] private AudioClip dodgeNearMissClip;
+        [Tooltip("The chicken is run into. Without it the old hit sound plays.")]
+        [SerializeField] private AudioClip dodgeHitClip;
+
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
@@ -213,6 +223,10 @@ namespace Multitask.Audio
         public AudioClip EnterApplauseClip => enterApplauseClip;
         public AudioClip EnterLightsOutClip => enterLightsOutClip;
         public AudioClip EnterFlickerClip => enterFlickerClip;
+        public AudioClip DodgeCarHornClip => dodgeCarHornClip;
+        public AudioClip DodgeTruckHornClip => dodgeTruckHornClip;
+        public AudioClip DodgeNearMissClip => dodgeNearMissClip;
+        public AudioClip DodgeHitClip => dodgeHitClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -453,6 +467,11 @@ namespace Multitask.Audio
         public void PlayEnterApplause() => PlayEffect(enterApplauseClip != null ? enterApplauseClip : targetObjectHitClip, 0.75f);
         public void PlayEnterLightsOut() => PlayEffect(enterLightsOutClip != null ? enterLightsOutClip : targetObjectPlayerHitClip, 0.55f);
         public void PlayEnterFlicker() => PlayEffect(enterFlickerClip, 0.4f);
+
+        public void PlayDodgeCarHorn() => PlayEffect(dodgeCarHornClip != null ? dodgeCarHornClip : avoidObjectSpawnClip, 0.34f, UnityEngine.Random.Range(0.94f, 1.08f));
+        public void PlayDodgeTruckHorn() => PlayEffect(dodgeTruckHornClip != null ? dodgeTruckHornClip : dodgeCarHornClip != null ? dodgeCarHornClip : avoidObjectSpawnClip, 0.4f);
+        public void PlayDodgeNearMiss() => PlayEffect(dodgeNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
+        public void PlayDodgeHit() => PlayEffect(dodgeHitClip != null ? dodgeHitClip : avoidObjectHitClip, 0.55f);
 
         /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
         public void PlayShootMeteorBreak(int combo)

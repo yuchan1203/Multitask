@@ -1,1 +1,16 @@
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="23.75" height="23.75" viewBox="0,0,23.75,23.75"><g transform="translate(-228.125,-168.125)"><g data-paper-data="{&quot;isPaintingLayer&quot;:true}" fill="#00a7ff" fill-rule="nonzero" stroke="none" stroke-width="0" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" style="mix-blend-mode: normal"><path d="M228.125,191.875v-23.75h23.75v23.75z"/></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <ellipse cx="17" cy="20.4" rx="11.4" ry="11.8" fill="#000000" opacity="0.2"/>
+  <ellipse cx="11.6" cy="29" rx="2.6" ry="2.2" fill="#F2F2F6" stroke="#B4B4C2" stroke-width="0.9"/>
+  <ellipse cx="16" cy="30" rx="2.8" ry="2.2" fill="#FFFFFF" stroke="#B4B4C2" stroke-width="0.9"/>
+  <ellipse cx="20.4" cy="29" rx="2.6" ry="2.2" fill="#F2F2F6" stroke="#B4B4C2" stroke-width="0.9"/>
+  <ellipse cx="16" cy="19.4" rx="10" ry="11" fill="#FFFFFF" stroke="#B4B4C2" stroke-width="1.2"/>
+  <ellipse cx="6.8" cy="19.6" rx="3.2" ry="7" fill="#EDEDF3" stroke="#B4B4C2" stroke-width="1" transform="rotate(8 6.8 19.6)"/>
+  <ellipse cx="25.2" cy="19.6" rx="3.2" ry="7" fill="#EDEDF3" stroke="#B4B4C2" stroke-width="1" transform="rotate(-8 25.2 19.6)"/>
+  <circle cx="16" cy="9.6" r="5.8" fill="#FFFFFF" stroke="#B4B4C2" stroke-width="1.2"/>
+  <circle cx="16" cy="13.2" r="1.7" fill="#E53935" stroke="#9E1F1C" stroke-width="0.7"/>
+  <circle cx="16" cy="15.8" r="1.8" fill="#E53935" stroke="#9E1F1C" stroke-width="0.7"/>
+  <circle cx="16" cy="18.5" r="1.7" fill="#E53935" stroke="#9E1F1C" stroke-width="0.7"/>
+  <path d="M13.8 4.2 L18.2 4.2 L16 0.6 Z" fill="#FF9F1C" stroke="#B35F00" stroke-width="0.8" stroke-linejoin="round"/>
+  <circle cx="12.2" cy="8.6" r="1.2" fill="#1B2430"/>
+  <circle cx="19.8" cy="8.6" r="1.2" fill="#1B2430"/>
+</svg>
