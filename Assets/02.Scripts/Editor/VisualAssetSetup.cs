@@ -13,9 +13,11 @@ namespace Multitask.EditorTools
     {
         private const string SourceDirectory = @"C:\Users\USER\Desktop\임시 multitask 자료\svg 파일 (원본)";
         private const string SpriteRootDirectory = "Assets/04.Sprites";
-        private const string SpriteLibraryPath = "Assets/07.Datas/SpriteLibrary.asset";
+        private const string SpriteLibraryPath = "Assets/07.Datas/Visuals/SpriteLibrary.asset";
         private const int TexturedSpriteSvgType = 1;
-        private const int ExpectedRuntimeSvgCount = 52;
+        private const int ExpectedRuntimeSvgCount = 60;
+        /// <summary>State sprites the library points at: 4 bows, 3 enter players, 5 enter targets and the 7 single pictures.</summary>
+        private const int ExpectedStateSpriteCount = 19;
 
         private readonly struct SpriteImportSnapshot
         {
@@ -50,6 +52,8 @@ namespace Multitask.EditorTools
             public string AssetPath => StateSpritePath(Name);
         }
 
+        // Only pictures that still come from the Scratch originals. The shoot/jump hit pictures were deleted as unused
+        // (956927c) and grid-background was redrawn as the pool, so importing them again would bring back or overwrite art.
         private static readonly AssetSpec[] Assets =
         {
             new("158b3e32b370ac4e755d7603c63da886", "archery-bow-2", 59.7f, 74f),
@@ -59,11 +63,8 @@ namespace Multitask.EditorTools
             new("4548f8b208ea73ff26b943b0cc2984d3", "enter-target-3", 21.10253f, 21.11271f),
             new("bfeb508f8b13f9d7d6c9b1c32c9d32ab", "enter-target-2", 21.10253f, 21.11271f),
             new("c6a83c5e1434cf6cd6921d60921e1275", "enter-target-1", 21.10253f, 21.11271f),
-            new("3b68febca30e8b7485fe81a44d6a3ef2", "shoot-player-hit", 128f, 128f),
             new("5120f2691d59e9941073610b43a832cc", "shoot-warning", 12.8750013f, 23.7766283f),
             new("6199fe81bc40ed852fc1dec41b8b221b", "flight-warning", 24.54279f, 12.8749981f),
-            new("2272aca9c6c274453fb6bbb4b95abcfc", "jump-player-hit", 11.8750017f, 11.8750017f),
-            new("ff18de358d6808eaf7581d88e369c6b0", "grid-background", 15.5f, 15.5f),
             new("9512dc9b92c2250f0d02ecfb570fb9d2", "dodge-warning", 12.875f, 12.875f)
         };
 
@@ -97,10 +98,10 @@ namespace Multitask.EditorTools
                 Sprites("Assets/04.Sprites/Archery/archery-bow.svg", "archery-bow-2", "archery-bow-3", "archery-bow-4"),
                 Sprites("Assets/04.Sprites/EnterTarget/enter-player.svg", "Assets/04.Sprites/EnterTarget/enter-player-fail.svg", "Assets/04.Sprites/EnterTarget/enter-player-success.svg"),
                 Sprites("Assets/04.Sprites/EnterTarget/enter-target.svg", "enter-target-4", "enter-target-3", "enter-target-2", "enter-target-1"),
-                Sprite("shoot-player-hit"),
+                null,
                 Sprite("shoot-warning"),
                 Sprite("flight-warning"),
-                Sprite("jump-player-hit"),
+                null,
                 Sprite("Assets/04.Sprites/LaneDodge/lane-background.svg"),
                 Sprite("Assets/04.Sprites/LaneDodge/lane-player.svg"),
                 Sprite("Assets/04.Sprites/LaneDodge/lane-player-hit.svg"),
@@ -111,7 +112,7 @@ namespace Multitask.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            if (library.AssignedStateSpriteCount != 21)
+            if (library.AssignedStateSpriteCount != ExpectedStateSpriteCount)
             {
                 throw new InvalidOperationException(
                     $"Preserved sprite wiring is incomplete. states={library.AssignedStateSpriteCount}");
