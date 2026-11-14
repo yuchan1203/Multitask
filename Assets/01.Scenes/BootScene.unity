@@ -301,6 +301,10 @@ MonoBehaviour:
   enterApplauseClip: {fileID: 8300000, guid: a34dda26d7682c1408bbfcc530afbae9, type: 3}
   enterLightsOutClip: {fileID: 8300000, guid: f00d28c5cf903c648b09f50df1337856, type: 3}
   enterFlickerClip: {fileID: 8300000, guid: cb7ad0811d5d45a46be3d37b27213c14, type: 3}
+  dodgeCarHornClip: {fileID: 8300000, guid: 71483ed8b2cca5f498729584c5a36b73, type: 3}
+  dodgeTruckHornClip: {fileID: 8300000, guid: 42d00a2068288b8419b1c8d85bf141bc, type: 3}
+  dodgeNearMissClip: {fileID: 8300000, guid: 22e80744afad65c4f920b338c9e4f284, type: 3}
+  dodgeHitClip: {fileID: 8300000, guid: 59ed0f35b26cd4c428cd3907a138f216, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

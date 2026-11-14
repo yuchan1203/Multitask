@@ -2067,9 +2067,13 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.EnterApplauseClip, Is.Not.Null);
                 Assert.That(audio.EnterLightsOutClip, Is.Not.Null);
                 Assert.That(audio.EnterFlickerClip, Is.Not.Null);
+                Assert.That(audio.DodgeCarHornClip, Is.Not.Null);
+                Assert.That(audio.DodgeTruckHornClip, Is.Not.Null);
+                Assert.That(audio.DodgeNearMissClip, Is.Not.Null);
+                Assert.That(audio.DodgeHitClip, Is.Not.Null);
                 // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4), shoot (10) and jump (4)
-                // effects, the campfire (6), grid pool (4), lane castle (5) and enter spotlight (4) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(73));
+                // effects, the campfire (6), grid pool (4), lane castle (5), enter spotlight (4) and dodge road (4) effects.
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(77));
             }
             finally
             {
