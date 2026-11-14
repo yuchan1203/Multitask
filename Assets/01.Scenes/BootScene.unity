@@ -288,6 +288,10 @@ MonoBehaviour:
   clickExtinguishClip: {fileID: 8300000, guid: 16934b0d639b743409922c95279bf905, type: 3}
   clickRelightClip: {fileID: 8300000, guid: 36d51d20b21967a48bbd153fd672d6db, type: 3}
   clickRoarClip: {fileID: 8300000, guid: 15f93a31f5ec9a947946f9c166354f3e, type: 3}
+  gridMoveClip: {fileID: 8300000, guid: 79c0bcdcedff98f47aeb1e00fa0e57e9, type: 3}
+  gridFinWarningClip: {fileID: 8300000, guid: 65e6ce7ba5675114eb1349fbe0a03185, type: 3}
+  gridNearMissClip: {fileID: 8300000, guid: 0070cd3a8c56f54448e5c97e234bbf73, type: 3}
+  gridHitClip: {fileID: 8300000, guid: 2b19f92968ea62a46b4785c4d87603e9, type: 3}
   musicVolume: 0.32
   effectsVolume: 0.65
   musicFadeOutSeconds: 0.35

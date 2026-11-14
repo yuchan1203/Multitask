@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 30 q8.75 -8.75 17.5 0 t17.5 0 t17.5 0 t17.5 0" stroke-width="2.6"/>
+    <path d="M150 14 q7.5 -7.5 15 0 t15 0 t15 0 t15 0" stroke-width="2.2"/>
+    <path d="M260 44 q10 -10 20 0 t20 0 t20 0 t20 0" stroke-width="2.8"/>
+    <path d="M330 18 q6.25 -6.25 12.5 0 t12.5 0 t12.5 0 t12.5 0" stroke-width="2.2"/>
+    <path d="M40 78 q8 -8 16 0 t16 0 t16 0 t16 0" stroke-width="2.4"/>
+    <path d="M170 90 q9.5 -9.5 19 0 t19 0 t19 0 t19 0" stroke-width="2.8"/>
+    <path d="M300 82 q7.75 -7.75 15.5 0 t15.5 0 t15.5 0 t15.5 0" stroke-width="2.2"/>
+    <path d="M92 126 q8.75 -8.75 17.5 0 t17.5 0 t17.5 0 t17.5 0" stroke-width="2.6"/>
+    <path d="M220 138 q7.25 -7.25 14.5 0 t14.5 0 t14.5 0 t14.5 0" stroke-width="2.2"/>
+    <path d="M340 120 q6.5 -6.5 13 0 t13 0 t13 0 t13 0" stroke-width="2.4"/>
+    <path d="M20 168 q8.25 -8.25 16.5 0 t16.5 0 t16.5 0 t16.5 0" stroke-width="2.4"/>
+    <path d="M150 176 q9 -9 18 0 t18 0 t18 0 t18 0" stroke-width="2.8"/>
+    <path d="M290 170 q7.5 -7.5 15 0 t15 0 t15 0 t15 0" stroke-width="2.2"/>
+    <path d="M60 52 q5 -5 10 0 t10 0 t10 0 t10 0" stroke-width="2"/>
+    <path d="M230 108 q5.5 -5.5 11 0 t11 0 t11 0 t11 0" stroke-width="2"/>
+    <path d="M372 150 q2.75 -2.75 5.5 0 t5.5 0 t5.5 0 t5.5 0" stroke-width="2"/>
+  </g>
+</svg>

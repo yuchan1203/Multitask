@@ -743,6 +743,35 @@ namespace Multitask.Tests.EditMode
         }
 
         [Test]
+        public void GridDodge_PoolPrefabCarriesTheThemePicturesAndAStepMakesRipples()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GridDodgeStageLayout>("Assets/03.Prefabs/Minigames/Stage/GridDodgeStage.prefab");
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.PlayerHitSprite, Is.Not.Null);
+            Assert.That(prefab.RippleSprite, Is.Not.Null);
+            Assert.That(prefab.SplashSprite, Is.Not.Null);
+            Assert.That(prefab.BubbleSprite, Is.Not.Null);
+            Assert.That(prefab.CausticsSprite, Is.Not.Null);
+
+            RectTransform area = CreateRect("GridPoolArea", new Vector2(400f, 300f));
+            WorldStageHost host = WorldStageHost.Create(area, Color.black);
+            Track(host.gameObject);
+            GridDodgeStageLayout stage = UnityEngine.Object.Instantiate(prefab, host.Root, false);
+            GridDodgeMinigameModule module = Track(new GameObject("GridPoolModule")).AddComponent<GridDodgeMinigameModule>();
+            module.ConfigureStage(host, stage, Key.LeftArrow, Key.RightArrow, Key.DownArrow, Key.UpArrow, null);
+            module.Initialize(ArcadeContext());
+            module.StartGame();
+
+            int ShimmerCount() => stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == "GridShimmer");
+            int RippleCount() => stage.GetComponentsInChildren<StageSprite>(false).Count(sprite => sprite.name == "GridFx");
+            Assert.That(ShimmerCount(), Is.EqualTo(2), "Two layers of light drift over the water.");
+            Assert.That(RippleCount(), Is.EqualTo(0));
+            module.TickGame(0.01f, Vector2Int.right);
+            Assert.That(module.CurrentCell, Is.EqualTo(Vector2Int.right), "The pictures never change the rules.");
+            Assert.That(RippleCount(), Is.EqualTo(2), "A step leaves one ring where the duck was and one where it landed.");
+        }
+
+        [Test]
         public void Balance_MotionScaleScalesHowFastTheBarTiltsAndTheBallRolls()
         {
             Rect bounds = new(-400f, -240f, 800f, 480f);
@@ -1933,7 +1962,7 @@ namespace Multitask.Tests.EditMode
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
-            Assert.That(svgPaths, Has.Length.EqualTo(49), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures; PNG art is not counted.");
+            Assert.That(svgPaths, Has.Length.EqualTo(54), "Vector pictures kept after the 2026-11-13 sprite cleanup plus the four campfire pictures and the five grid pool pictures; PNG art is not counted.");
 
             foreach (string svgPath in svgPaths)
             {

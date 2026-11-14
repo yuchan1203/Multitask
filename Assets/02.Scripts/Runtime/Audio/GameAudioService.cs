@@ -84,6 +84,16 @@ namespace Multitask.Audio
         [Tooltip("The fire flaring up when it climbs back into a blaze.")]
         [SerializeField] private AudioClip clickRoarClip;
 
+        [Header("Grid Dodge (Pool) Effects")]
+        [Tooltip("Hopping to the next cell. Without it the old move click plays.")]
+        [SerializeField] private AudioClip gridMoveClip;
+        [Tooltip("A fin starts swimming in from the pool edge; plays while it is still out of sight. Without it the old spawn sound plays.")]
+        [SerializeField] private AudioClip gridFinWarningClip;
+        [Tooltip("A fin slips past the player's neighbouring row or column.")]
+        [SerializeField] private AudioClip gridNearMissClip;
+        [Tooltip("The swim ring is bitten. Without it the old hit sound plays.")]
+        [SerializeField] private AudioClip gridHitClip;
+
         [Header("Mix")]
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
         [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.65f;
@@ -168,6 +178,10 @@ namespace Multitask.Audio
         public AudioClip ClickExtinguishClip => clickExtinguishClip;
         public AudioClip ClickRelightClip => clickRelightClip;
         public AudioClip ClickRoarClip => clickRoarClip;
+        public AudioClip GridMoveClip => gridMoveClip;
+        public AudioClip GridFinWarningClip => gridFinWarningClip;
+        public AudioClip GridNearMissClip => gridNearMissClip;
+        public AudioClip GridHitClip => gridHitClip;
         public AudioClip CurrentMusic => musicSource != null ? musicSource.clip : null;
         public bool IsMusicPlaying => musicSource != null && musicSource.isPlaying;
         public bool IsMusicPaused => musicPaused;
@@ -370,6 +384,22 @@ namespace Multitask.Audio
         public void PlayJumpLand() => PlayEffect(jumpLandClip, 0.45f);
         public void PlayJumpHurdleHit() => PlayEffect(jumpHurdleHitClip != null ? jumpHurdleHitClip : avoidObjectHitClip, 0.6f);
         public void PlayJumpCoin() => PlayEffect(jumpCoinClip != null ? jumpCoinClip : catchRewardClip, 0.6f);
+
+        /// <summary>The duck ring hops one cell; never twice exactly alike.</summary>
+        public void PlayGridMove()
+        {
+            if (gridMoveClip == null)
+            {
+                PlayPlayerMove();
+                return;
+            }
+
+            PlayEffect(gridMoveClip, 0.5f, UnityEngine.Random.Range(0.94f, 1.08f));
+        }
+
+        public void PlayGridFinWarning() => PlayEffect(gridFinWarningClip != null ? gridFinWarningClip : avoidObjectSpawnClip, 0.34f);
+        public void PlayGridNearMiss() => PlayEffect(gridNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
+        public void PlayGridHit() => PlayEffect(gridHitClip != null ? gridHitClip : avoidObjectHitClip, 0.55f);
 
         /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
         public void PlayShootMeteorBreak(int combo)

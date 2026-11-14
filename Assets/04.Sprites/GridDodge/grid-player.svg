@@ -1,15 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <circle cx="16" cy="16" r="14" fill="#3ecf6a" stroke="#1f7a3f" stroke-width="1.6"/>
-  <circle cx="16" cy="16" r="14" fill="url(#gridPlayerShine)" opacity="0.28"/>
-  <circle cx="11.5" cy="13.5" r="2.3" fill="#14351f"/>
-  <circle cx="20.5" cy="13.5" r="2.3" fill="#14351f"/>
-  <circle cx="12.2" cy="12.8" r="0.7" fill="#ffffff" opacity="0.85"/>
-  <circle cx="21.2" cy="12.8" r="0.7" fill="#ffffff" opacity="0.85"/>
-  <path d="M11 20 Q16 23.5 21 20" fill="none" stroke="#14351f" stroke-width="1.5" stroke-linecap="round"/>
-  <defs>
-    <radialGradient id="gridPlayerShine" cx="0.35" cy="0.28" r="0.75">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
+  <ellipse cx="17" cy="19.4" rx="12.6" ry="11.6" fill="#0E6A88" opacity="0.22"/>
+  <circle cx="16" cy="18" r="10.4" fill="none" stroke="#B87400" stroke-width="7.4"/>
+  <circle cx="16" cy="18" r="10.4" fill="none" stroke="#FFD23F" stroke-width="5.6"/>
+  <path d="M7.4 15.2 A9 9 0 0 1 12.6 9.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+  <path d="M16 31.2 l-3 -3.2 h6 z" fill="#FFB020" stroke="#B87400" stroke-width="0.9" stroke-linejoin="round"/>
+  <circle cx="16" cy="9" r="4.7" fill="#FFE66B" stroke="#B87400" stroke-width="1.1"/>
+  <path d="M13.4 4.6 L16 1.4 L18.6 4.6 Q16 5.8 13.4 4.6 Z" fill="#FF8A1F" stroke="#B35400" stroke-width="0.8" stroke-linejoin="round"/>
+  <circle cx="14" cy="8.8" r="1.1" fill="#1B2430"/>
+  <circle cx="18" cy="8.8" r="1.1" fill="#1B2430"/>
 </svg>
