@@ -237,32 +237,25 @@ MonoBehaviour:
   hardMusic: {fileID: 8300000, guid: 1748a964c57c4351b44ab755efdc3b8d, type: 3}
   veryHardMusic: {fileID: 8300000, guid: 849c5405e00445f3b1793dd61149a063, type: 3}
   hiddenMusic: {fileID: 8300000, guid: 76599675111e4494a2cad8288cd70be4, type: 3}
-  avoidObjectSpawnClip: {fileID: 8300000, guid: c08dc92b5bcb4acba3dc4c4ef3ef2efb, type: 3}
-  avoidObjectHitClip: {fileID: 8300000, guid: 03ad2080f0d24c1780c4c974e7a4b199, type: 3}
-  targetObjectSpawnClip: {fileID: 8300000, guid: 2a97d964ec1542adaeaef89ee83e9707, type: 3}
-  targetObjectHitClip: {fileID: 8300000, guid: 2fcfb12c68ca4fdda6628294f3b67389, type: 3}
-  targetObjectPlayerHitClip: {fileID: 8300000, guid: 9232a29f4b774914bf9cf9a5523da134, type: 3}
   missionSuccessClip: {fileID: 8300000, guid: 4042271c0e7b4449964c9935d48d1179, type: 3}
   stageClearClip: {fileID: 8300000, guid: 1e9b47c0d5a84f2e9c6b3a8d04715e72, type: 3}
   stageFailClip: {fileID: 8300000, guid: cd51f421649c4dcdb0a8db05a5e1032e, type: 3}
   catalogPageClip: {fileID: 8300000, guid: 10ccdabdc73e4ccbaa8a859a6b1360fe, type: 3}
   screenTransitionClip: {fileID: 8300000, guid: bbec4cf95b6f4b299d28b06a260f0cdb, type: 3}
-  buttonClickClip: {fileID: 8300000, guid: b50d7a205a7041a4bc1a35f4d7011df2, type: 3}
-  playerActionClip: {fileID: 8300000, guid: 0b30b157067b448fbd423eb627239d88, type: 3}
   timerWarningClip: {fileID: 8300000, guid: 3c8e1a7b5d924f6aa0c4e8b2d176590f, type: 3}
   bindFailClip: {fileID: 8300000, guid: 8f21d6c4a9b047e3b7c5e0d1928463a1, type: 3}
-  catchRewardClip: {fileID: 8300000, guid: 4c129b3d25c48554d84e09a13db064f8, type: 3}
-  shootLaserClip: {fileID: 8300000, guid: 0f4887578a587ca40ab0a11e9ea75635, type: 3}
   flightFlapClip: {fileID: 8300000, guid: 1432c42d143027241b6e41b200120c81, type: 3}
   flightPlaneClip: {fileID: 8300000, guid: 23f89cecf50f90846bc455720d951f2f, type: 3}
   flightHitClip: {fileID: 8300000, guid: a21daaaaa5346cb42ad9963368e6abf0, type: 3}
   fruitSpawnClip: {fileID: 8300000, guid: 1d21c15554ce881489de4d5658674d3a, type: 3}
   fruitCatchClip: {fileID: 8300000, guid: 71db4224952549e478a8fe712b6342ba, type: 3}
+  catchMissClip: {fileID: 8300000, guid: f2d8c0db9dde3de478986afd997ec0d6, type: 3}
   archeryChargeClip: {fileID: 8300000, guid: 6cca39e880d13bf41b02c66a3aa08b63, type: 3}
   archeryReleaseClip: {fileID: 8300000, guid: 4a3253bb082803147877872b7aa5ead1, type: 3}
   archeryHitClip: {fileID: 8300000, guid: 6b8e48b12b19b8840aa6627cb9e16565, type: 3}
   archeryBullseyeClip: {fileID: 8300000, guid: e5028c5b4cf60154cae28ec1cf6e9c2c, type: 3}
   archeryRespawnClip: {fileID: 8300000, guid: f4bb49b68e4844b4bb21f691392c8fe7, type: 3}
+  archeryMissClip: {fileID: 8300000, guid: adf5ecd2d14ab7b4cac2cfe95c088f90, type: 3}
   balanceRollClip: {fileID: 8300000, guid: 6a6e3cd020be67b46b8714ecdb16a209, type: 3}
   balanceFallClip: {fileID: 8300000, guid: 0a7f3734da1c1ca418611bb46c8effa7, type: 3}
   balanceRespawnClip: {fileID: 8300000, guid: 4469348f6ce050b4bb727b583f4b03f9, type: 3}

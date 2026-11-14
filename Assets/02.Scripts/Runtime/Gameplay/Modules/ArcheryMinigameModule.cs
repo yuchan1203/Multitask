@@ -471,7 +471,7 @@ namespace Multitask.Gameplay
             if (score <= 0)
             {
                 Context.ApplyDamage(Random.Range(4, 7));
-                audioService?.PlayTargetObjectPlayerHit();
+                audioService?.PlayArcheryMiss();
                 score = ScoreAfterReset;
             }
         }

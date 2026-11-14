@@ -23,10 +23,10 @@ Assets/
 │  └─ 파일 이름: `<접두사>-<이름>[-변형].확장자`, 소문자 kebab-case. 접두사는 폴더의 미니게임(archery, balance, catch, click, dodge, enter, flight, grid, jump, lane, shoot), 공용은 `common-`
 ├─ 06.Sounds/
 │  ├─ BGM/               배경음
-│  ├─ UI/                버튼·도감·화면 전환·bind-fail
-│  ├─ Session/           스테이지·세션 결과·reward·timer-warning
-│  ├─ M_<미니게임>/      한 미니게임에서만 쓰는 효과음 (`<게임><이름>Clip` 형식)
-│  └─ Lagacy/            여러 미니게임이 함께 쓰거나 미사용인 효과음. 나중에 정리·삭제 예정
+│  ├─ UI/                도감·화면 전환·bind-fail
+│  ├─ Session/           판 결과(mission-success, session-clear, stage-fail)·timer-warning
+│  ├─ M_<미니게임>/      그 미니게임에서만 쓰는 효과음. 폴더는 M_Archery, M_Balance, M_Catch, M_ClickGauge, M_Dodge, M_EnterTarget, M_Flight, M_GridDodge, M_Jump, M_LaneDodge, M_Shoot
+│  └─ 파일 이름: M_ 폴더는 `<게임><이름>Clip[번호].확장자` camelCase(게임 접두사는 archery, balance, catch, click, dodge, enter, flight, grid, jump, lane, shoot), 그 밖의 폴더는 소문자 kebab-case. 모든 파일은 `GameAudioService`의 칸 하나에 연결되어 있고, 연결되지 않은 파일이나 비어 있는 칸은 테스트(`Sounds_*`)가 막는다. 공용 대체 소리와 `Lagacy` 폴더는 없다.
 ├─ 07.Datas/              (이하 `Data/`)
 │  ├─ Catalog/Catalog.asset  도감 11페이지 설명 (에디터에서 수정)
 │  ├─ Visuals/           MinigameThemePalette(슬롯 배경색, Inspector HEX), SpriteLibrary, MinigameViews

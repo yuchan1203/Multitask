@@ -23,11 +23,6 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip hiddenMusic;
 
         [Header("Gameplay Effects")]
-        [SerializeField] private AudioClip avoidObjectSpawnClip;
-        [SerializeField] private AudioClip avoidObjectHitClip;
-        [SerializeField] private AudioClip targetObjectSpawnClip;
-        [SerializeField] private AudioClip targetObjectHitClip;
-        [SerializeField] private AudioClip targetObjectPlayerHitClip;
         [SerializeField] private AudioClip missionSuccessClip;
         [SerializeField] private AudioClip stageClearClip;
         [SerializeField] private AudioClip stageFailClip;
@@ -35,22 +30,20 @@ namespace Multitask.Audio
         [Header("Interface Effects")]
         [SerializeField] private AudioClip catalogPageClip;
         [SerializeField] private AudioClip screenTransitionClip;
-        [SerializeField] private AudioClip buttonClickClip;
-        [SerializeField] private AudioClip playerActionClip;
         [SerializeField] private AudioClip timerWarningClip;
         [SerializeField] private AudioClip bindFailClip;
-        [SerializeField] private AudioClip catchRewardClip;
-        [SerializeField] private AudioClip shootLaserClip;
         [SerializeField] private AudioClip flightFlapClip;
         [SerializeField] private AudioClip flightPlaneClip;
         [SerializeField] private AudioClip flightHitClip;
         [SerializeField] private AudioClip fruitSpawnClip;
         [SerializeField] private AudioClip fruitCatchClip;
+        [SerializeField] private AudioClip catchMissClip;
         [SerializeField] private AudioClip archeryChargeClip;
         [SerializeField] private AudioClip archeryReleaseClip;
         [SerializeField] private AudioClip archeryHitClip;
         [SerializeField] private AudioClip archeryBullseyeClip;
         [SerializeField] private AudioClip archeryRespawnClip;
+        [SerializeField] private AudioClip archeryMissClip;
         [SerializeField] private AudioClip balanceRollClip;
         [SerializeField] private AudioClip balanceFallClip;
         [SerializeField] private AudioClip balanceRespawnClip;
@@ -73,7 +66,7 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip jumpCoinClip;
 
         [Header("Click (Campfire) Effects")]
-        [Tooltip("A short puff of the bellows on every press. Without it the old click sound plays.")]
+        [Tooltip("A short puff of the bellows on every press.")]
         [SerializeField] private AudioClip clickBellowsClip;
         [Tooltip("Campfire crackle loop; louder and higher while the fire is big.")]
         [SerializeField] private AudioClip clickFireLoopClip;
@@ -85,45 +78,45 @@ namespace Multitask.Audio
         [SerializeField] private AudioClip clickRoarClip;
 
         [Header("Grid Dodge (Pool) Effects")]
-        [Tooltip("Hopping to the next cell. Without it the old move click plays.")]
+        [Tooltip("Hopping to the next cell.")]
         [SerializeField] private AudioClip gridMoveClip;
-        [Tooltip("A fin starts swimming in from the pool edge; plays while it is still out of sight. Without it the old spawn sound plays.")]
+        [Tooltip("A fin starts swimming in from the pool edge; plays while it is still out of sight.")]
         [SerializeField] private AudioClip gridFinWarningClip;
         [Tooltip("A fin slips past the player's neighbouring row or column.")]
         [SerializeField] private AudioClip gridNearMissClip;
-        [Tooltip("The swim ring is bitten. Without it the old hit sound plays.")]
+        [Tooltip("The swim ring is bitten.")]
         [SerializeField] private AudioClip gridHitClip;
 
         [Header("Lane Dodge (Castle) Effects")]
-        [Tooltip("An armored step to the next lane. Without it the old move click plays.")]
+        [Tooltip("An armored step to the next lane.")]
         [SerializeField] private AudioClip laneMoveClip;
-        [Tooltip("A crossbow being cranked while the loophole blinks red. Without it the old spawn sound plays.")]
+        [Tooltip("A crossbow being cranked while the loophole blinks red.")]
         [SerializeField] private AudioClip laneArrowWarningClip;
         [Tooltip("An arrow whizzes past the neighbouring lane.")]
         [SerializeField] private AudioClip laneNearMissClip;
-        [Tooltip("An arrow thunks into the shield. Without it the old hit sound plays.")]
+        [Tooltip("An arrow thunks into the shield.")]
         [SerializeField] private AudioClip laneHitClip;
-        [Tooltip("An arrow sticks in the far wall. Optional.")]
+        [Tooltip("An arrow sticks in the far wall.")]
         [SerializeField] private AudioClip laneArrowStickClip;
 
         [Header("Enter Target (Spotlight Stage) Effects")]
-        [Tooltip("The spotlight switching on where the zone appears. Without it the old spawn sound plays.")]
+        [Tooltip("The spotlight switching on where the zone appears.")]
         [SerializeField] private AudioClip enterSpotlightOnClip;
-        [Tooltip("Applause when the actor steps into the light. Without it the old hit sound plays.")]
+        [Tooltip("Applause when the actor steps into the light.")]
         [SerializeField] private AudioClip enterApplauseClip;
-        [Tooltip("The lights going out when the time runs out. Without it the old miss sound plays.")]
+        [Tooltip("The lights going out when the time runs out.")]
         [SerializeField] private AudioClip enterLightsOutClip;
-        [Tooltip("The bulb flickering in the last moments. Optional.")]
+        [Tooltip("The bulb flickering in the last moments.")]
         [SerializeField] private AudioClip enterFlickerClip;
 
         [Header("Dodge (Road) Effects")]
-        [Tooltip("A car honks as its headlights flash. Without it the old spawn sound plays.")]
+        [Tooltip("A car honks as its headlights flash.")]
         [SerializeField] private AudioClip dodgeCarHornClip;
-        [Tooltip("A truck honks as its headlights flash. Without it the car horn plays.")]
+        [Tooltip("A truck honks as its headlights flash.")]
         [SerializeField] private AudioClip dodgeTruckHornClip;
         [Tooltip("A vehicle whooshes past close to the chicken.")]
         [SerializeField] private AudioClip dodgeNearMissClip;
-        [Tooltip("The chicken is run into. Without it the old hit sound plays.")]
+        [Tooltip("The chicken is run into.")]
         [SerializeField] private AudioClip dodgeHitClip;
 
         [Header("Mix")]
@@ -163,32 +156,25 @@ namespace Multitask.Audio
         public AudioClip HardMusic => hardMusic;
         public AudioClip VeryHardMusic => veryHardMusic;
         public AudioClip HiddenMusic => hiddenMusic;
-        public AudioClip AvoidObjectSpawnClip => avoidObjectSpawnClip;
-        public AudioClip AvoidObjectHitClip => avoidObjectHitClip;
-        public AudioClip TargetObjectSpawnClip => targetObjectSpawnClip;
-        public AudioClip TargetObjectHitClip => targetObjectHitClip;
-        public AudioClip TargetObjectPlayerHitClip => targetObjectPlayerHitClip;
         public AudioClip MissionSuccessClip => missionSuccessClip;
         public AudioClip StageClearClip => stageClearClip;
         public AudioClip StageFailClip => stageFailClip;
         public AudioClip CatalogPageClip => catalogPageClip;
         public AudioClip ScreenTransitionClip => screenTransitionClip;
-        public AudioClip ButtonClickClip => buttonClickClip;
-        public AudioClip PlayerActionClip => playerActionClip;
         public AudioClip TimerWarningClip => timerWarningClip;
         public AudioClip BindFailClip => bindFailClip;
-        public AudioClip CatchRewardClip => catchRewardClip;
-        public AudioClip ShootLaserClip => shootLaserClip;
         public AudioClip FlightFlapClip => flightFlapClip;
         public AudioClip FlightPlaneClip => flightPlaneClip;
         public AudioClip FlightHitClip => flightHitClip;
         public AudioClip FruitSpawnClip => fruitSpawnClip;
         public AudioClip FruitCatchClip => fruitCatchClip;
+        public AudioClip CatchMissClip => catchMissClip;
         public AudioClip ArcheryChargeClip => archeryChargeClip;
         public AudioClip ArcheryReleaseClip => archeryReleaseClip;
         public AudioClip ArcheryHitClip => archeryHitClip;
         public AudioClip ArcheryBullseyeClip => archeryBullseyeClip;
         public AudioClip ArcheryRespawnClip => archeryRespawnClip;
+        public AudioClip ArcheryMissClip => archeryMissClip;
         public AudioClip BalanceRollClip => balanceRollClip;
         public AudioClip BalanceFallClip => balanceFallClip;
         public AudioClip BalanceRespawnClip => balanceRespawnClip;
@@ -242,11 +228,9 @@ namespace Multitask.Audio
         public bool IsMusicLooping => musicSource != null && musicSource.loop;
         public int AssignedMusicCount => CountAssigned(
             mainMusic, veryEasyMusic, easyMusic, normalMusic, hardMusic, veryHardMusic, hiddenMusic);
-        public int AssignedEffectCount => CountAssigned(
-            avoidObjectSpawnClip, avoidObjectHitClip, targetObjectSpawnClip, targetObjectHitClip,
-            targetObjectPlayerHitClip, missionSuccessClip, stageClearClip, stageFailClip,
-            catalogPageClip, screenTransitionClip, buttonClickClip, playerActionClip,
-            timerWarningClip, bindFailClip, catchRewardClip, shootLaserClip);
+        /// <summary>The effects shared by every game: session result, menu and warning sounds.</summary>
+        public int AssignedSharedEffectCount => CountAssigned(
+            missionSuccessClip, stageClearClip, stageFailClip, catalogPageClip, screenTransitionClip, timerWarningClip, bindFailClip);
 
         private void Awake()
         {
@@ -324,25 +308,15 @@ namespace Multitask.Audio
             };
         }
 
-        public void PlayAvoidObjectSpawn() => PlayEffect(avoidObjectSpawnClip, 0.34f);
-        public void PlayAvoidObjectHit() => PlayEffect(avoidObjectHitClip, 0.48f);
-        public void PlayTargetObjectSpawn() => PlayEffect(targetObjectSpawnClip, 0.42f);
-        public void PlayTargetObjectHit() => PlayEffect(targetObjectHitClip, 0.75f);
-        public void PlayTargetObjectPlayerHit() => PlayEffect(targetObjectPlayerHitClip, 0.42f);
         public void PlayMissionSuccess() => PlayEffect(missionSuccessClip, 0.72f);
         public void PlayStageClear() => PlayOutcome(stageClearClip, 0.92f);
         public void PlayStageFail() => PlayOutcome(stageFailClip, 0.72f);
         public void PlayCatalogPage() => PlayEffect(catalogPageClip, 0.72f);
         public void PlayScreenTransition() => PlayEffect(screenTransitionClip, 0.34f);
-        public void PlayButtonClick() => PlayEffect(buttonClickClip, 0.72f);
-        public void PlayPlayerAction() => PlayEffect(playerActionClip, 0.34f);
-        public void PlayPlayerMove() => PlayEffect(buttonClickClip, 0.14f, 0.82f);
         public void PlayTimerWarning() => PlayEffect(timerWarningClip, 0.62f);
         public void PlayBindFail() => PlayEffect(bindFailClip, 0.78f);
-        public void PlayCatchReward() => PlayEffect(catchRewardClip, 0.72f);
-        public void PlayShootLaser() => PlayEffect(shootLaserClip, 0.48f);
-        public void PlayFlightFlap() => PlayEffect(flightFlapClip != null ? flightFlapClip : playerActionClip, 0.5f);
-        public void PlayFlightPlane() => PlayEffect(flightPlaneClip != null ? flightPlaneClip : avoidObjectSpawnClip, 0.5f);
+        public void PlayFlightFlap() => PlayEffect(flightFlapClip, 0.5f);
+        public void PlayFlightPlane() => PlayEffect(flightPlaneClip, 0.5f);
         /// <summary>Plays a rising draw-the-bow loop while charging; call every frame with the charge 0..1.</summary>
         public void SetArcheryCharge(float charge01)
         {
@@ -397,88 +371,71 @@ namespace Multitask.Audio
             rollSource.volume = EffectsLevel * Mathf.Lerp(0.2f, 1f, Mathf.Clamp01(speed01));
         }
 
-        public void PlayBalanceFall() => PlayEffect(balanceFallClip != null ? balanceFallClip : avoidObjectHitClip, 0.7f);
-        public void PlayBalanceRespawn() => PlayEffect(balanceRespawnClip != null ? balanceRespawnClip : targetObjectSpawnClip, 0.9f);
+        public void PlayBalanceFall() => PlayEffect(balanceFallClip, 0.7f);
+        public void PlayBalanceRespawn() => PlayEffect(balanceRespawnClip, 0.9f);
         public void PlayBalanceStable() => PlayEffect(balanceStableClip, 1f);
-        public void PlayArcheryRelease(float power01) => PlayEffect(archeryReleaseClip != null ? archeryReleaseClip : playerActionClip, 0.6f, Mathf.Lerp(0.9f, 1.3f, Mathf.Clamp01(power01)));
+        public void PlayArcheryRelease(float power01) => PlayEffect(archeryReleaseClip, 0.6f, Mathf.Lerp(0.9f, 1.3f, Mathf.Clamp01(power01)));
         public void PlayArcheryHit(int points)
         {
             if (points >= 10)
             {
-                PlayEffect(archeryBullseyeClip != null ? archeryBullseyeClip : targetObjectHitClip, 0.85f, archeryBullseyeClip != null ? 1f : 1.35f);
+                PlayEffect(archeryBullseyeClip, 0.85f);
                 return;
             }
 
-            PlayEffect(archeryHitClip != null ? archeryHitClip : targetObjectHitClip, 0.7f, Mathf.Lerp(0.85f, 1.2f, points / 10f));
+            PlayEffect(archeryHitClip, 0.7f, Mathf.Lerp(0.85f, 1.2f, points / 10f));
         }
 
-        public void PlayArcheryRespawn() => PlayEffect(archeryRespawnClip != null ? archeryRespawnClip : targetObjectSpawnClip, 0.4f);
-        public void PlayFruitCatch() => PlayEffect(fruitCatchClip != null ? fruitCatchClip : catchRewardClip, fruitCatchClip != null ? 0.6f : 0.72f);
-        public void PlayFruitSpawn() => PlayEffect(fruitSpawnClip != null ? fruitSpawnClip : targetObjectSpawnClip, fruitSpawnClip != null ? 0.5f : 0.42f);
-        public void PlayFlightHit() => PlayEffect(flightHitClip != null ? flightHitClip : avoidObjectHitClip, 0.6f);
+        public void PlayArcheryRespawn() => PlayEffect(archeryRespawnClip, 0.4f);
+        public void PlayArcheryMiss() => PlayEffect(archeryMissClip, 0.42f);
+        public void PlayFruitCatch() => PlayEffect(fruitCatchClip, 0.6f);
+        public void PlayFruitSpawn() => PlayEffect(fruitSpawnClip, 0.5f);
+        public void PlayCatchMiss() => PlayEffect(catchMissClip, 0.42f);
+        public void PlayFlightHit() => PlayEffect(flightHitClip, 0.6f);
 
-        // Shoot: every cue falls back to the older shared clip when its own clip is missing.
-        public void PlayShootCannon() => PlayEffect(shootCannonClip != null ? shootCannonClip : shootLaserClip, shootCannonClip != null ? 0.35f : 0.48f);
-        public void PlayShootWarning() => PlayEffect(shootWarningClip != null ? shootWarningClip : targetObjectSpawnClip, shootWarningClip != null ? 0.5f : 0.42f);
-        public void PlayShootTurretHit() => PlayEffect(shootTurretHitClip != null ? shootTurretHitClip : targetObjectPlayerHitClip, shootTurretHitClip != null ? 0.7f : 0.42f);
-        public void PlayShootGroundImpact() => PlayEffect(shootGroundImpactClip != null ? shootGroundImpactClip : targetObjectPlayerHitClip, shootGroundImpactClip != null ? 0.8f : 0.42f);
+        public void PlayShootCannon() => PlayEffect(shootCannonClip, 0.35f);
+        public void PlayShootWarning() => PlayEffect(shootWarningClip, 0.5f);
+        public void PlayShootTurretHit() => PlayEffect(shootTurretHitClip, 0.7f);
+        public void PlayShootGroundImpact() => PlayEffect(shootGroundImpactClip, 0.8f);
         public void PlayShootDeploy() => PlayEffect(shootTurretDeployClip, 0.45f);
-        /// <summary>The meteor starts to fall. No fallback: the warning cue already used the older spawn clip.</summary>
+        /// <summary>The meteor starts to fall.</summary>
         public void PlayShootMeteorWhoosh() => PlayEffect(shootMeteorWhooshClip, 0.4f);
-        public void PlayJumpTakeoff() => PlayEffect(jumpTakeoffClip != null ? jumpTakeoffClip : playerActionClip, 0.5f);
+        public void PlayJumpTakeoff() => PlayEffect(jumpTakeoffClip, 0.5f);
         public void PlayJumpLand() => PlayEffect(jumpLandClip, 0.45f);
-        public void PlayJumpHurdleHit() => PlayEffect(jumpHurdleHitClip != null ? jumpHurdleHitClip : avoidObjectHitClip, 0.6f);
-        public void PlayJumpCoin() => PlayEffect(jumpCoinClip != null ? jumpCoinClip : catchRewardClip, 0.6f);
+        public void PlayJumpHurdleHit() => PlayEffect(jumpHurdleHitClip, 0.6f);
+        public void PlayJumpCoin() => PlayEffect(jumpCoinClip, 0.6f);
 
         /// <summary>The duck ring hops one cell; never twice exactly alike.</summary>
-        public void PlayGridMove()
-        {
-            if (gridMoveClip == null)
-            {
-                PlayPlayerMove();
-                return;
-            }
+        public void PlayGridMove() => PlayEffect(gridMoveClip, 0.5f, UnityEngine.Random.Range(0.94f, 1.08f));
 
-            PlayEffect(gridMoveClip, 0.5f, UnityEngine.Random.Range(0.94f, 1.08f));
-        }
-
-        public void PlayGridFinWarning() => PlayEffect(gridFinWarningClip != null ? gridFinWarningClip : avoidObjectSpawnClip, 0.34f);
+        public void PlayGridFinWarning() => PlayEffect(gridFinWarningClip, 0.34f);
         public void PlayGridNearMiss() => PlayEffect(gridNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
-        public void PlayGridHit() => PlayEffect(gridHitClip != null ? gridHitClip : avoidObjectHitClip, 0.55f);
+        public void PlayGridHit() => PlayEffect(gridHitClip, 0.55f);
 
         /// <summary>The soldier steps one lane over; never twice exactly alike.</summary>
-        public void PlayLaneMove()
-        {
-            if (laneMoveClip == null)
-            {
-                PlayPlayerMove();
-                return;
-            }
+        public void PlayLaneMove() => PlayEffect(laneMoveClip, 0.5f, UnityEngine.Random.Range(0.94f, 1.08f));
 
-            PlayEffect(laneMoveClip, 0.5f, UnityEngine.Random.Range(0.94f, 1.08f));
-        }
-
-        public void PlayLaneArrowWarning() => PlayEffect(laneArrowWarningClip != null ? laneArrowWarningClip : avoidObjectSpawnClip, 0.34f);
+        public void PlayLaneArrowWarning() => PlayEffect(laneArrowWarningClip, 0.34f);
         public void PlayLaneNearMiss() => PlayEffect(laneNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
-        public void PlayLaneHit() => PlayEffect(laneHitClip != null ? laneHitClip : avoidObjectHitClip, 0.55f);
+        public void PlayLaneHit() => PlayEffect(laneHitClip, 0.55f);
         public void PlayLaneArrowStick() => PlayEffect(laneArrowStickClip, 0.3f, UnityEngine.Random.Range(0.94f, 1.08f));
 
-        public void PlayEnterSpotlightOn() => PlayEffect(enterSpotlightOnClip != null ? enterSpotlightOnClip : targetObjectSpawnClip, 0.42f);
-        public void PlayEnterApplause() => PlayEffect(enterApplauseClip != null ? enterApplauseClip : targetObjectHitClip, 0.75f);
-        public void PlayEnterLightsOut() => PlayEffect(enterLightsOutClip != null ? enterLightsOutClip : targetObjectPlayerHitClip, 0.55f);
+        public void PlayEnterSpotlightOn() => PlayEffect(enterSpotlightOnClip, 0.42f);
+        public void PlayEnterApplause() => PlayEffect(enterApplauseClip, 0.75f);
+        public void PlayEnterLightsOut() => PlayEffect(enterLightsOutClip, 0.55f);
         public void PlayEnterFlicker() => PlayEffect(enterFlickerClip, 0.4f);
 
-        public void PlayDodgeCarHorn() => PlayEffect(dodgeCarHornClip != null ? dodgeCarHornClip : avoidObjectSpawnClip, 0.34f, UnityEngine.Random.Range(0.94f, 1.08f));
-        public void PlayDodgeTruckHorn() => PlayEffect(dodgeTruckHornClip != null ? dodgeTruckHornClip : dodgeCarHornClip != null ? dodgeCarHornClip : avoidObjectSpawnClip, 0.4f);
+        public void PlayDodgeCarHorn() => PlayEffect(dodgeCarHornClip, 0.34f, UnityEngine.Random.Range(0.94f, 1.08f));
+        public void PlayDodgeTruckHorn() => PlayEffect(dodgeTruckHornClip, 0.4f);
         public void PlayDodgeNearMiss() => PlayEffect(dodgeNearMissClip, 0.4f, UnityEngine.Random.Range(0.94f, 1.1f));
-        public void PlayDodgeHit() => PlayEffect(dodgeHitClip != null ? dodgeHitClip : avoidObjectHitClip, 0.55f);
+        public void PlayDodgeHit() => PlayEffect(dodgeHitClip, 0.55f);
 
         /// <summary>A meteor breaks. Each break in a row is a little higher, up to 40%; the combo resets when the base is hit.</summary>
         public void PlayShootMeteorBreak(int combo)
         {
             AudioClip clip = PickShootBreakClip();
             float pitch = 1f + Mathf.Clamp(combo - 1, 0, 10) * 0.04f;
-            PlayEffect(clip != null ? clip : targetObjectHitClip, 0.75f, pitch);
+            PlayEffect(clip, 0.75f, pitch);
         }
 
         private AudioClip PickShootBreakClip()
@@ -516,12 +473,6 @@ namespace Multitask.Audio
         /// <summary>One press of the bellows; slightly higher while the fire is big, never twice exactly alike.</summary>
         public void PlayClickBellows(float fire01)
         {
-            if (clickBellowsClip == null)
-            {
-                PlayEffect(playerActionClip, 0.24f, Mathf.Lerp(0.8f, 1.35f, Mathf.Clamp01(fire01)));
-                return;
-            }
-
             PlayEffect(clickBellowsClip, 0.5f, Mathf.Lerp(0.92f, 1.12f, Mathf.Clamp01(fire01)) * UnityEngine.Random.Range(0.96f, 1.04f));
         }
 
@@ -537,7 +488,7 @@ namespace Multitask.Audio
                 Mathf.Lerp(0.2f, 0.65f, Mathf.Clamp01(danger01)), 1f);
         }
 
-        public void PlayClickExtinguish() => PlayEffect(clickExtinguishClip != null ? clickExtinguishClip : targetObjectPlayerHitClip, 0.75f);
+        public void PlayClickExtinguish() => PlayEffect(clickExtinguishClip, 0.75f);
         public void PlayClickRelight() => PlayEffect(clickRelightClip, 0.6f);
         public void PlayClickRoar() => PlayEffect(clickRoarClip, 0.5f);
 

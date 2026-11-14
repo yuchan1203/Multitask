@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Multitask.Audio;
 using Multitask.Compatibility;
 using Multitask.Core;
@@ -2016,17 +2017,19 @@ namespace Multitask.Tests.EditMode
                 Assert.That(controller.GetComponent<GameSettingsService>(), Is.Not.Null);
                 GameAudioService audio = controller.GetComponent<GameAudioService>();
                 Assert.That(audio.AssignedMusicCount, Is.EqualTo(7));
-                Assert.That(audio.AssignedEffectCount, Is.EqualTo(16));
+                Assert.That(audio.AssignedSharedEffectCount, Is.EqualTo(7), "Session result, menu, warning and bind-fail sounds.");
                 Assert.That(audio.TimerWarningClip, Is.EqualTo(
                     AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Session/timer-warning.wav")));
                 Assert.That(audio.BindFailClip, Is.EqualTo(
                     AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/UI/bind-fail.wav")));
                 Assert.That(audio.StageClearClip, Is.EqualTo(
                     AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Session/session-clear.mp3")));
-                Assert.That(audio.CatchRewardClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Session/reward.wav")));
-                Assert.That(audio.ShootLaserClip, Is.EqualTo(
-                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/Lagacy/shoot.wav")));
+                Assert.That(audio.ScreenTransitionClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/UI/screen-transition.mp3")));
+                Assert.That(audio.ArcheryMissClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/M_Archery/archeryMissClip.wav")));
+                Assert.That(audio.CatchMissClip, Is.EqualTo(
+                    AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/06.Sounds/M_Catch/catchMissClip.wav")));
                 // Last, so a checkout without the LFS audio still runs every other check above.
                 Assert.That(audio.FlightFlapClip, Is.Not.Null);
                 Assert.That(audio.FlightPlaneClip, Is.Not.Null);
@@ -2071,13 +2074,83 @@ namespace Multitask.Tests.EditMode
                 Assert.That(audio.DodgeTruckHornClip, Is.Not.Null);
                 Assert.That(audio.DodgeNearMissClip, Is.Not.Null);
                 Assert.That(audio.DodgeHitClip, Is.Not.Null);
-                // 24 original clips plus the bird-and-airplane (3), fruit (2), archery (5), balance (4), shoot (10) and jump (4)
-                // effects, the campfire (6), grid pool (4), lane castle (5), enter spotlight (4) and dodge road (4) effects.
-                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(77));
+                // 7 music + 7 shared effects, then each game's own: archery (6), balance (4), catch (3), campfire (6),
+                // dodge road (4), enter spotlight (4), flight (3), grid pool (4), jump (4), lane castle (5), shoot (10).
+                Assert.That(AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }), Has.Length.EqualTo(14 + 53));
             }
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        /// <summary>Every sound file under 06.Sounds is played by something, and everything the audio service points at exists.</summary>
+        [Test]
+        public void Sounds_EveryFileIsUsedByTheAudioServiceAndNothingPointsAtAMissingFile()
+        {
+            Scene scene = EditorSceneManager.OpenScene(BootScenePath, OpenSceneMode.Additive);
+            try
+            {
+                GameAudioService audio = scene.GetRootGameObjects().Single(value => value.name == "MultitaskCore").GetComponent<GameAudioService>();
+                var used = new HashSet<string>();
+                var emptyFields = new List<string>();
+                foreach (FieldInfo field in typeof(GameAudioService).GetFields(BindingFlags.NonPublic | BindingFlags.Instance))
+                {
+                    if (field.FieldType == typeof(AudioClip))
+                    {
+                        var clip = (AudioClip)field.GetValue(audio);
+                        if (clip == null) emptyFields.Add(field.Name);
+                        else used.Add(AssetDatabase.GetAssetPath(clip));
+                    }
+                    else if (field.FieldType == typeof(AudioClip[]))
+                    {
+                        var clips = (AudioClip[])field.GetValue(audio);
+                        if (clips == null || clips.Length == 0 || clips.Any(clip => clip == null)) emptyFields.Add(field.Name);
+                        else foreach (AudioClip clip in clips) used.Add(AssetDatabase.GetAssetPath(clip));
+                    }
+                }
+
+                Assert.That(emptyFields, Is.Empty, "A sound slot of the audio service has no file: " + string.Join(", ", emptyFields));
+                var files = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }).Select(AssetDatabase.GUIDToAssetPath).ToList();
+                Assert.That(files.Where(path => !used.Contains(path)), Is.Empty, "Sound files nothing plays.");
+                Assert.That(used.Where(path => !files.Contains(path)), Is.Empty, "Sound slots pointing outside 06.Sounds.");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        /// <summary>
+        /// Folders are BGM, UI, Session or M_&lt;Game&gt;. Inside M_ folders a file is &lt;game&gt;&lt;Name&gt;Clip(&lt;n&gt;) in camelCase and starts
+        /// with its folder's game; everywhere else it is lower-case kebab-case.
+        /// </summary>
+        [Test]
+        public void Sounds_FoldersAndFileNamesFollowTheConvention()
+        {
+            string[] games = { "Archery", "Balance", "Catch", "ClickGauge", "Dodge", "EnterTarget", "Flight", "GridDodge", "Jump", "LaneDodge", "Shoot" };
+            string[] prefixes = { "archery", "balance", "catch", "click", "dodge", "enter", "flight", "grid", "jump", "lane", "shoot" };
+            var kebab = new System.Text.RegularExpressions.Regex("^[a-z0-9]+(-[a-z0-9]+)*$");
+            var camel = new System.Text.RegularExpressions.Regex("^[a-z][A-Za-z]*Clip[0-9]?$");
+
+            Assert.That(Directory.GetDirectories(AudioFolder).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal),
+                Is.EqualTo(new[] { "BGM", "Session", "UI" }.Concat(games.Select(game => "M_" + game)).OrderBy(name => name, StringComparer.Ordinal)),
+                "06.Sounds holds BGM, Session, UI and one M_<Game> folder per game, nothing else.");
+
+            foreach (string path in Directory.GetFiles(AudioFolder, "*", SearchOption.AllDirectories).Where(file => !file.EndsWith(".meta", StringComparison.Ordinal)))
+            {
+                string folder = Path.GetFileName(Path.GetDirectoryName(path));
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (folder.StartsWith("M_", StringComparison.Ordinal))
+                {
+                    Assert.That(camel.IsMatch(name), Is.True, $"{path}: a game sound is <game><Name>Clip in camelCase.");
+                    int game = Array.IndexOf(games, folder.Substring(2));
+                    Assert.That(name.StartsWith(prefixes[game], StringComparison.Ordinal), Is.True, $"{path}: starts with '{prefixes[game]}'.");
+                }
+                else
+                {
+                    Assert.That(kebab.IsMatch(name), Is.True, $"{path}: shared sounds are lower-case kebab-case.");
+                }
             }
         }
 

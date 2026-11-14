@@ -208,7 +208,7 @@ namespace Multitask.Gameplay
         {
             item.MissResolved = true;
             Context.ApplyDamage(Random.Range(4, 7));
-            audioService?.PlayTargetObjectPlayerHit();
+            audioService?.PlayCatchMiss();
             if (!IsRunning)
             {
                 return;
